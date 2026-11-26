@@ -152,7 +152,7 @@ export class CreatePageDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(500000)
+  @MaxLength(5000000)
   html?: string;
 
   @IsOptional()
@@ -184,7 +184,7 @@ export class UpdatePageDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(500000)
+  @MaxLength(5000000)
   html?: string;
 
   @IsOptional()
