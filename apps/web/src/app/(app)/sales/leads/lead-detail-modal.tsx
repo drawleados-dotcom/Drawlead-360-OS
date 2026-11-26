@@ -5,7 +5,8 @@ import { Trash2, UserCheck, ArrowRightCircle } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { Lead, LeadSource, LeadStage } from '@/lib/types';
-import { LEAD_STAGES, stageMeta, formatMoney } from '@/lib/sales';
+import { LEAD_STAGES, stageLabel } from '@/lib/sales';
+import { getIndustryConfig } from '@/lib/industry-config';
 import { Button, Input, Label, Modal, Select, Textarea, Badge } from '@/components/ui';
 import type { Member } from './page';
 
@@ -26,7 +27,8 @@ export function LeadDetailModal({
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const { hasPermission } = useSession();
+  const { hasPermission, activeBusiness } = useSession();
+  const cfg = getIndustryConfig(activeBusiness?.industryKey);
   const canUpdate = hasPermission('sales.lead.update');
   const canDelete = hasPermission('sales.lead.delete');
 
@@ -153,7 +155,7 @@ export function LeadDetailModal({
                         active ? s.badge + ' ring-2 ring-offset-1 ring-slate-300' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
                       } ${!canUpdate ? 'cursor-not-allowed opacity-60' : ''}`}
                     >
-                      {s.label}
+                      {stageLabel(s.key, cfg)}
                     </button>
                   );
                 })}
@@ -244,7 +246,7 @@ export function LeadDetailModal({
                       {savingField ? 'Saving…' : 'Save'}
                     </Button>
                     <Button size="sm" variant="secondary" onClick={convert}>
-                      <ArrowRightCircle className="h-4 w-4" /> Convert to customer
+                      <ArrowRightCircle className="h-4 w-4" /> Convert to {cfg.customerLabel.toLowerCase()}
                     </Button>
                   </>
                 )}

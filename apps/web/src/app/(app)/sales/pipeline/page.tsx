@@ -4,11 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { Lead, LeadStage } from '@/lib/types';
-import { LEAD_STAGES, formatMoney } from '@/lib/sales';
+import { LEAD_STAGES, stageLabel, formatMoney } from '@/lib/sales';
+import { getIndustryConfig } from '@/lib/industry-config';
 
 export default function PipelinePage() {
   const { activeBusinessId, activeBusiness, hasPermission } = useSession();
   const currency = activeBusiness?.currency ?? 'INR';
+  const cfg = getIndustryConfig(activeBusiness?.industryKey);
   const canMove = hasPermission('sales.lead.update');
 
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -78,7 +80,7 @@ export default function PipelinePage() {
             <div className="flex items-center justify-between px-3 py-2.5">
               <div className="flex items-center gap-2">
                 <span className={`h-2 w-2 rounded-full ${s.dot}`} />
-                <span className="text-sm font-semibold text-slate-700">{s.label}</span>
+                <span className="text-sm font-semibold text-slate-700">{stageLabel(s.key, cfg)}</span>
                 <span className="rounded-full bg-white px-1.5 text-xs text-slate-500">
                   {items.length}
                 </span>
@@ -115,7 +117,7 @@ export default function PipelinePage() {
               ))}
               {items.length === 0 && (
                 <div className="px-2 py-6 text-center text-xs text-slate-400">
-                  Drop leads here
+                  Drop {cfg.leadLabelPlural.toLowerCase()} here
                 </div>
               )}
             </div>

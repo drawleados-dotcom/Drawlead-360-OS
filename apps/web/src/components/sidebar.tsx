@@ -41,7 +41,7 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { hasPermission } = useSession();
+  const { hasPermission, user } = useSession();
 
   const deptItems: NavItem[] = DEPARTMENTS.map((d) => ({
     href: `/${d.key}`,
@@ -95,6 +95,18 @@ export function Sidebar() {
             {settingsItems.map((item) => (
               <NavLink key={item.href} item={item} active={pathname === item.href} />
             ))}
+          </div>
+        )}
+
+        {user?.isSuperAdmin && (
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Platform
+            </p>
+            <NavLink
+              item={{ href: '/admin', label: 'Super Admin', icon: 'Shield' }}
+              active={pathname.startsWith('/admin')}
+            />
           </div>
         )}
       </nav>

@@ -10,6 +10,7 @@ import { BusinessesModule } from './businesses/businesses.module';
 import { BranchesModule } from './branches/branches.module';
 import { MembershipsModule } from './memberships/memberships.module';
 import { SalesModule } from './sales/sales.module';
+import { AdminModule } from './admin/admin.module';
 import { HealthController } from './health/health.controller';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 
@@ -29,6 +30,7 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard';
     BranchesModule,
     MembershipsModule,
     SalesModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   providers: [

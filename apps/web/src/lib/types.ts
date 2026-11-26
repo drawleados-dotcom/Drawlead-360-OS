@@ -141,6 +141,60 @@ export interface Customer {
   _count?: { leads: number };
 }
 
+// ── Super Admin ────────────────────────────────────────────────────────────────
+
+export interface AdminOverview {
+  counts: {
+    accounts: number;
+    businesses: number;
+    users: number;
+    leads: number;
+    customers: number;
+    industries: number;
+  };
+  businessesByStatus: Record<string, number>;
+}
+
+export interface AdminAccount {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  createdAt: string;
+  owner?: { firstName: string; lastName: string; email: string } | null;
+  _count: { businesses: number; memberships: number };
+}
+
+export interface AdminBusiness {
+  id: string;
+  name: string;
+  industryKey: string | null;
+  status: string;
+  createdAt: string;
+  account?: { id: string; name: string } | null;
+  _count: { branches: number; memberships: number; leads: number };
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  status: string;
+  isSuperAdmin: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  _count: { memberships: number };
+}
+
+export interface AdminIndustry {
+  key: string;
+  category: string;
+  subIndustry: string;
+  label: string;
+  businessCount: number;
+}
+
 export interface SalesOverview {
   totals: {
     total: number;

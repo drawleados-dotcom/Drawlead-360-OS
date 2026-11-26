@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { api, ApiError } from '@/lib/api';
+import { useSession } from '@/lib/session';
 import { LeadSource } from '@/lib/types';
-import { LEAD_STAGES } from '@/lib/sales';
+import { LEAD_STAGES, stageLabel } from '@/lib/sales';
+import { getIndustryConfig } from '@/lib/industry-config';
 import { Button, Input, Label, Modal, Select, Textarea } from '@/components/ui';
 import type { Member } from './page';
 
@@ -18,6 +20,8 @@ export function LeadFormModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { activeBusiness } = useSession();
+  const cfg = getIndustryConfig(activeBusiness?.industryKey);
   const [form, setForm] = useState({
     name: '',
     phone: '',
@@ -67,14 +71,14 @@ export function LeadFormModal({
     <Modal
       open
       onClose={onClose}
-      title="New lead"
+      title={`New ${cfg.leadLabel.toLowerCase()}`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button onClick={submit} disabled={saving || !form.name}>
-            {saving ? 'Saving…' : 'Create lead'}
+            {saving ? 'Saving…' : `Create ${cfg.leadLabel.toLowerCase()}`}
           </Button>
         </>
       }
@@ -116,7 +120,7 @@ export function LeadFormModal({
           <Select id="stage" value={form.stage} onChange={(e) => set('stage', e.target.value)}>
             {LEAD_STAGES.map((s) => (
               <option key={s.key} value={s.key}>
-                {s.label}
+                {stageLabel(s.key, cfg)}
               </option>
             ))}
           </Select>

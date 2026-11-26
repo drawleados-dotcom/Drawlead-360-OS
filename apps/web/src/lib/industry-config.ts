@@ -1,0 +1,241 @@
+// Industry Intelligence — per-industry terminology + pipeline labels.
+// Keyed by category slug (prefix of an industry key, e.g. "health-and-wellness").
+// The Sales board and settings read this so each industry gets its own language.
+
+import { LeadStage } from './types';
+import { industryByKey } from './industries';
+
+export interface IndustryConfig {
+  /** singular term for a prospect, e.g. "Lead", "Enquiry", "Patient" */
+  leadLabel: string;
+  leadLabelPlural: string;
+  /** singular term for a converted customer, e.g. "Customer", "Client", "Patient" */
+  customerLabel: string;
+  customerLabelPlural: string;
+  /** display label for each pipeline stage */
+  stageLabels: Record<LeadStage, string>;
+}
+
+const DEFAULT_STAGES: Record<LeadStage, string> = {
+  NEW: 'New',
+  CONTACTED: 'Contacted',
+  QUALIFIED: 'Qualified',
+  PROPOSAL: 'Proposal',
+  WON: 'Won',
+  LOST: 'Lost',
+};
+
+export const DEFAULT_CONFIG: IndustryConfig = {
+  leadLabel: 'Lead',
+  leadLabelPlural: 'Leads',
+  customerLabel: 'Customer',
+  customerLabelPlural: 'Customers',
+  stageLabels: DEFAULT_STAGES,
+};
+
+// Per-category overrides. Anything not listed falls back to DEFAULT_CONFIG.
+const BY_CATEGORY: Record<string, IndustryConfig> = {
+  'health-and-wellness': {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Patient',
+    customerLabelPlural: 'Patients',
+    stageLabels: {
+      NEW: 'New Enquiry',
+      CONTACTED: 'Contacted',
+      QUALIFIED: 'Consultation Booked',
+      PROPOSAL: 'Treatment Plan',
+      WON: 'Patient',
+      LOST: 'Lost',
+    },
+  },
+  construction: {
+    leadLabel: 'Lead',
+    leadLabelPlural: 'Leads',
+    customerLabel: 'Client',
+    customerLabelPlural: 'Clients',
+    stageLabels: {
+      NEW: 'New Lead',
+      CONTACTED: 'Presales',
+      QUALIFIED: 'Site Visit',
+      PROPOSAL: 'Quotation',
+      WON: 'Booked',
+      LOST: 'Lost',
+    },
+  },
+  'real-estate-services': {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Buyer',
+    customerLabelPlural: 'Buyers',
+    stageLabels: {
+      NEW: 'New Enquiry',
+      CONTACTED: 'Contacted',
+      QUALIFIED: 'Viewing',
+      PROPOSAL: 'Offer',
+      WON: 'Closed',
+      LOST: 'Lost',
+    },
+  },
+  'training-and-coaching': {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Student',
+    customerLabelPlural: 'Students',
+    stageLabels: {
+      NEW: 'Enquiry',
+      CONTACTED: 'Counselling',
+      QUALIFIED: 'Application',
+      PROPOSAL: 'Offer',
+      WON: 'Enrolled',
+      LOST: 'Lost',
+    },
+  },
+  'legal-and-accounting': {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Client',
+    customerLabelPlural: 'Clients',
+    stageLabels: {
+      NEW: 'New Enquiry',
+      CONTACTED: 'Consultation',
+      QUALIFIED: 'Qualified',
+      PROPOSAL: 'Engagement',
+      WON: 'Retained',
+      LOST: 'Lost',
+    },
+  },
+  consulting: {
+    leadLabel: 'Lead',
+    leadLabelPlural: 'Leads',
+    customerLabel: 'Client',
+    customerLabelPlural: 'Clients',
+    stageLabels: {
+      NEW: 'New Lead',
+      CONTACTED: 'Discovery',
+      QUALIFIED: 'Qualified',
+      PROPOSAL: 'Proposal',
+      WON: 'Won',
+      LOST: 'Lost',
+    },
+  },
+  'finance-and-insurance': {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Client',
+    customerLabelPlural: 'Clients',
+    stageLabels: {
+      NEW: 'New Enquiry',
+      CONTACTED: 'Contacted',
+      QUALIFIED: 'Needs Assessed',
+      PROPOSAL: 'Quote Sent',
+      WON: 'Policy Issued',
+      LOST: 'Lost',
+    },
+  },
+  'food-and-beverage': {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Customer',
+    customerLabelPlural: 'Customers',
+    stageLabels: {
+      NEW: 'New Enquiry',
+      CONTACTED: 'Contacted',
+      QUALIFIED: 'Tasting / Visit',
+      PROPOSAL: 'Quote',
+      WON: 'Order',
+      LOST: 'Lost',
+    },
+  },
+  retail: {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Customer',
+    customerLabelPlural: 'Customers',
+    stageLabels: {
+      NEW: 'Walk-in / Enquiry',
+      CONTACTED: 'Contacted',
+      QUALIFIED: 'Interested',
+      PROPOSAL: 'Quote',
+      WON: 'Purchased',
+      LOST: 'Lost',
+    },
+  },
+  manufacturing: {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Buyer',
+    customerLabelPlural: 'Buyers',
+    stageLabels: {
+      NEW: 'RFQ',
+      CONTACTED: 'Contacted',
+      QUALIFIED: 'Qualified',
+      PROPOSAL: 'Quotation',
+      WON: 'PO Received',
+      LOST: 'Lost',
+    },
+  },
+  'car-and-motorcycle': {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Customer',
+    customerLabelPlural: 'Customers',
+    stageLabels: {
+      NEW: 'New Enquiry',
+      CONTACTED: 'Contacted',
+      QUALIFIED: 'Test Drive',
+      PROPOSAL: 'Quote',
+      WON: 'Sold',
+      LOST: 'Lost',
+    },
+  },
+  'event-and-business-service': {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Client',
+    customerLabelPlural: 'Clients',
+    stageLabels: {
+      NEW: 'New Enquiry',
+      CONTACTED: 'Contacted',
+      QUALIFIED: 'Site Visit',
+      PROPOSAL: 'Proposal',
+      WON: 'Booked',
+      LOST: 'Lost',
+    },
+  },
+  'personal-services': {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Client',
+    customerLabelPlural: 'Clients',
+    stageLabels: {
+      NEW: 'New Enquiry',
+      CONTACTED: 'Contacted',
+      QUALIFIED: 'Consultation',
+      PROPOSAL: 'Quote',
+      WON: 'Booked',
+      LOST: 'Lost',
+    },
+  },
+  travel: {
+    leadLabel: 'Enquiry',
+    leadLabelPlural: 'Enquiries',
+    customerLabel: 'Traveller',
+    customerLabelPlural: 'Travellers',
+    stageLabels: {
+      NEW: 'Enquiry',
+      CONTACTED: 'Contacted',
+      QUALIFIED: 'Itinerary Shared',
+      PROPOSAL: 'Quote',
+      WON: 'Booked',
+      LOST: 'Lost',
+    },
+  },
+};
+
+/** Resolve the industry config for a business's industry key. */
+export function getIndustryConfig(industryKey?: string | null): IndustryConfig {
+  const item = industryByKey(industryKey);
+  if (!item) return DEFAULT_CONFIG;
+  return BY_CATEGORY[item.categorySlug] ?? DEFAULT_CONFIG;
+}

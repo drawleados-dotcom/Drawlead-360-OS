@@ -5,18 +5,20 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
 import { useSession } from '@/lib/session';
 import { industryByKey } from '@/lib/industries';
-
-const TABS = [
-  { href: '/sales', label: 'Overview' },
-  { href: '/sales/leads', label: 'Leads' },
-  { href: '/sales/pipeline', label: 'Pipeline' },
-  { href: '/sales/customers', label: 'Customers' },
-];
+import { getIndustryConfig } from '@/lib/industry-config';
 
 export default function SalesLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { activeBusiness } = useSession();
   const industry = industryByKey(activeBusiness?.industryKey);
+  const cfg = getIndustryConfig(activeBusiness?.industryKey);
+
+  const TABS = [
+    { href: '/sales', label: 'Overview' },
+    { href: '/sales/leads', label: cfg.leadLabelPlural },
+    { href: '/sales/pipeline', label: 'Pipeline' },
+    { href: '/sales/customers', label: cfg.customerLabelPlural },
+  ];
 
   return (
     <div className="space-y-6">

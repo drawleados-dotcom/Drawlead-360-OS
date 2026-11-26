@@ -1,4 +1,5 @@
 import { LeadStage } from './types';
+import { IndustryConfig } from './industry-config';
 
 export interface StageMeta {
   key: LeadStage;
@@ -23,6 +24,11 @@ const STAGE_MAP = new Map(LEAD_STAGES.map((s) => [s.key, s]));
 
 export function stageMeta(stage: LeadStage): StageMeta {
   return STAGE_MAP.get(stage) ?? LEAD_STAGES[0];
+}
+
+/** Display label for a stage, using industry terminology when provided. */
+export function stageLabel(stage: LeadStage, cfg?: IndustryConfig): string {
+  return cfg?.stageLabels[stage] ?? stageMeta(stage).label;
 }
 
 export function formatMoney(value: number | null | undefined, currency = 'INR'): string {

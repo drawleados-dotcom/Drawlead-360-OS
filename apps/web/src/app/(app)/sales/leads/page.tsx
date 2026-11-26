@@ -5,8 +5,9 @@ import { Plus, Search } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { Lead, LeadSource, Membership, LeadStage } from '@/lib/types';
-import { LEAD_STAGES, stageMeta, formatMoney, formatDate } from '@/lib/sales';
-import { Button, Card, Input, Label, Select } from '@/components/ui';
+import { LEAD_STAGES, stageMeta, stageLabel, formatMoney, formatDate } from '@/lib/sales';
+import { getIndustryConfig } from '@/lib/industry-config';
+import { Button, Card, Input, Select } from '@/components/ui';
 import { LeadFormModal } from './lead-form-modal';
 import { LeadDetailModal } from './lead-detail-modal';
 
@@ -18,6 +19,7 @@ export interface Member {
 export default function LeadsPage() {
   const { activeBusinessId, activeBusiness, hasPermission } = useSession();
   const currency = activeBusiness?.currency ?? 'INR';
+  const cfg = getIndustryConfig(activeBusiness?.industryKey);
   const canCreate = hasPermission('sales.lead.create');
 
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -79,7 +81,7 @@ export default function LeadsPage() {
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
-            placeholder="Search leads…"
+            placeholder={`Search ${cfg.leadLabelPlural.toLowerCase()}…`}
             value={filters.q}
             onChange={(e) => setFilters({ ...filters, q: e.target.value })}
             className="h-9 w-56 pl-9"
@@ -93,7 +95,7 @@ export default function LeadsPage() {
           <option value="">All stages</option>
           {LEAD_STAGES.map((s) => (
             <option key={s.key} value={s.key}>
-              {s.label}
+              {stageLabel(s.key, cfg)}
             </option>
           ))}
         </Select>
@@ -112,7 +114,7 @@ export default function LeadsPage() {
         <div className="ml-auto">
           {canCreate && (
             <Button onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4" /> New lead
+              <Plus className="h-4 w-4" /> New {cfg.leadLabel.toLowerCase()}
             </Button>
           )}
         </div>
@@ -123,13 +125,13 @@ export default function LeadsPage() {
           <div className="p-8 text-center text-sm text-slate-400">Loading…</div>
         ) : leads.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-400">
-            No leads match your filters.
+            No {cfg.leadLabelPlural.toLowerCase()} match your filters.
           </div>
         ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
-                <th className="px-5 py-3 font-medium">Lead</th>
+                <th className="px-5 py-3 font-medium">{cfg.leadLabel}</th>
                 <th className="px-5 py-3 font-medium">Source</th>
                 <th className="px-5 py-3 font-medium">Stage</th>
                 <th className="px-5 py-3 font-medium">Value</th>
@@ -157,7 +159,7 @@ export default function LeadsPage() {
                     </td>
                     <td className="px-5 py-3">
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${sm.badge}`}>
-                        {sm.label}
+                        {stageLabel(lead.stage, cfg)}
                       </span>
                     </td>
                     <td className="px-5 py-3 text-slate-600">

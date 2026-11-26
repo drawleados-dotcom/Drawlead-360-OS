@@ -6,7 +6,8 @@ import { Users, Wallet, Trophy, Percent } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { SalesOverview } from '@/lib/types';
-import { LEAD_STAGES, stageMeta, formatMoney, formatDate } from '@/lib/sales';
+import { LEAD_STAGES, stageMeta, stageLabel, formatMoney, formatDate } from '@/lib/sales';
+import { getIndustryConfig } from '@/lib/industry-config';
 import { Card } from '@/components/ui';
 
 function Stat({
@@ -38,6 +39,7 @@ function Stat({
 export default function SalesOverviewPage() {
   const { activeBusinessId, activeBusiness } = useSession();
   const currency = activeBusiness?.currency ?? 'INR';
+  const cfg = getIndustryConfig(activeBusiness?.industryKey);
   const [data, setData] = useState<SalesOverview | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -66,7 +68,7 @@ export default function SalesOverviewPage() {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat icon={Users} label="Total leads" value={String(data.totals.total)} tint="bg-brand-50 text-brand-600" />
+        <Stat icon={Users} label={`Total ${cfg.leadLabelPlural.toLowerCase()}`} value={String(data.totals.total)} tint="bg-brand-50 text-brand-600" />
         <Stat icon={Wallet} label="Open pipeline" value={formatMoney(data.totals.openValue, currency)} tint="bg-amber-50 text-amber-600" />
         <Stat icon={Trophy} label="Won value" value={formatMoney(data.totals.wonValue, currency)} tint="bg-green-50 text-green-600" />
         <Stat icon={Percent} label="Conversion" value={`${data.totals.conversionRate}%`} tint="bg-indigo-50 text-indigo-600" />
@@ -81,8 +83,8 @@ export default function SalesOverviewPage() {
               const cell = data.byStage[s.key];
               return (
                 <div key={s.key} className="flex items-center gap-3">
-                  <span className="w-20 shrink-0 text-xs font-medium text-slate-500">
-                    {s.label}
+                  <span className="w-24 shrink-0 text-xs font-medium text-slate-500">
+                    {stageLabel(s.key, cfg)}
                   </span>
                   <div className="flex-1">
                     <div className="h-6 w-full overflow-hidden rounded bg-slate-100">
@@ -107,14 +109,14 @@ export default function SalesOverviewPage() {
         {/* Recent */}
         <Card className="p-5 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-700">Recent leads</h2>
+            <h2 className="text-sm font-semibold text-slate-700">Recent {cfg.leadLabelPlural.toLowerCase()}</h2>
             <Link href="/sales/leads" className="text-xs font-medium text-brand-600 hover:underline">
               View all
             </Link>
           </div>
           <div className="space-y-2">
             {data.recent.length === 0 && (
-              <p className="text-sm text-slate-400">No leads yet.</p>
+              <p className="text-sm text-slate-400">No {cfg.leadLabelPlural.toLowerCase()} yet.</p>
             )}
             {data.recent.map((lead) => {
               const sm = stageMeta(lead.stage);
@@ -133,7 +135,7 @@ export default function SalesOverviewPage() {
                     </div>
                   </div>
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${sm.badge}`}>
-                    {sm.label}
+                    {stageLabel(lead.stage, cfg)}
                   </span>
                 </Link>
               );
