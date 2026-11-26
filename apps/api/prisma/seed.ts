@@ -197,30 +197,49 @@ async function seedSuperAdmin() {
   console.log(`✓ super-admin: ${email} (password: ${password})`);
 }
 
-async function seedDemoTenant() {
-  const email = 'demo@drawlead.os';
+interface DemoSpec {
+  email: string;
+  firstName: string;
+  accountName: string;
+  accountSlug: string;
+  businessName: string;
+  businessSlug: string;
+  industryKey: string;
+  city: string;
+  sources: string[];
+  leads: Array<{
+    name: string;
+    phone: string;
+    company?: string;
+    stage: LeadStage;
+    value: number;
+    sourceIdx: number;
+  }>;
+}
+
+async function seedDemoBusiness(spec: DemoSpec) {
   const password = 'Demo123!';
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const existing = await prisma.user.findUnique({ where: { email: spec.email } });
   if (existing) {
-    console.log('• demo tenant already present, skipping');
+    console.log(`• demo ${spec.email} already present, skipping`);
     return;
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await prisma.user.create({
-    data: { email, passwordHash, firstName: 'Demo', lastName: 'Owner' },
+    data: { email: spec.email, passwordHash, firstName: spec.firstName, lastName: 'Demo' },
   });
 
   const account = await prisma.account.create({
-    data: { name: 'Demo Account', slug: 'demo-account', status: 'TRIAL', ownerUserId: user.id },
+    data: { name: spec.accountName, slug: spec.accountSlug, status: 'TRIAL', ownerUserId: user.id },
   });
 
   const business = await prisma.business.create({
     data: {
       accountId: account.id,
-      name: 'Demo Clinic',
-      slug: 'demo-clinic',
-      industryKey: 'health-wellness.medical-services',
+      name: spec.businessName,
+      slug: spec.businessSlug,
+      industryKey: spec.industryKey,
       status: 'ACTIVE',
     },
   });
@@ -249,7 +268,7 @@ async function seedDemoTenant() {
       businessId: business.id,
       name: 'Main Branch',
       code: 'MAIN',
-      city: 'Chennai',
+      city: spec.city,
       isPrimary: true,
     },
   });
@@ -280,28 +299,13 @@ async function seedDemoTenant() {
   });
 
   // Sales department demo data: lead sources + a pipeline of sample leads.
-  const sourceNames = ['Website', 'Referral', 'Walk-in', 'Meta Ads', 'Google Ads'];
   const sources = await Promise.all(
-    sourceNames.map((name) =>
+    spec.sources.map((name) =>
       prisma.leadSource.create({ data: { businessId: business.id, name } }),
     ),
   );
 
-  const sampleLeads: Array<{
-    name: string;
-    phone: string;
-    company?: string;
-    stage: LeadStage;
-    value: number;
-    sourceIdx: number;
-  }> = [
-    { name: 'Anitha Raman', phone: '+91 90000 11111', stage: 'NEW', value: 25000, sourceIdx: 0 },
-    { name: 'Karthik Mohan', phone: '+91 90000 22222', company: 'Karthik Interiors', stage: 'CONTACTED', value: 40000, sourceIdx: 3 },
-    { name: 'Priya Sundar', phone: '+91 90000 33333', stage: 'QUALIFIED', value: 60000, sourceIdx: 1 },
-    { name: 'Ramesh Kumar', phone: '+91 90000 44444', company: 'RK Builders', stage: 'PROPOSAL', value: 120000, sourceIdx: 4 },
-    { name: 'Deepa Varma', phone: '+91 90000 55555', stage: 'WON', value: 85000, sourceIdx: 0 },
-    { name: 'Suresh Nair', phone: '+91 90000 66666', stage: 'LOST', value: 30000, sourceIdx: 2 },
-  ];
+  const sampleLeads = spec.leads;
 
   for (const l of sampleLeads) {
     await prisma.lead.create({
@@ -327,7 +331,54 @@ async function seedDemoTenant() {
     });
   }
 
-  console.log(`✓ demo tenant: ${email} (password: ${password}) + ${sampleLeads.length} sample leads`);
+  console.log(
+    `✓ demo ${spec.email} (${password}) — ${spec.businessName} + ${sampleLeads.length} leads`,
+  );
+}
+
+async function seedDemoTenant() {
+  // Healthcare demo — see the clinic terminology (Enquiries → … → Patient).
+  await seedDemoBusiness({
+    email: 'healthcare@drawlead.os',
+    firstName: 'Dr. Maya',
+    accountName: 'Demo Healthcare',
+    accountSlug: 'demo-healthcare',
+    businessName: 'Sunrise Clinic',
+    businessSlug: 'sunrise-clinic',
+    industryKey: 'health-and-wellness.medical-services',
+    city: 'Chennai',
+    sources: ['Website', 'Referral', 'Walk-in', 'Meta Ads', 'Google Ads'],
+    leads: [
+      { name: 'Anitha Raman', phone: '+91 90000 11111', stage: 'NEW', value: 2500, sourceIdx: 3 },
+      { name: 'Karthik Mohan', phone: '+91 90000 22222', stage: 'CONTACTED', value: 1500, sourceIdx: 0 },
+      { name: 'Priya Sundar', phone: '+91 90000 33333', stage: 'QUALIFIED', value: 8000, sourceIdx: 1 },
+      { name: 'Ramesh Kumar', phone: '+91 90000 44444', stage: 'PROPOSAL', value: 45000, sourceIdx: 4 },
+      { name: 'Deepa Varma', phone: '+91 90000 55555', stage: 'WON', value: 30000, sourceIdx: 0 },
+      { name: 'Suresh Nair', phone: '+91 90000 66666', stage: 'LOST', value: 5000, sourceIdx: 2 },
+    ],
+  });
+
+  // Construction demo — see the builder terminology (Leads → Presales → Site
+  // Visit → Quotation → Booked).
+  await seedDemoBusiness({
+    email: 'construction@drawlead.os',
+    firstName: 'Arun',
+    accountName: 'Demo Construction',
+    accountSlug: 'demo-construction',
+    businessName: 'Apex Builders',
+    businessSlug: 'apex-builders',
+    industryKey: 'construction.builder-general-contractor',
+    city: 'Coimbatore',
+    sources: ['Website', 'Referral', 'Site Visit', 'Meta Ads', 'Google Ads'],
+    leads: [
+      { name: 'Mohan Rao', phone: '+91 90000 77777', company: 'Rao Residency', stage: 'NEW', value: 1500000, sourceIdx: 3 },
+      { name: 'Lakshmi Textiles', phone: '+91 90000 88888', company: 'Lakshmi Textiles', stage: 'CONTACTED', value: 4200000, sourceIdx: 0 },
+      { name: 'Arjun Nair', phone: '+91 90000 99999', company: 'Arjun Family Villa', stage: 'QUALIFIED', value: 2500000, sourceIdx: 1 },
+      { name: 'Sterling Logistics', phone: '+91 90001 00000', company: 'Sterling Warehouse', stage: 'PROPOSAL', value: 8000000, sourceIdx: 4 },
+      { name: 'Green Meadows', phone: '+91 90001 11111', company: 'Green Meadows Apartments', stage: 'WON', value: 12000000, sourceIdx: 0 },
+      { name: 'Heritage Estates', phone: '+91 90001 22222', company: 'Old Mill Redevelopment', stage: 'LOST', value: 3000000, sourceIdx: 2 },
+    ],
+  });
 }
 
 async function main() {
