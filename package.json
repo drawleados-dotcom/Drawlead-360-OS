@@ -1,0 +1,20 @@
+{
+  "name": "drawlead-os",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Drawlead OS — One OS. Every Business. Multi-industry Business Operating System.",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "pnpm -r --parallel run dev",
+    "build": "pnpm -r run build",
+    "lint": "pnpm -r run lint",
+    "db:generate": "pnpm --filter @drawlead/api prisma:generate",
+    "db:migrate": "pnpm --filter @drawlead/api prisma:migrate",
+    "db:rls": "pnpm --filter @drawlead/api db:rls",
+    "db:seed": "pnpm --filter @drawlead/api prisma:seed",
+    "db:setup": "pnpm db:migrate && pnpm db:rls && pnpm db:seed"
+  }
+}

@@ -1,0 +1,126 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
+import { SessionResponse } from '@/lib/types';
+import { Button, Input, Label } from '@/components/ui';
+import { IndustryPicker } from '@/components/industry-picker';
+
+export default function RegisterPage() {
+  const router = useRouter();
+  const [form, setForm] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    password: '',
+    accountName: '',
+    businessName: '',
+  });
+  const [industryKey, setIndustryKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  function update(key: keyof typeof form) {
+    return (e: React.ChangeEvent<HTMLInputElement>) =>
+      setForm((f) => ({ ...f, [key]: e.target.value }));
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await apiGlobal<SessionResponse>('/auth/register', {
+        method: 'POST',
+        body: {
+          ...form,
+          businessName: form.businessName || undefined,
+          industryKey: industryKey || undefined,
+        },
+        auth: false,
+      });
+      tokens.set(res.accessToken, res.refreshToken);
+      if (res.defaultBusinessId) activeBusiness.set(res.defaultBusinessId);
+      router.push('/dashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Registration failed');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div>
+      <h2 className="text-2xl font-bold text-slate-900">Create your workspace</h2>
+      <p className="mt-1 text-sm text-slate-500">
+        Start managing your business in minutes.
+      </p>
+
+      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label htmlFor="firstName">First name</Label>
+            <Input id="firstName" required value={form.firstName} onChange={update('firstName')} />
+          </div>
+          <div>
+            <Label htmlFor="lastName">Last name</Label>
+            <Input id="lastName" required value={form.lastName} onChange={update('lastName')} />
+          </div>
+        </div>
+        <div>
+          <Label htmlFor="email">Work email</Label>
+          <Input id="email" type="email" required value={form.email} onChange={update('email')} />
+        </div>
+        <div>
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            type="password"
+            required
+            minLength={8}
+            value={form.password}
+            onChange={update('password')}
+            placeholder="At least 8 characters"
+          />
+        </div>
+        <div>
+          <Label htmlFor="accountName">Account / organization name</Label>
+          <Input id="accountName" required value={form.accountName} onChange={update('accountName')} />
+        </div>
+        <div>
+          <Label htmlFor="businessName">First business (optional)</Label>
+          <Input
+            id="businessName"
+            value={form.businessName}
+            onChange={update('businessName')}
+            placeholder="e.g. Acme Clinic"
+          />
+        </div>
+        <div>
+          <Label>Industry</Label>
+          <IndustryPicker value={industryKey} onChange={setIndustryKey} />
+          <p className="mt-1 text-xs text-slate-400">
+            Configures your 360° dashboard for your line of business.
+          </p>
+        </div>
+
+        {error && (
+          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        )}
+
+        <Button type="submit" disabled={loading} className="w-full">
+          {loading ? 'Creating…' : 'Create account'}
+        </Button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-slate-500">
+        Already have an account?{' '}
+        <Link href="/login" className="font-medium text-brand-600 hover:underline">
+          Sign in
+        </Link>
+      </p>
+    </div>
+  );
+}

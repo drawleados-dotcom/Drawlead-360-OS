@@ -1,0 +1,166 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Building2, GitBranch, Users, Sparkles, ArrowRight } from 'lucide-react';
+import { useSession } from '@/lib/session';
+import { api } from '@/lib/api';
+import { industryByKey } from '@/lib/industries';
+import { DEPARTMENTS } from '@/lib/departments';
+import { iconFor } from '@/components/icons';
+import { Card } from '@/components/ui';
+import { PageHeader } from '@/components/page-header';
+
+interface BusinessDetail {
+  id: string;
+  name: string;
+  status: string;
+  industryKey: string | null;
+  account?: { name: string };
+  _count: { branches: number; memberships: number };
+}
+
+function Stat({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof Building2;
+  label: string;
+  value: string | number;
+}) {
+  return (
+    <Card className="p-5">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+          <Icon className="h-5 w-5" />
+        </div>
+        <div>
+          <div className="text-2xl font-bold text-slate-900">{value}</div>
+          <div className="text-xs text-slate-500">{label}</div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export default function DashboardPage() {
+  const { activeBusiness, activeBusinessId, hasPermission } = useSession();
+  const [detail, setDetail] = useState<BusinessDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!activeBusinessId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    api<BusinessDetail>('/businesses/current')
+      .then(setDetail)
+      .catch(() => setDetail(null))
+      .finally(() => setLoading(false));
+  }, [activeBusinessId]);
+
+  if (!activeBusinessId) {
+    return (
+      <Card className="mx-auto max-w-lg p-8 text-center">
+        <Building2 className="mx-auto h-10 w-10 text-slate-300" />
+        <h2 className="mt-4 text-lg font-semibold text-slate-900">
+          No business yet
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Create your first business to activate your 360° dashboard.
+        </p>
+        <Link
+          href="/settings/business/new"
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+        >
+          Create business <ArrowRight className="h-4 w-4" />
+        </Link>
+      </Card>
+    );
+  }
+
+  const industry = industryByKey(detail?.industryKey ?? activeBusiness?.industryKey);
+  const departments = DEPARTMENTS.filter(
+    (d) => !d.permission || hasPermission(d.permission),
+  );
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={activeBusiness?.name ?? 'Dashboard'}
+        subtitle={detail?.account?.name ?? 'Business overview'}
+      />
+
+      {/* Industry context banner */}
+      <div className="flex items-center justify-between gap-4 rounded-xl bg-gradient-to-r from-brand-600 to-brand-800 p-5 text-white">
+        <div className="flex items-center gap-3">
+          <Sparkles className="h-6 w-6 text-brand-200" />
+          <div>
+            <div className="text-xs font-medium uppercase tracking-wide text-brand-200">
+              Industry configuration
+            </div>
+            <div className="text-lg font-semibold">
+              {industry ? industry.label : 'No industry selected'}
+            </div>
+          </div>
+        </div>
+        {!industry && (
+          <Link
+            href="/settings/business/new"
+            className="rounded-lg bg-white/15 px-3 py-1.5 text-sm font-medium hover:bg-white/25"
+          >
+            Set industry
+          </Link>
+        )}
+      </div>
+
+      {/* Stats */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Stat
+          icon={GitBranch}
+          label="Branches"
+          value={loading ? '—' : detail?._count.branches ?? 0}
+        />
+        <Stat
+          icon={Users}
+          label="Team members"
+          value={loading ? '—' : detail?._count.memberships ?? 0}
+        />
+        <Stat
+          icon={Building2}
+          label="Status"
+          value={detail?.status ?? activeBusiness?.status ?? '—'}
+        />
+      </div>
+
+      {/* Departments */}
+      <div>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          Departments
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {departments.map((dept) => {
+            const Icon = iconFor(dept.icon);
+            return (
+              <Link key={dept.key} href={`/${dept.key}`}>
+                <Card className="group h-full p-5 transition-shadow hover:shadow-md">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-700 group-hover:bg-brand-50 group-hover:text-brand-600">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900">{dept.label}</div>
+                      <p className="mt-0.5 text-sm text-slate-500">{dept.blurb}</p>
+                    </div>
+                  </div>
+                </Card>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

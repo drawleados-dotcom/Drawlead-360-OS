@@ -1,0 +1,58 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    name: Build & type-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @drawlead/api exec prisma generate
+      - run: pnpm --filter @drawlead/api build
+      - run: pnpm --filter @drawlead/web build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:4000/api
+
+  deploy:
+    name: Deploy to Hostinger VPS
+    runs-on: ubuntu-latest
+    needs: build
+    # Configure these repository secrets (Settings -> Secrets -> Actions):
+    #   VPS_HOST, VPS_USER, VPS_SSH_KEY, (optional) VPS_PORT, VPS_APP_DIR
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          script: |
+            set -e
+            APP_DIR="${{ secrets.VPS_APP_DIR }}"
+            APP_DIR="${APP_DIR:-/opt/drawlead-os}"
+            cd "$APP_DIR"
+            git pull origin main
+            COMPOSE="docker compose -f docker-compose.prod.yml --env-file .env.production"
+            # Build images
+            $COMPOSE build
+            # Bring up the database first
+            $COMPOSE up -d db
+            # One-off: migrate, apply RLS, seed (all idempotent). Waits for db health.
+            $COMPOSE run --rm api sh -lc "pnpm exec prisma migrate deploy && pnpm run db:rls && pnpm run prisma:seed"
+            # Start / refresh all services
+            $COMPOSE up -d
+            # Clean up dangling images
+            docker image prune -f

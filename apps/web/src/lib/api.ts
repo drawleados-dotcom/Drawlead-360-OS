@@ -1,0 +1,126 @@
+import { SessionResponse } from './types';
+
+const BASE =
+  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
+
+const ACCESS_KEY = 'dl_access';
+const REFRESH_KEY = 'dl_refresh';
+const BUSINESS_KEY = 'dl_business';
+
+// ── Token / active-business storage (client only) ────────────────────────────
+function store(): Storage | null {
+  return typeof window === 'undefined' ? null : window.localStorage;
+}
+
+export const tokens = {
+  access: () => store()?.getItem(ACCESS_KEY) ?? null,
+  refresh: () => store()?.getItem(REFRESH_KEY) ?? null,
+  set(access: string, refresh: string) {
+    store()?.setItem(ACCESS_KEY, access);
+    store()?.setItem(REFRESH_KEY, refresh);
+  },
+  clear() {
+    store()?.removeItem(ACCESS_KEY);
+    store()?.removeItem(REFRESH_KEY);
+  },
+};
+
+export const activeBusiness = {
+  get: () => store()?.getItem(BUSINESS_KEY) ?? null,
+  set(id: string) {
+    store()?.setItem(BUSINESS_KEY, id);
+  },
+  clear() {
+    store()?.removeItem(BUSINESS_KEY);
+  },
+};
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+interface RequestOptions {
+  method?: string;
+  body?: unknown;
+  /** Attach X-Business-Id. Defaults to the active business when true/omitted on tenant routes. */
+  businessId?: string | null;
+  auth?: boolean;
+}
+
+async function raw<T>(path: string, opts: RequestOptions, retry = true): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+
+  if (opts.auth !== false) {
+    const token = tokens.access();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+  const biz = opts.businessId === undefined ? undefined : opts.businessId;
+  if (biz) headers['X-Business-Id'] = biz;
+
+  const res = await fetch(`${BASE}${path}`, {
+    method: opts.method ?? 'GET',
+    headers,
+    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+  });
+
+  if (res.status === 401 && retry && opts.auth !== false) {
+    const refreshed = await tryRefresh();
+    if (refreshed) {
+      return raw<T>(path, opts, false);
+    }
+  }
+
+  if (!res.ok) {
+    let message = res.statusText;
+    try {
+      const data = await res.json();
+      message = Array.isArray(data.message)
+        ? data.message.join(', ')
+        : data.message ?? message;
+    } catch {
+      /* non-JSON error */
+    }
+    throw new ApiError(res.status, message);
+  }
+
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
+}
+
+async function tryRefresh(): Promise<boolean> {
+  const refreshToken = tokens.refresh();
+  if (!refreshToken) return false;
+  try {
+    const res = await fetch(`${BASE}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!res.ok) {
+      tokens.clear();
+      return false;
+    }
+    const data = (await res.json()) as SessionResponse;
+    tokens.set(data.accessToken, data.refreshToken);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Fetch against a tenant route using the currently active business. */
+export function api<T>(path: string, opts: Omit<RequestOptions, 'businessId'> = {}) {
+  return raw<T>(path, { ...opts, businessId: activeBusiness.get() });
+}
+
+/** Fetch against a non-tenant route (no X-Business-Id). */
+export function apiGlobal<T>(path: string, opts: Omit<RequestOptions, 'businessId'> = {}) {
+  return raw<T>(path, { ...opts, businessId: null });
+}
+
+export const BASE_URL = BASE;

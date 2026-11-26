@@ -1,0 +1,19 @@
+# Caddy reverse proxy for Drawlead OS.
+#
+# DOMAIN controls TLS:
+#   - a real hostname (e.g. app.drawlead.com) -> automatic Let's Encrypt HTTPS
+#   - ":80"                                   -> plain HTTP (use the VPS IP, no cert)
+#
+# Route /api/* to the API, everything else to the Next.js web app.
+
+{$DOMAIN} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

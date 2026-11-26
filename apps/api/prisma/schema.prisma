@@ -1,0 +1,309 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Drawlead OS — Phase 1 data model
+// Foundation: users, accounts, businesses, branches, RBAC, memberships, audit.
+// Multi-tenancy: every business-scoped row carries `businessId`; Postgres
+// Row-Level Security is layered on top (see prisma/rls.sql + apply-rls.ts).
+// ─────────────────────────────────────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+// ── Enums ────────────────────────────────────────────────────────────────────
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+  DISABLED
+}
+
+enum AccountStatus {
+  ACTIVE
+  TRIAL
+  SUSPENDED
+  CANCELLED
+}
+
+enum BusinessStatus {
+  ONBOARDING
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum BranchStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum Department {
+  SALES
+  MARKETING
+  OPERATIONS
+  FINANCE
+  HR
+  MANAGEMENT
+  PLATFORM // cross-cutting / account administration
+}
+
+enum MembershipScope {
+  ACCOUNT // applies across every business in the account
+  BUSINESS // applies across every branch in one business
+  BRANCH // applies to a single branch
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED
+  REVOKED
+}
+
+// ── Industry directory (global reference data; not tenant-scoped) ────────────
+
+model Industry {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique // "health-wellness.dentist"
+  category    String // "Health & Wellness"
+  subIndustry String // "Dentist"
+  label       String // "Health & Wellness (Dentist)"
+  aliases     String[] @default([])
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@index([sortOrder])
+  @@map("industries")
+}
+
+// ── Identity ─────────────────────────────────────────────────────────────────
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  phone        String?
+  avatarUrl    String?
+  status       UserStatus @default(ACTIVE)
+  isSuperAdmin Boolean    @default(false) // Drawlead platform staff
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  ownedAccounts  Account[]       @relation("AccountOwner")
+  memberships    Membership[]
+  refreshTokens  RefreshToken[]
+  auditLogs      AuditLog[]      @relation("AuditActor")
+
+  @@index([status])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  userAgent String?
+  ip        String?
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+// ── Tenancy: Account → Business → Branch ─────────────────────────────────────
+
+model Account {
+  id          String        @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String        @unique
+  status      AccountStatus @default(TRIAL)
+  ownerUserId String        @db.Uuid
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  owner       User         @relation("AccountOwner", fields: [ownerUserId], references: [id])
+  businesses  Business[]
+  memberships Membership[]
+  roles       Role[]
+  auditLogs   AuditLog[]
+
+  @@index([ownerUserId])
+  @@map("accounts")
+}
+
+model Business {
+  id          String         @id @default(uuid()) @db.Uuid
+  accountId   String         @db.Uuid
+  name        String
+  slug        String
+  legalName   String?
+  industryKey String? // stable identifier into the (Phase 3) industry directory
+  timezone    String         @default("Asia/Kolkata")
+  currency    String         @default("INR")
+  country     String         @default("IN")
+  status      BusinessStatus @default(ONBOARDING)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  account     Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  branches    Branch[]
+  memberships Membership[]
+  roles       Role[]
+  auditLogs   AuditLog[]
+
+  @@unique([accountId, slug])
+  @@index([accountId])
+  @@index([industryKey])
+  @@map("businesses")
+}
+
+model Branch {
+  id         String       @id @default(uuid()) @db.Uuid
+  businessId String       @db.Uuid
+  name       String
+  code       String
+  city       String?
+  state      String?
+  country    String       @default("IN")
+  address    String?
+  phone      String?
+  isPrimary  Boolean      @default(false)
+  status     BranchStatus @default(ACTIVE)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  business    Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  memberships Membership[]
+
+  @@unique([businessId, code])
+  @@index([businessId])
+  @@map("branches")
+}
+
+// ── RBAC: Role → Permission ──────────────────────────────────────────────────
+
+model Permission {
+  id          String     @id @default(uuid()) @db.Uuid
+  key         String     @unique // e.g. "sales.lead.create"
+  department  Department
+  description String?
+  createdAt   DateTime   @default(now())
+
+  roles RolePermission[]
+
+  @@index([department])
+  @@map("permissions")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String
+  description String?
+  isSystem    Boolean  @default(false) // system roles are not editable by customers
+  // Scope: a role is either a global system template (both null),
+  // account-wide (accountId set), or business-specific (businessId set).
+  accountId   String?  @db.Uuid
+  businessId  String?  @db.Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  account     Account?         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  business    Business?        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  permissions RolePermission[]
+  memberships Membership[]
+
+  // NULLs are distinct in Postgres, so system templates (null,null,slug) are not
+  // constrained here; seed idempotency handles those. Account roles (acct,null)
+  // and business roles (acct,biz) are deduped per slug.
+  @@unique([accountId, businessId, slug])
+  @@index([accountId])
+  @@index([businessId])
+  @@map("roles")
+}
+
+model RolePermission {
+  roleId       String @db.Uuid
+  permissionId String @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+// ── Membership: who can access what, and as which role ───────────────────────
+
+model Membership {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @db.Uuid
+  accountId  String           @db.Uuid
+  businessId String?          @db.Uuid // null => account-wide membership
+  branchId   String?          @db.Uuid // null => business-wide (all branches)
+  roleId     String           @db.Uuid
+  scope      MembershipScope
+  status     MembershipStatus @default(ACTIVE)
+  invitedAt  DateTime         @default(now())
+  acceptedAt DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account  Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  business Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch   Branch?   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  role     Role      @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, accountId, businessId, branchId])
+  @@index([userId])
+  @@index([accountId])
+  @@index([businessId])
+  @@index([branchId])
+  @@map("memberships")
+}
+
+// ── Audit trail ──────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  accountId   String?  @db.Uuid
+  businessId  String?  @db.Uuid
+  branchId    String?  @db.Uuid
+  actorUserId String?  @db.Uuid
+  action      String // e.g. "business.created"
+  entityType  String // e.g. "Business"
+  entityId    String?
+  metadata    Json?
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  account Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+  actor   User?     @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([accountId])
+  @@index([businessId])
+  @@index([actorUserId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
