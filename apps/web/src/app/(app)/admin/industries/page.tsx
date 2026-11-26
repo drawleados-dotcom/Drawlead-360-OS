@@ -5,12 +5,14 @@ import { Search } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { AdminIndustry } from '@/lib/types';
 import { Card, Input } from '@/components/ui';
+import { IndustryBlueprintModal } from './industry-blueprint-modal';
 
 export default function AdminIndustriesPage() {
   const [rows, setRows] = useState<AdminIndustry[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [onlyUsed, setOnlyUsed] = useState(false);
+  const [selected, setSelected] = useState<AdminIndustry | null>(null);
 
   useEffect(() => {
     apiGlobal<AdminIndustry[]>('/admin/industries')
@@ -52,7 +54,7 @@ export default function AdminIndustriesPage() {
           In use only
         </label>
         <span className="ml-auto text-sm text-slate-400">
-          {rows.length} industries · {totalUsed} in use
+          {rows.length} industries · {totalUsed} in use · click a row for its blueprint
         </span>
       </div>
 
@@ -70,7 +72,11 @@ export default function AdminIndustriesPage() {
             </thead>
             <tbody>
               {filtered.slice(0, 200).map((r) => (
-                <tr key={r.key} className="border-b border-slate-50 last:border-0">
+                <tr
+                  key={r.key}
+                  onClick={() => setSelected(r)}
+                  className="cursor-pointer border-b border-slate-50 last:border-0 hover:bg-slate-50"
+                >
                   <td className="px-5 py-3 text-slate-600">{r.category}</td>
                   <td className="px-5 py-3 font-medium text-slate-800">{r.subIndustry}</td>
                   <td className="px-5 py-3">
@@ -93,6 +99,13 @@ export default function AdminIndustriesPage() {
           </div>
         )}
       </Card>
+
+      {selected && (
+        <IndustryBlueprintModal
+          industry={selected}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </div>
   );
 }
