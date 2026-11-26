@@ -21,6 +21,7 @@ export interface Business {
   industryKey: string | null;
   status: string;
   accountId: string;
+  currency?: string;
   account?: { id: string; name: string };
 }
 
@@ -73,4 +74,83 @@ export interface MeResponse {
   user: ApiUser;
   accounts: Account[];
   businesses: Business[];
+}
+
+// ── Sales ─────────────────────────────────────────────────────────────────────
+
+export type LeadStage =
+  | 'NEW'
+  | 'CONTACTED'
+  | 'QUALIFIED'
+  | 'PROPOSAL'
+  | 'WON'
+  | 'LOST';
+
+export interface PersonRef {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email?: string;
+}
+
+export interface LeadSource {
+  id: string;
+  name: string;
+  isActive: boolean;
+  _count?: { leads: number };
+}
+
+export interface Lead {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  stage: LeadStage;
+  value: number | null;
+  notes: string | null;
+  lostReason: string | null;
+  sourceId: string | null;
+  ownerUserId: string | null;
+  customerId: string | null;
+  convertedAt: string | null;
+  createdAt: string;
+  source?: { id: string; name: string } | null;
+  owner?: PersonRef | null;
+  branch?: { id: string; name: string; code: string } | null;
+  customer?: { id: string; name: string } | null;
+  activities?: Activity[];
+  _count?: { activities: number };
+}
+
+export interface Activity {
+  id: string;
+  type: string;
+  content: string | null;
+  createdAt: string;
+  actor?: PersonRef | null;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  createdAt: string;
+  _count?: { leads: number };
+}
+
+export interface SalesOverview {
+  totals: {
+    total: number;
+    open: number;
+    won: number;
+    lost: number;
+    openValue: number;
+    wonValue: number;
+    conversionRate: number;
+  };
+  byStage: Record<LeadStage, { count: number; value: number }>;
+  recent: Lead[];
 }

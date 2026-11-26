@@ -5,6 +5,16 @@ import { slugify } from '../common/slug';
 
 type Db = Prisma.TransactionClient;
 
+const DEFAULT_LEAD_SOURCES = [
+  'Website',
+  'Referral',
+  'Walk-in',
+  'Phone',
+  'Meta Ads',
+  'Google Ads',
+  'WhatsApp',
+];
+
 export interface CreateBusinessParams {
   accountId: string;
   ownerUserId: string;
@@ -92,6 +102,12 @@ export class ProvisioningService {
         status: 'ACTIVE',
         acceptedAt: new Date(),
       },
+    });
+
+    // Starter lead sources so the Sales department is usable immediately.
+    await db.leadSource.createMany({
+      data: DEFAULT_LEAD_SOURCES.map((name) => ({ businessId: business.id, name })),
+      skipDuplicates: true,
     });
 
     return { business, branch, roleMap };

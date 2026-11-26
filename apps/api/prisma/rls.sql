@@ -72,3 +72,28 @@ CREATE POLICY tenant_isolation ON "audit_logs"
     "accountId" IS NULL
     OR "accountId" = nullif(current_setting('app.current_account_id', true), '')::uuid
   );
+
+-- ── Sales tables: business-scoped ───────────────────────────────────────────
+ALTER TABLE "lead_sources" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "lead_sources";
+CREATE POLICY tenant_isolation ON "lead_sources"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "leads" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "leads";
+CREATE POLICY tenant_isolation ON "leads"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "customers" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "customers";
+CREATE POLICY tenant_isolation ON "customers"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "activities" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "activities";
+CREATE POLICY tenant_isolation ON "activities"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);

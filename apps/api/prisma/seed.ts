@@ -4,7 +4,7 @@
  *
  *   pnpm --filter @drawlead/api prisma:seed
  */
-import { PrismaClient, Department, Prisma } from '@prisma/client';
+import { PrismaClient, Department, Prisma, LeadStage } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,6 +31,9 @@ const PERMISSIONS: Perm[] = [
   { key: 'sales.lead.create', department: 'SALES', description: 'Create leads' },
   { key: 'sales.lead.update', department: 'SALES', description: 'Edit leads' },
   { key: 'sales.lead.delete', department: 'SALES', description: 'Delete leads' },
+  { key: 'sales.customer.read', department: 'SALES', description: 'View customers' },
+  { key: 'sales.customer.manage', department: 'SALES', description: 'Manage customers' },
+  { key: 'sales.source.manage', department: 'SALES', description: 'Manage lead sources' },
 
   // Marketing
   { key: 'marketing.dashboard.view', department: 'MARKETING', description: 'View marketing dashboard' },
@@ -90,6 +93,7 @@ const ROLE_TEMPLATES: Array<{
       'platform.member.manage',
       'platform.audit.read',
       'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+      'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
       'marketing.campaign.read', 'marketing.campaign.manage',
       'operations.task.read', 'operations.task.manage',
       'finance.invoice.read',
@@ -103,7 +107,7 @@ const ROLE_TEMPLATES: Array<{
     description: 'Standard employee access to assigned departments.',
     permissions: [
       ...READS,
-      'sales.lead.create', 'sales.lead.update',
+      'sales.lead.create', 'sales.lead.update', 'sales.customer.read',
       'operations.task.manage',
     ],
   },
@@ -275,8 +279,55 @@ async function seedDemoTenant() {
     },
   });
 
-  void branch;
-  console.log(`✓ demo tenant: ${email} (password: ${password})`);
+  // Sales department demo data: lead sources + a pipeline of sample leads.
+  const sourceNames = ['Website', 'Referral', 'Walk-in', 'Meta Ads', 'Google Ads'];
+  const sources = await Promise.all(
+    sourceNames.map((name) =>
+      prisma.leadSource.create({ data: { businessId: business.id, name } }),
+    ),
+  );
+
+  const sampleLeads: Array<{
+    name: string;
+    phone: string;
+    company?: string;
+    stage: LeadStage;
+    value: number;
+    sourceIdx: number;
+  }> = [
+    { name: 'Anitha Raman', phone: '+91 90000 11111', stage: 'NEW', value: 25000, sourceIdx: 0 },
+    { name: 'Karthik Mohan', phone: '+91 90000 22222', company: 'Karthik Interiors', stage: 'CONTACTED', value: 40000, sourceIdx: 3 },
+    { name: 'Priya Sundar', phone: '+91 90000 33333', stage: 'QUALIFIED', value: 60000, sourceIdx: 1 },
+    { name: 'Ramesh Kumar', phone: '+91 90000 44444', company: 'RK Builders', stage: 'PROPOSAL', value: 120000, sourceIdx: 4 },
+    { name: 'Deepa Varma', phone: '+91 90000 55555', stage: 'WON', value: 85000, sourceIdx: 0 },
+    { name: 'Suresh Nair', phone: '+91 90000 66666', stage: 'LOST', value: 30000, sourceIdx: 2 },
+  ];
+
+  for (const l of sampleLeads) {
+    await prisma.lead.create({
+      data: {
+        businessId: business.id,
+        branchId: branch.id,
+        name: l.name,
+        phone: l.phone,
+        company: l.company ?? null,
+        stage: l.stage,
+        value: l.value,
+        ownerUserId: user.id,
+        sourceId: sources[l.sourceIdx].id,
+        activities: {
+          create: {
+            businessId: business.id,
+            type: 'CREATED',
+            content: 'Lead created',
+            actorUserId: user.id,
+          },
+        },
+      },
+    });
+  }
+
+  console.log(`✓ demo tenant: ${email} (password: ${password}) + ${sampleLeads.length} sample leads`);
 }
 
 async function main() {

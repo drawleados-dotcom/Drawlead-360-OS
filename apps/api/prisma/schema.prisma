@@ -100,10 +100,12 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  ownedAccounts  Account[]       @relation("AccountOwner")
-  memberships    Membership[]
-  refreshTokens  RefreshToken[]
-  auditLogs      AuditLog[]      @relation("AuditActor")
+  ownedAccounts   Account[]      @relation("AccountOwner")
+  memberships     Membership[]
+  refreshTokens   RefreshToken[]
+  auditLogs       AuditLog[]     @relation("AuditActor")
+  ownedLeads      Lead[]
+  salesActivities Activity[]
 
   @@index([status])
   @@map("users")
@@ -166,6 +168,10 @@ model Business {
   memberships Membership[]
   roles       Role[]
   auditLogs   AuditLog[]
+  leads       Lead[]
+  leadSources LeadSource[]
+  customers   Customer[]
+  activities  Activity[]
 
   @@unique([accountId, slug])
   @@index([accountId])
@@ -190,6 +196,7 @@ model Branch {
 
   business    Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
   memberships Membership[]
+  leads       Lead[]
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -306,4 +313,109 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ── Sales department (Phase 2) ───────────────────────────────────────────────
+
+enum LeadStage {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL
+  WON
+  LOST
+}
+
+enum ActivityType {
+  NOTE
+  CALL
+  EMAIL
+  MEETING
+  STAGE_CHANGE
+  CREATED
+  ASSIGNED
+  CONVERTED
+}
+
+model LeadSource {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  name       String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  leads    Lead[]
+
+  @@unique([businessId, name])
+  @@index([businessId])
+  @@map("lead_sources")
+}
+
+model Lead {
+  id          String    @id @default(uuid()) @db.Uuid
+  businessId  String    @db.Uuid
+  branchId    String?   @db.Uuid
+  name        String
+  email       String?
+  phone       String?
+  company     String?
+  sourceId    String?   @db.Uuid
+  stage       LeadStage @default(NEW)
+  value       Int? // estimated value in whole currency units
+  ownerUserId String?   @db.Uuid
+  notes       String?
+  lostReason  String?
+  customerId  String?   @db.Uuid
+  convertedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  business   Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch     Branch?     @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  source     LeadSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  owner      User?       @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  customer   Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  activities Activity[]
+
+  @@index([businessId])
+  @@index([businessId, stage])
+  @@index([sourceId])
+  @@index([ownerUserId])
+  @@map("leads")
+}
+
+model Customer {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  name       String
+  email      String?
+  phone      String?
+  company    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  leads    Lead[]
+
+  @@index([businessId])
+  @@map("customers")
+}
+
+model Activity {
+  id          String       @id @default(uuid()) @db.Uuid
+  businessId  String       @db.Uuid
+  leadId      String       @db.Uuid
+  type        ActivityType @default(NOTE)
+  content     String?
+  actorUserId String?      @db.Uuid
+  createdAt   DateTime     @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  lead     Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor    User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@index([leadId])
+  @@map("activities")
 }
