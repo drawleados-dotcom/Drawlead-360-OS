@@ -99,7 +99,13 @@ async function seedSuperAdmin() {
       isSuperAdmin: true,
     },
   });
-  console.log(`✓ super-admin: ${email} (password: ${password})`);
+  // Never log the password: on deploys this output is streamed into the
+  // GitHub Actions log.
+  const usingDefault = !process.env.SEED_SUPERADMIN_PASSWORD;
+  console.log(
+    `✓ super-admin: ${email}` +
+      (usingDefault ? ' (WARNING: default password — set SEED_SUPERADMIN_PASSWORD)' : ''),
+  );
 }
 
 interface DemoSpec {
