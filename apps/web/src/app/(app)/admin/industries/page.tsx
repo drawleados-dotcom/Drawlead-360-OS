@@ -61,17 +61,22 @@ export default function AdminIndustriesPage() {
       <Card>
         {loading ? (
           <div className="p-8 text-center text-sm text-slate-400">Loading…</div>
+        ) : filtered.length === 0 ? (
+          <div className="p-8 text-center text-sm text-slate-400">
+            No industries match “{q}”.
+          </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
-                <th className="px-5 py-3 font-medium">Category</th>
-                <th className="px-5 py-3 font-medium">Sub-industry</th>
-                <th className="px-5 py-3 font-medium">Businesses</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.slice(0, 200).map((r) => (
+          <div className="max-h-[65vh] overflow-y-auto">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 z-10 bg-white">
+                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                  <th className="px-5 py-3 font-medium">Category</th>
+                  <th className="px-5 py-3 font-medium">Sub-industry</th>
+                  <th className="px-5 py-3 font-medium">Businesses</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((r) => (
                 <tr
                   key={r.key}
                   onClick={() => setSelected(r)}
@@ -90,12 +95,14 @@ export default function AdminIndustriesPage() {
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </div>
         )}
-        {!loading && filtered.length > 200 && (
+        {!loading && filtered.length > 0 && (
           <div className="border-t border-slate-100 px-5 py-2 text-xs text-slate-400">
-            Showing first 200 of {filtered.length}. Refine your search.
+            Showing all {filtered.length} industries
+            {filtered.length !== rows.length ? ` (of ${rows.length})` : ''}.
           </div>
         )}
       </Card>
