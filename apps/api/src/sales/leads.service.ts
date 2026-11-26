@@ -102,6 +102,9 @@ export class LeadsService {
         value: dto.value ?? null,
         stage: dto.stage ?? 'NEW',
         notes: dto.notes ?? null,
+        customFields: dto.customFields
+          ? (dto.customFields as Prisma.InputJsonValue)
+          : Prisma.JsonNull,
         activities: {
           create: {
             businessId: tenant.businessId,
@@ -148,6 +151,9 @@ export class LeadsService {
         sourceId: dto.sourceId,
         value: dto.value,
         notes: dto.notes,
+        customFields: dto.customFields
+          ? (dto.customFields as Prisma.InputJsonValue)
+          : undefined,
       },
       include: { source: { select: { id: true, name: true } }, owner: OWNER_SELECT },
     });

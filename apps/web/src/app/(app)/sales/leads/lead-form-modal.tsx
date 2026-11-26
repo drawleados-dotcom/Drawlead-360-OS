@@ -6,7 +6,9 @@ import { useSession } from '@/lib/session';
 import { LeadSource } from '@/lib/types';
 import { LEAD_STAGES, stageLabel } from '@/lib/sales';
 import { getIndustryConfig } from '@/lib/industry-config';
+import { getIndustryFields } from '@/lib/industry-fields';
 import { Button, Input, Label, Modal, Select, Textarea } from '@/components/ui';
+import { IndustryFields } from '@/components/industry-fields';
 import type { Member } from './page';
 
 export function LeadFormModal({
@@ -22,6 +24,8 @@ export function LeadFormModal({
 }) {
   const { activeBusiness } = useSession();
   const cfg = getIndustryConfig(activeBusiness?.industryKey);
+  const industryFields = getIndustryFields(activeBusiness?.industryKey);
+  const [customFields, setCustomFields] = useState<Record<string, unknown>>({});
   const [form, setForm] = useState({
     name: '',
     phone: '',
@@ -57,6 +61,7 @@ export function LeadFormModal({
           value: form.value ? Number(form.value) : undefined,
           stage: form.stage,
           notes: form.notes || undefined,
+          customFields: Object.keys(customFields).length ? customFields : undefined,
         },
       });
       onSaved();
@@ -142,6 +147,20 @@ export function LeadFormModal({
           <Label htmlFor="notes">Notes</Label>
           <Textarea id="notes" rows={3} value={form.notes} onChange={(e) => set('notes', e.target.value)} />
         </div>
+
+        {industryFields.length > 0 && (
+          <div className="col-span-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {cfg.leadLabel} details
+            </div>
+            <IndustryFields
+              fields={industryFields}
+              values={customFields}
+              onChange={(k, v) => setCustomFields((p) => ({ ...p, [k]: v }))}
+            />
+          </div>
+        )}
+
         {error && (
           <p className="col-span-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
         )}

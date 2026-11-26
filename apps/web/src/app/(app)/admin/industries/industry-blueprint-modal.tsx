@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { AdminIndustry } from '@/lib/types';
 import { DEPARTMENTS } from '@/lib/departments';
 import { getIndustryConfig } from '@/lib/industry-config';
+import { getIndustryFields } from '@/lib/industry-fields';
 import { LEAD_STAGES, stageMeta, stageLabel } from '@/lib/sales';
 import { DEPARTMENT_STATUS, isModuleLive } from '@/lib/blueprint';
 import { iconFor } from '@/components/icons';
@@ -20,6 +21,7 @@ export function IndustryBlueprintModal({
 }) {
   const [deptKey, setDeptKey] = useState('sales');
   const cfg = getIndustryConfig(industry.key);
+  const fields = getIndustryFields(industry.key);
   const dept = DEPARTMENTS.find((d) => d.key === deptKey) ?? DEPARTMENTS[0];
   const status = DEPARTMENT_STATUS[dept.key] ?? 'planned';
   const DeptIcon = iconFor(dept.icon);
@@ -107,6 +109,30 @@ export function IndustryBlueprintModal({
             <span>
               Customer: <span className="font-medium text-slate-700">{cfg.customerLabel}</span>
             </span>
+          </div>
+
+          <div className="mt-4 border-t border-slate-200 pt-3">
+            <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Industry-specific intake
+              <span className="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-medium text-brand-700">
+                unique per industry
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {fields.map((f) => (
+                <span
+                  key={f.key}
+                  className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600"
+                >
+                  {f.label}
+                  {f.type === 'select' && f.options ? (
+                    <span className="ml-1 text-slate-400">({f.options.length})</span>
+                  ) : (
+                    <span className="ml-1 text-slate-300">· {f.type}</span>
+                  )}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       )}

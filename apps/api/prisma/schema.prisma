@@ -365,6 +365,8 @@ model Lead {
   value       Int? // estimated value in whole currency units
   ownerUserId String?   @db.Uuid
   notes       String?
+  // Industry-specific intake fields (shape defined per industry in the app).
+  customFields Json?
   lostReason  String?
   customerId  String?   @db.Uuid
   convertedAt DateTime?

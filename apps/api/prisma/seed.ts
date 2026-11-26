@@ -214,6 +214,7 @@ interface DemoSpec {
     stage: LeadStage;
     value: number;
     sourceIdx: number;
+    fields?: Record<string, unknown>;
   }>;
 }
 
@@ -319,6 +320,7 @@ async function seedDemoBusiness(spec: DemoSpec) {
         value: l.value,
         ownerUserId: user.id,
         sourceId: sources[l.sourceIdx].id,
+        customFields: l.fields ? (l.fields as Prisma.InputJsonValue) : Prisma.JsonNull,
         activities: {
           create: {
             businessId: business.id,
@@ -349,12 +351,12 @@ async function seedDemoTenant() {
     city: 'Chennai',
     sources: ['Website', 'Referral', 'Walk-in', 'Meta Ads', 'Google Ads'],
     leads: [
-      { name: 'Anitha Raman', phone: '+91 90000 11111', stage: 'NEW', value: 2500, sourceIdx: 3 },
-      { name: 'Karthik Mohan', phone: '+91 90000 22222', stage: 'CONTACTED', value: 1500, sourceIdx: 0 },
-      { name: 'Priya Sundar', phone: '+91 90000 33333', stage: 'QUALIFIED', value: 8000, sourceIdx: 1 },
-      { name: 'Ramesh Kumar', phone: '+91 90000 44444', stage: 'PROPOSAL', value: 45000, sourceIdx: 4 },
-      { name: 'Deepa Varma', phone: '+91 90000 55555', stage: 'WON', value: 30000, sourceIdx: 0 },
-      { name: 'Suresh Nair', phone: '+91 90000 66666', stage: 'LOST', value: 5000, sourceIdx: 2 },
+      { name: 'Anitha Raman', phone: '+91 90000 11111', stage: 'NEW', value: 2500, sourceIdx: 3, fields: { treatment: 'Consultation', preferredDoctor: 'Dr. Iyer', payment: 'Self-pay' } },
+      { name: 'Karthik Mohan', phone: '+91 90000 22222', stage: 'CONTACTED', value: 1500, sourceIdx: 0, fields: { treatment: 'Dental', preferredDoctor: 'Dr. Rao', payment: 'Insurance' } },
+      { name: 'Priya Sundar', phone: '+91 90000 33333', stage: 'QUALIFIED', value: 8000, sourceIdx: 1, fields: { treatment: 'Physiotherapy', preferredDoctor: 'Dr. Menon', payment: 'Corporate' } },
+      { name: 'Ramesh Kumar', phone: '+91 90000 44444', stage: 'PROPOSAL', value: 45000, sourceIdx: 4, fields: { treatment: 'Surgery', preferredDoctor: 'Dr. Iyer', payment: 'Insurance' } },
+      { name: 'Deepa Varma', phone: '+91 90000 55555', stage: 'WON', value: 30000, sourceIdx: 0, fields: { treatment: 'Dermatology', preferredDoctor: 'Dr. Shah', payment: 'Self-pay' } },
+      { name: 'Suresh Nair', phone: '+91 90000 66666', stage: 'LOST', value: 5000, sourceIdx: 2, fields: { treatment: 'Diagnostics', payment: 'Self-pay' } },
     ],
   });
 
@@ -371,12 +373,12 @@ async function seedDemoTenant() {
     city: 'Coimbatore',
     sources: ['Website', 'Referral', 'Site Visit', 'Meta Ads', 'Google Ads'],
     leads: [
-      { name: 'Mohan Rao', phone: '+91 90000 77777', company: 'Rao Residency', stage: 'NEW', value: 1500000, sourceIdx: 3 },
-      { name: 'Lakshmi Textiles', phone: '+91 90000 88888', company: 'Lakshmi Textiles', stage: 'CONTACTED', value: 4200000, sourceIdx: 0 },
-      { name: 'Arjun Nair', phone: '+91 90000 99999', company: 'Arjun Family Villa', stage: 'QUALIFIED', value: 2500000, sourceIdx: 1 },
-      { name: 'Sterling Logistics', phone: '+91 90001 00000', company: 'Sterling Warehouse', stage: 'PROPOSAL', value: 8000000, sourceIdx: 4 },
-      { name: 'Green Meadows', phone: '+91 90001 11111', company: 'Green Meadows Apartments', stage: 'WON', value: 12000000, sourceIdx: 0 },
-      { name: 'Heritage Estates', phone: '+91 90001 22222', company: 'Old Mill Redevelopment', stage: 'LOST', value: 3000000, sourceIdx: 2 },
+      { name: 'Mohan Rao', phone: '+91 90000 77777', company: 'Rao Residency', stage: 'NEW', value: 1500000, sourceIdx: 3, fields: { projectType: 'Residential', builtUpArea: 2400, budgetRange: '1Cr–5Cr', siteLocation: 'Saravanampatti', timeline: '1–3 months' } },
+      { name: 'Lakshmi Textiles', phone: '+91 90000 88888', company: 'Lakshmi Textiles', stage: 'CONTACTED', value: 4200000, sourceIdx: 0, fields: { projectType: 'Industrial', builtUpArea: 18000, budgetRange: '1Cr–5Cr', siteLocation: 'Tirupur', timeline: 'Immediate' } },
+      { name: 'Arjun Nair', phone: '+91 90000 99999', company: 'Arjun Family Villa', stage: 'QUALIFIED', value: 2500000, sourceIdx: 1, fields: { projectType: 'Residential', builtUpArea: 3800, budgetRange: '1Cr–5Cr', siteLocation: 'RS Puram', timeline: '3–6 months' } },
+      { name: 'Sterling Logistics', phone: '+91 90001 00000', company: 'Sterling Warehouse', stage: 'PROPOSAL', value: 8000000, sourceIdx: 4, fields: { projectType: 'Commercial', builtUpArea: 42000, budgetRange: '5L+', siteLocation: 'Coimbatore Bypass', timeline: '6+ months' } },
+      { name: 'Green Meadows', phone: '+91 90001 11111', company: 'Green Meadows Apartments', stage: 'WON', value: 12000000, sourceIdx: 0, fields: { projectType: 'Residential', builtUpArea: 65000, budgetRange: '> 5Cr', siteLocation: 'Vadavalli', timeline: 'Immediate' } },
+      { name: 'Heritage Estates', phone: '+91 90001 22222', company: 'Old Mill Redevelopment', stage: 'LOST', value: 3000000, sourceIdx: 2, fields: { projectType: 'Renovation', builtUpArea: 9000, budgetRange: '1Cr–5Cr', siteLocation: 'Pollachi', timeline: '6+ months' } },
     ],
   });
 }

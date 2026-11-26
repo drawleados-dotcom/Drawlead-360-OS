@@ -109,6 +109,7 @@ export interface Lead {
   stage: LeadStage;
   value: number | null;
   notes: string | null;
+  customFields?: Record<string, unknown> | null;
   lostReason: string | null;
   sourceId: string | null;
   ownerUserId: string | null;

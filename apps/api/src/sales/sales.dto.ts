@@ -4,6 +4,7 @@ import {
   IsEnum,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -58,6 +59,11 @@ export class CreateLeadDto {
   @IsString()
   @MaxLength(2000)
   notes?: string;
+
+  /** Industry-specific intake fields (shape defined per industry in the app). */
+  @IsOptional()
+  @IsObject()
+  customFields?: Record<string, unknown>;
 }
 
 export class UpdateLeadDto {
@@ -94,6 +100,10 @@ export class UpdateLeadDto {
   @IsString()
   @MaxLength(2000)
   notes?: string;
+
+  @IsOptional()
+  @IsObject()
+  customFields?: Record<string, unknown>;
 }
 
 export class ChangeStageDto {

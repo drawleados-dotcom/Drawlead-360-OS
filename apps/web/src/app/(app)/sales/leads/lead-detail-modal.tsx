@@ -7,7 +7,9 @@ import { useSession } from '@/lib/session';
 import { Lead, LeadSource, LeadStage } from '@/lib/types';
 import { LEAD_STAGES, stageLabel } from '@/lib/sales';
 import { getIndustryConfig } from '@/lib/industry-config';
+import { getIndustryFields } from '@/lib/industry-fields';
 import { Button, Input, Label, Modal, Select, Textarea, Badge } from '@/components/ui';
+import { IndustryFields } from '@/components/industry-fields';
 import type { Member } from './page';
 
 const ACTIVITY_TYPES = ['NOTE', 'CALL', 'EMAIL', 'MEETING'] as const;
@@ -29,6 +31,7 @@ export function LeadDetailModal({
 }) {
   const { hasPermission, activeBusiness } = useSession();
   const cfg = getIndustryConfig(activeBusiness?.industryKey);
+  const industryFields = getIndustryFields(activeBusiness?.industryKey);
   const canUpdate = hasPermission('sales.lead.update');
   const canDelete = hasPermission('sales.lead.delete');
 
@@ -105,6 +108,7 @@ export function LeadDetailModal({
           value: lead.value ?? undefined,
           sourceId: lead.sourceId || undefined,
           notes: lead.notes || undefined,
+          customFields: lead.customFields ?? undefined,
         },
       }),
     );
@@ -233,6 +237,25 @@ export function LeadDetailModal({
                 <Textarea rows={2} value={lead.notes ?? ''} disabled={!canUpdate} onChange={(e) => patchLocal('notes', e.target.value)} />
               </div>
             </div>
+
+            {industryFields.length > 0 && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {cfg.leadLabel} details
+                </div>
+                <IndustryFields
+                  fields={industryFields}
+                  values={(lead.customFields ?? {}) as Record<string, unknown>}
+                  disabled={!canUpdate}
+                  onChange={(k, v) =>
+                    patchLocal('customFields', {
+                      ...((lead.customFields ?? {}) as Record<string, unknown>),
+                      [k]: v,
+                    })
+                  }
+                />
+              </div>
+            )}
 
             {lead.customer ? (
               <Badge className="bg-green-50 text-green-700">
