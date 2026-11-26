@@ -39,6 +39,8 @@ const PERMISSIONS: Perm[] = [
   { key: 'marketing.dashboard.view', department: 'MARKETING', description: 'View marketing dashboard' },
   { key: 'marketing.campaign.read', department: 'MARKETING', description: 'View campaigns' },
   { key: 'marketing.campaign.manage', department: 'MARKETING', description: 'Manage campaigns' },
+  { key: 'website.view', department: 'MARKETING', description: 'View website, blog & store' },
+  { key: 'website.manage', department: 'MARKETING', description: 'Manage website, blog & store' },
 
   // Operations
   { key: 'operations.dashboard.view', department: 'OPERATIONS', description: 'View operations dashboard' },
@@ -94,7 +96,7 @@ const ROLE_TEMPLATES: Array<{
       'platform.audit.read',
       'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
       'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
-      'marketing.campaign.read', 'marketing.campaign.manage',
+      'marketing.campaign.read', 'marketing.campaign.manage', 'website.manage',
       'operations.task.read', 'operations.task.manage',
       'finance.invoice.read',
       'hr.employee.read',
@@ -108,7 +110,7 @@ const ROLE_TEMPLATES: Array<{
     permissions: [
       ...READS,
       'sales.lead.create', 'sales.lead.update', 'sales.customer.read',
-      'operations.task.manage',
+      'operations.task.manage', 'website.view',
     ],
   },
 ];
@@ -216,6 +218,13 @@ interface DemoSpec {
     sourceIdx: number;
     fields?: Record<string, unknown>;
   }>;
+  siteTagline?: string;
+  siteAbout?: string;
+  posts?: Array<{ title: string; excerpt: string; content: string }>;
+}
+
+function toSlug(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'post';
 }
 
 async function seedDemoBusiness(spec: DemoSpec) {
@@ -333,8 +342,36 @@ async function seedDemoBusiness(spec: DemoSpec) {
     });
   }
 
+  // Website: a published mini-site + blog so there is a live link to view.
+  const site = await prisma.site.create({
+    data: {
+      businessId: business.id,
+      slug: spec.businessSlug,
+      published: true,
+      headline: spec.businessName,
+      tagline: spec.siteTagline ?? `Welcome to ${spec.businessName}`,
+      about: spec.siteAbout ?? null,
+      contactEmail: spec.email,
+      primaryColor: '#4f46e5',
+    },
+  });
+  for (const p of spec.posts ?? []) {
+    await prisma.blogPost.create({
+      data: {
+        siteId: site.id,
+        businessId: business.id,
+        title: p.title,
+        slug: toSlug(p.title),
+        excerpt: p.excerpt,
+        content: p.content,
+        published: true,
+        publishedAt: new Date(),
+      },
+    });
+  }
+
   console.log(
-    `✓ demo ${spec.email} (${password}) — ${spec.businessName} + ${sampleLeads.length} leads`,
+    `✓ demo ${spec.email} (${password}) — ${spec.businessName} + ${sampleLeads.length} leads, site /s/${site.slug}`,
   );
 }
 
@@ -358,6 +395,13 @@ async function seedDemoTenant() {
       { name: 'Deepa Varma', phone: '+91 90000 55555', stage: 'WON', value: 30000, sourceIdx: 0, fields: { treatment: 'Dermatology', preferredDoctor: 'Dr. Shah', payment: 'Self-pay' } },
       { name: 'Suresh Nair', phone: '+91 90000 66666', stage: 'LOST', value: 5000, sourceIdx: 2, fields: { treatment: 'Diagnostics', payment: 'Self-pay' } },
     ],
+    siteTagline: 'Compassionate care for your whole family',
+    siteAbout:
+      'Sunrise Clinic offers consultations, dental, dermatology and physiotherapy with experienced doctors and modern facilities. Walk in or book online.',
+    posts: [
+      { title: 'Welcome to Sunrise Clinic', excerpt: 'Modern, compassionate healthcare in your neighbourhood.', content: 'At Sunrise Clinic, our team of experienced doctors is here to care for your whole family. From routine consultations to specialist treatment, we make quality healthcare simple and accessible.' },
+      { title: '5 everyday habits for a healthier you', excerpt: 'Small changes that make a big difference.', content: 'Staying healthy does not have to be complicated. Drink enough water, move every day, sleep well, eat whole foods, and schedule regular check-ups. Our team is always here to help you on your journey.' },
+    ],
   });
 
   // Construction demo — see the builder terminology (Leads → Presales → Site
@@ -379,6 +423,13 @@ async function seedDemoTenant() {
       { name: 'Sterling Logistics', phone: '+91 90001 00000', company: 'Sterling Warehouse', stage: 'PROPOSAL', value: 8000000, sourceIdx: 4, fields: { projectType: 'Commercial', builtUpArea: 42000, budgetRange: '5L+', siteLocation: 'Coimbatore Bypass', timeline: '6+ months' } },
       { name: 'Green Meadows', phone: '+91 90001 11111', company: 'Green Meadows Apartments', stage: 'WON', value: 12000000, sourceIdx: 0, fields: { projectType: 'Residential', builtUpArea: 65000, budgetRange: '> 5Cr', siteLocation: 'Vadavalli', timeline: 'Immediate' } },
       { name: 'Heritage Estates', phone: '+91 90001 22222', company: 'Old Mill Redevelopment', stage: 'LOST', value: 3000000, sourceIdx: 2, fields: { projectType: 'Renovation', builtUpArea: 9000, budgetRange: '1Cr–5Cr', siteLocation: 'Pollachi', timeline: '6+ months' } },
+    ],
+    siteTagline: 'Building spaces that last',
+    siteAbout:
+      'Apex Builders delivers residential, commercial and industrial construction across Tamil Nadu — with transparent budgets, quality materials and on-time handover.',
+    posts: [
+      { title: 'Welcome to Apex Builders', excerpt: 'Quality construction, delivered on time.', content: 'Apex Builders brings over a decade of experience to every project. From independent villas to commercial complexes, we handle design, approvals, execution and handover under one roof.' },
+      { title: 'How we keep projects on schedule', excerpt: 'Our proven project delivery process.', content: 'On-time delivery starts with planning. We break every project into phases, track work packages weekly, manage materials ahead of need, and keep clients updated with a transparent site portal.' },
     ],
   });
 }

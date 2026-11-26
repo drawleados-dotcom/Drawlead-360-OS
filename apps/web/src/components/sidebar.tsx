@@ -87,6 +87,18 @@ export function Sidebar() {
           ))}
         </div>
 
+        {hasPermission('website.view') && (
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Online
+            </p>
+            <NavLink
+              item={{ href: '/website', label: 'Website', icon: 'Globe' }}
+              active={pathname.startsWith('/website')}
+            />
+          </div>
+        )}
+
         {settingsItems.length > 0 && (
           <div className="space-y-1">
             <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">

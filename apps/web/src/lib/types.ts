@@ -142,6 +142,58 @@ export interface Customer {
   _count?: { leads: number };
 }
 
+// ── Website ──────────────────────────────────────────────────────────────────
+
+export interface Site {
+  id: string;
+  slug: string;
+  published: boolean;
+  headline: string | null;
+  tagline: string | null;
+  about: string | null;
+  primaryColor: string;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  connectedDomain: string | null;
+  shopifyDomain: string | null;
+  _count?: { posts: number; products: number };
+}
+
+export interface BlogPost {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  content: string | null;
+  published: boolean;
+  publishedAt: string | null;
+  createdAt: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  description: string | null;
+  price: number;
+  imageUrl: string | null;
+  active: boolean;
+}
+
+export interface PublicSite {
+  slug: string;
+  headline: string | null;
+  tagline: string | null;
+  about: string | null;
+  primaryColor: string;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  connectedDomain: string | null;
+  shopifyDomain: string | null;
+  business: { name: string };
+  posts: { id: string; title: string; slug: string; excerpt: string | null; publishedAt: string | null }[];
+  products: Product[];
+}
+
 // ── Super Admin ────────────────────────────────────────────────────────────────
 
 export interface AdminOverview {

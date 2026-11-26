@@ -9,6 +9,7 @@ import {
   UsersRound,
   Shield,
   ScrollText,
+  Globe,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -23,6 +24,7 @@ export const ICONS: Record<string, LucideIcon> = {
   UsersRound,
   Shield,
   ScrollText,
+  Globe,
 };
 
 export function iconFor(name: string): LucideIcon {
