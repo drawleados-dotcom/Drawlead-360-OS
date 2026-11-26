@@ -8,8 +8,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TenantContext } from '../common/types';
 import { slugify } from '../common/slug';
 import {
+  CreatePageDto,
   CreatePostDto,
   CreateProductDto,
+  UpdatePageDto,
   UpdatePostDto,
   UpdateProductDto,
   UpdateSiteDto,
@@ -162,6 +164,76 @@ export class WebsiteService {
     return { id };
   }
 
+  // ── Pages (custom HTML pages) ──────────────────────────────────────────────
+  listPages(tenant: TenantContext) {
+    return this.prisma.page.findMany({
+      where: { businessId: tenant.businessId },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        seoTitle: true,
+        published: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  async getPage(tenant: TenantContext, id: string) {
+    const page = await this.prisma.page.findFirst({
+      where: { id, businessId: tenant.businessId },
+    });
+    if (!page) throw new NotFoundException('Page not found');
+    return page;
+  }
+
+  async createPage(tenant: TenantContext, dto: CreatePageDto) {
+    const site = await this.getOrCreateSite(tenant);
+    const slug = await this.uniquePageSlug(site.id, slugify(dto.slug ?? dto.name));
+    return this.prisma.page.create({
+      data: {
+        siteId: site.id,
+        businessId: tenant.businessId,
+        name: dto.name,
+        slug,
+        seoTitle: dto.seoTitle ?? null,
+        seoDescription: dto.seoDescription ?? null,
+        html: dto.html ?? null,
+        published: dto.published ?? false,
+      },
+    });
+  }
+
+  async updatePage(tenant: TenantContext, id: string, dto: UpdatePageDto) {
+    const page = await this.getPage(tenant, id);
+    if (dto.slug && dto.slug !== page.slug) {
+      const clash = await this.prisma.page.findFirst({
+        where: { siteId: page.siteId, slug: dto.slug, NOT: { id } },
+        select: { id: true },
+      });
+      if (clash) throw new BadRequestException('That page link is already taken');
+    }
+    return this.prisma.page.update({
+      where: { id },
+      data: {
+        name: dto.name,
+        slug: dto.slug,
+        seoTitle: dto.seoTitle,
+        seoDescription: dto.seoDescription,
+        html: dto.html,
+        published: dto.published,
+      },
+    });
+  }
+
+  async deletePage(tenant: TenantContext, id: string) {
+    await this.getPage(tenant, id);
+    await this.prisma.page.delete({ where: { id } });
+    return { id };
+  }
+
   // ── Public (no auth) ──────────────────────────────────────────────────────
   async getPublicSite(slug: string) {
     const site = await this.prisma.site.findFirst({
@@ -177,10 +249,28 @@ export class WebsiteService {
           where: { active: true },
           orderBy: { createdAt: 'desc' },
         },
+        pages: {
+          where: { published: true },
+          orderBy: { sortOrder: 'asc' },
+          select: { id: true, name: true, slug: true },
+        },
       },
     });
     if (!site) throw new NotFoundException('Site not found');
     return site;
+  }
+
+  async getPublicPage(slug: string, pageSlug: string) {
+    const site = await this.prisma.site.findFirst({
+      where: { slug, published: true },
+      select: { id: true, primaryColor: true, business: { select: { name: true } } },
+    });
+    if (!site) throw new NotFoundException('Site not found');
+    const page = await this.prisma.page.findFirst({
+      where: { siteId: site.id, slug: pageSlug, published: true },
+    });
+    if (!page) throw new NotFoundException('Page not found');
+    return { site, page };
   }
 
   async getPublicPost(slug: string, postSlug: string) {
@@ -229,6 +319,21 @@ export class WebsiteService {
     let n = 1;
     while (
       await this.prisma.blogPost.findFirst({
+        where: { siteId, slug: candidate },
+        select: { id: true },
+      })
+    ) {
+      n += 1;
+      candidate = `${base}-${n}`;
+    }
+    return candidate;
+  }
+
+  private async uniquePageSlug(siteId: string, base: string): Promise<string> {
+    let candidate = base || 'page';
+    let n = 1;
+    while (
+      await this.prisma.page.findFirst({
         where: { siteId, slug: candidate },
         select: { id: true },
       })

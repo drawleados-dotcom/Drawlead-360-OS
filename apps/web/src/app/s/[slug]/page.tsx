@@ -44,8 +44,13 @@ export default function PublicSitePage() {
           <span className="text-lg font-bold" style={{ color }}>
             {site.business.name}
           </span>
-          <nav className="flex gap-5 text-sm text-slate-600">
+          <nav className="flex flex-wrap gap-5 text-sm text-slate-600">
             <a href="#about" className="hover:text-slate-900">About</a>
+            {site.pages.map((pg) => (
+              <Link key={pg.id} href={`/s/${site.slug}/p/${pg.slug}`} className="hover:text-slate-900">
+                {pg.name}
+              </Link>
+            ))}
             {site.products.length > 0 && <a href="#store" className="hover:text-slate-900">Store</a>}
             {site.posts.length > 0 && <a href="#blog" className="hover:text-slate-900">Blog</a>}
             <a href="#contact" className="hover:text-slate-900">Contact</a>

@@ -179,6 +179,21 @@ export interface Product {
   active: boolean;
 }
 
+export interface PageListItem {
+  id: string;
+  name: string;
+  slug: string;
+  seoTitle: string | null;
+  published: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Page extends PageListItem {
+  seoDescription: string | null;
+  html: string | null;
+}
+
 export interface PublicSite {
   slug: string;
   headline: string | null;
@@ -192,6 +207,7 @@ export interface PublicSite {
   business: { name: string };
   posts: { id: string; title: string; slug: string; excerpt: string | null; publishedAt: string | null }[];
   products: Product[];
+  pages: { id: string; name: string; slug: string }[];
 }
 
 // ── Super Admin ────────────────────────────────────────────────────────────────

@@ -20,4 +20,10 @@ export class PublicController {
   post(@Param('slug') slug: string, @Param('postSlug') postSlug: string) {
     return this.website.getPublicPost(slug, postSlug);
   }
+
+  @Public()
+  @Get('site/:slug/pages/:pageSlug')
+  page(@Param('slug') slug: string, @Param('pageSlug') pageSlug: string) {
+    return this.website.getPublicPage(slug, pageSlug);
+  }
 }

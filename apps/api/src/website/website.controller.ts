@@ -12,8 +12,10 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { WebsiteService } from './website.service';
 import {
+  CreatePageDto,
   CreatePostDto,
   CreateProductDto,
+  UpdatePageDto,
   UpdatePostDto,
   UpdateProductDto,
   UpdateSiteDto,
@@ -95,5 +97,40 @@ export class WebsiteController {
   @RequirePermissions('website.manage')
   deleteProduct(@Tenant() tenant: TenantContext, @Param('id', ParseUUIDPipe) id: string) {
     return this.website.deleteProduct(tenant, id);
+  }
+
+  // ── Pages ──────────────────────────────────────────────────────────────────
+  @Get('pages')
+  @RequirePermissions('website.view')
+  listPages(@Tenant() tenant: TenantContext) {
+    return this.website.listPages(tenant);
+  }
+
+  @Get('pages/:id')
+  @RequirePermissions('website.view')
+  getPage(@Tenant() tenant: TenantContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.website.getPage(tenant, id);
+  }
+
+  @Post('pages')
+  @RequirePermissions('website.manage')
+  createPage(@Tenant() tenant: TenantContext, @Body() dto: CreatePageDto) {
+    return this.website.createPage(tenant, dto);
+  }
+
+  @Patch('pages/:id')
+  @RequirePermissions('website.manage')
+  updatePage(
+    @Tenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdatePageDto,
+  ) {
+    return this.website.updatePage(tenant, id, dto);
+  }
+
+  @Delete('pages/:id')
+  @RequirePermissions('website.manage')
+  deletePage(@Tenant() tenant: TenantContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.website.deletePage(tenant, id);
   }
 }

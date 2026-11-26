@@ -129,6 +129,69 @@ export class CreateProductDto {
   active?: boolean;
 }
 
+export class CreatePageDto {
+  @IsString()
+  @Length(1, 120)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 80)
+  @Matches(/^[a-z0-9-]+$/, { message: 'slug may contain only lowercase letters, numbers and hyphens' })
+  slug?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(180)
+  seoTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(320)
+  seoDescription?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500000)
+  html?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  published?: boolean;
+}
+
+export class UpdatePageDto {
+  @IsOptional()
+  @IsString()
+  @Length(1, 120)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 80)
+  @Matches(/^[a-z0-9-]+$/, { message: 'slug may contain only lowercase letters, numbers and hyphens' })
+  slug?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(180)
+  seoTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(320)
+  seoDescription?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500000)
+  html?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  published?: boolean;
+}
+
 export class UpdateProductDto {
   @IsOptional()
   @IsString()
