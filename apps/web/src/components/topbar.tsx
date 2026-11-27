@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { LogOut, Search } from 'lucide-react';
+import { LayoutGrid, LogOut, Search } from 'lucide-react';
 import { useSession } from '@/lib/session';
 import { BusinessSwitcher } from './business-switcher';
 import { NotificationBell } from './notification-bell';
@@ -21,6 +21,8 @@ export function Topbar() {
 
   const initials =
     `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || '?';
+  // Demo logins (/demoac) all use @drawlead.os addresses; the super-admin may too.
+  const isDemo = !!user?.email.endsWith('@drawlead.os') && !user.isSuperAdmin;
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6">
@@ -54,6 +56,14 @@ export function Topbar() {
                 </div>
                 <div className="truncate text-xs text-slate-500">{user?.email}</div>
               </div>
+              {isDemo && (
+                <button
+                  onClick={() => void logout('/demoac')}
+                  className="flex w-full items-center gap-2 border-b border-slate-100 px-4 py-2.5 text-left text-sm font-medium text-brand-700 hover:bg-brand-50"
+                >
+                  <LayoutGrid className="h-4 w-4" /> Exit demo
+                </button>
+              )}
               <button
                 onClick={() => void logout()}
                 className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50"

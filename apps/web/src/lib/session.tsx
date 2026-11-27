@@ -34,7 +34,8 @@ interface SessionState {
   isPortalOnly: boolean;
   setActiveBusiness: (id: string) => Promise<void>;
   refresh: () => Promise<void>;
-  logout: () => Promise<void>;
+  /** Signs out, then navigates to `redirectTo` (default /login). */
+  logout: (redirectTo?: string) => Promise<void>;
 }
 
 const SessionContext = createContext<SessionState | null>(null);
@@ -105,7 +106,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [loadContext],
   );
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (redirectTo = '/login') => {
     const refreshToken = tokens.refresh();
     if (refreshToken) {
       try {
@@ -117,7 +118,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     tokens.clear();
     activeBusiness.clear();
     setUser(null);
-    router.push('/login');
+    router.push(redirectTo);
   }, [router]);
 
   const value = useMemo<SessionState>(() => {
