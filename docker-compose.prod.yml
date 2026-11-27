@@ -1,7 +1,10 @@
 # Production stack for a Hostinger VPS (Docker).
 #   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 #
-# Caddy terminates TLS and routes:  /api/* -> api:4000   everything else -> web:3000
+# nginx on the host terminates TLS (it also serves other sites on the VPS) and
+# routes:  /api/ -> 127.0.0.1:4000 (api)   everything else -> 127.0.0.1:3000 (web)
+# Both ports are bound to 127.0.0.1 only, so they are not reachable from outside.
+# See DEPLOY.md step 4 for the nginx site config.
 
 services:
   db:
@@ -32,8 +35,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    expose:
-      - "4000"
+    ports:
+      - "127.0.0.1:4000:4000"
 
   web:
     build:
@@ -44,26 +47,8 @@ services:
     restart: unless-stopped
     depends_on:
       - api
-    expose:
-      - "3000"
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      DOMAIN: ${DOMAIN}
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - web
-      - api
+      - "127.0.0.1:3000:3000"
 
 volumes:
   dl_pg_data:
-  caddy_data:
-  caddy_config:

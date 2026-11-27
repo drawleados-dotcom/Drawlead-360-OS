@@ -3,11 +3,14 @@
 This runs the whole stack with Docker on a single VPS:
 
 ```
-Internet ── Caddy (TLS) ──┬── /api/*  ──► api  (NestJS, :4000)
-                          └── /*      ──► web  (Next.js, :3000)
-                                          │
-                                       Postgres (:5432, private)
+Internet ── nginx on host (TLS) ──┬── /api/  ──► 127.0.0.1:4000  api  (NestJS, Docker)
+                                  └── /      ──► 127.0.0.1:3000  web  (Next.js, Docker)
+                                                   │
+                                                Postgres (Docker, private)
 ```
+
+nginx runs on the host (not in Docker) so the same VPS can keep serving other
+sites. The api/web containers publish their ports on `127.0.0.1` only.
 
 > **Important:** this needs a **Hostinger VPS** (KVM plan, 2 GB+ RAM; 4 GB is
 > comfortable since images are built on the server), not Hostinger *shared*
@@ -65,23 +68,53 @@ scp .env.production.example root@YOUR_VPS_IP:/opt/drawlead-os/.env.production
 
 Then edit it on the VPS (`nano /opt/drawlead-os/.env.production`) and set at minimum:
 
-- `DOMAIN` — your domain (e.g. `app.yourdomain.com`) for HTTPS, **or** `:80` to
-  serve plain HTTP on the IP while testing.
 - `POSTGRES_PASSWORD` — a strong password.
 - `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` — run `openssl rand -base64 48` for each.
-- `CORS_ORIGIN` and `NEXT_PUBLIC_API_URL` — match `DOMAIN`
-  (e.g. `https://app.yourdomain.com` and `https://app.yourdomain.com/api`;
-  with `DOMAIN=:80` use `http://YOUR_VPS_IP` and `http://YOUR_VPS_IP/api`).
+- `CORS_ORIGIN` and `NEXT_PUBLIC_API_URL` — your public URL
+  (e.g. `https://app.yourdomain.com` and `https://app.yourdomain.com/api`).
+- `HEALTH_DATA_KEY` — run `openssl rand -base64 32`; back it up separately.
 - `SEED_SUPERADMIN_EMAIL` / `SEED_SUPERADMIN_PASSWORD` — your platform admin login.
 - `SEED_DEMO` — `false` for real customers; `true` creates the two demo logins
   (password `Demo123!`).
 
 This file stays on the server only — it is git-ignored and never baked into images.
 
-## 4. Point your domain at the VPS (for HTTPS)
+## 4. Domain + HTTPS (nginx on the host)
 
-Create a DNS **A record**: `app` → `YOUR_VPS_IP`. Caddy obtains a Let's Encrypt
-certificate automatically on first boot. (Skip this if using `DOMAIN=:80`.)
+Create a DNS **A record**: `app` → `YOUR_VPS_IP`. Then add an nginx site
+(`/etc/nginx/sites-available/app.yourdomain.com`, symlinked into `sites-enabled/`):
+
+```nginx
+server {
+    listen 80;
+    server_name app.yourdomain.com;
+
+    # The API accepts up to 12 MB (page HTML uploads); nginx's default is 1 MB.
+    client_max_body_size 12m;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:4000/api/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+```bash
+nginx -t && systemctl reload nginx
+apt install -y certbot python3-certbot-nginx   # once
+certbot --nginx -d app.yourdomain.com          # adds the 443 block + auto-renewal
+```
 
 ## 5. Connect GitHub Actions to the VPS
 
@@ -131,7 +164,7 @@ COMPOSE="docker compose -f docker-compose.prod.yml --env-file .env.production"
 $COMPOSE ps                 # status
 $COMPOSE logs -f api        # API logs
 $COMPOSE logs -f web        # Web logs
-$COMPOSE logs -f caddy      # TLS / proxy logs
+tail -f /var/log/nginx/error.log   # TLS / proxy logs (nginx on the host)
 $COMPOSE restart api        # restart a service
 $COMPOSE down               # stop everything (data persists in the volume)
 ```
@@ -185,8 +218,16 @@ keeping `DIRECT_DATABASE_URL` on the owner for migrations. See
   after the database volume was first created.
 - **"Failed to fetch" in the browser** → `NEXT_PUBLIC_API_URL` / `CORS_ORIGIN` don't
   match your domain. Fix them and re-run the deploy.
-- **Caddy cert errors** → DNS A record must resolve to the VPS before Caddy can
-  issue a certificate; check `$COMPOSE logs caddy`.
+- **502 Bad Gateway** → nginx can't reach the containers: check `$COMPOSE ps`
+  shows api/web up with `127.0.0.1:4000->4000` / `127.0.0.1:3000->3000`, and that
+  nothing else on the host uses ports 3000/4000 (`ss -ltnp | grep -E ':(3000|4000) '`).
+- **413 Request Entity Too Large** on page uploads → add `client_max_body_size 12m;`
+  to the nginx site (step 4) and `systemctl reload nginx`.
+- **Deploy job: `failed to bind host port … :80` / `:443`** → an old deploy is
+  trying to start Caddy; this stack no longer uses it — nginx on the host owns
+  80/443. Make sure `main` is up to date and re-run.
+- **Certificate errors** → DNS A record must resolve to the VPS before
+  `certbot --nginx` can issue one; `certbot renew --dry-run` checks renewal.
 - **Build killed / exit 137 on the VPS** → out of memory while building; add swap
   (`fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile`)
   or move to a larger plan.

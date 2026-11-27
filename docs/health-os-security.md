@@ -49,7 +49,8 @@ Audit rows must not be deleted; ship them to write-once storage in production.
 
 ## 4. Encryption
 
-**In transit:** TLS via Caddy (`deploy/Caddyfile`); the API is never exposed directly.
+**In transit:** TLS via nginx on the host (DEPLOY.md step 4); the API and web
+containers are bound to 127.0.0.1 and never exposed directly.
 Use `sslmode=require` on the database URL when Postgres is not on the same host.
 
 **At rest (field level):** consultation notes (complaint, history, examination,
