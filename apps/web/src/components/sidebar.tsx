@@ -1,12 +1,14 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { HardHat, HeartPulse } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { ChevronDown, HardHat, HeartPulse } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
 import { CONSTRUCTION, HEALTH, PRODUCTS } from '@/lib/products';
+import { getTerms } from '@/lib/industry-config';
 import { iconFor } from './icons';
 
 interface NavItem {
@@ -16,9 +18,10 @@ interface NavItem {
   permission?: string;
 }
 
-// Health OS modules (only for businesses with the Health OS product).
+// Health OS dashboard keeps its own section; the modules below are listed
+// inside the Operations dropdown (only for businesses with Health OS).
+const HEALTH_DASHBOARD: NavItem = { href: '/health', label: 'Health Dashboard', icon: 'HeartPulse', permission: 'health.dashboard.view' };
 const HEALTH_NAV: NavItem[] = [
-  { href: '/health', label: 'Health Dashboard', icon: 'HeartPulse', permission: 'health.dashboard.view' },
   { href: '/health/patients', label: 'Patients', icon: 'Contact', permission: 'health.patient.read' },
   { href: '/health/appointments', label: 'Appointments', icon: 'CalendarDays', permission: 'health.appointment.read' },
   { href: '/health/doctors', label: 'Doctors', icon: 'Stethoscope', permission: 'health.doctor.read' },
@@ -36,13 +39,14 @@ const SETTINGS_NAV: NavItem[] = [
   { href: '/settings/audit', label: 'Audit Log', icon: 'ScrollText', permission: 'platform.audit.read' },
 ];
 
-function NavLink({ item, active }: { item: NavItem; active: boolean }) {
+function NavLink({ item, active, nested }: { item: NavItem; active: boolean; nested?: boolean }) {
   const Icon = iconFor(item.icon);
   return (
     <Link
       href={item.href}
       className={cn(
-        'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+        'flex items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
+        nested ? 'py-1.5' : 'py-2',
         active
           ? 'bg-brand-600 text-white shadow-sm'
           : 'text-slate-300 hover:bg-slate-800 hover:text-white',
@@ -54,19 +58,84 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   );
 }
 
+type GroupChild = NavItem & { exact?: boolean };
+
+const isActive = (href: string, pathname: string, exact?: boolean) =>
+  exact ? pathname === href : pathname === href || pathname.startsWith(href + '/');
+
+/** A department with a collapsible list of pages underneath it. */
+function NavGroup({ item, items, pathname }: { item: NavItem; items: GroupChild[]; pathname: string }) {
+  const router = useRouter();
+  const Icon = iconFor(item.icon);
+  const inside = items.some((c) => isActive(c.href, pathname, c.exact));
+  const [open, setOpen] = useState(inside);
+  useEffect(() => {
+    if (inside) setOpen(true);
+  }, [inside]);
+
+  // Closed: open the list and go to the department page. Open: collapse it.
+  function onClick() {
+    if (open) {
+      setOpen(false);
+    } else {
+      setOpen(true);
+      router.push(item.href);
+    }
+  }
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-expanded={open}
+        className={cn(
+          'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors',
+          inside ? 'text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white',
+        )}
+      >
+        <Icon className="h-[18px] w-[18px] shrink-0" />
+        <span className="flex-1">{item.label}</span>
+        <ChevronDown className={cn('h-4 w-4 shrink-0 text-slate-500 transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <div className="ml-5 mt-1 space-y-0.5 border-l border-slate-700 pl-2">
+          {items.map((c) => (
+            <NavLink key={c.href} item={c} nested active={isActive(c.href, pathname, c.exact)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Sidebar() {
   const pathname = usePathname();
-  const { hasPermission, user, hasProduct, isPortalOnly } = useSession();
+  const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness } = useSession();
   const construction = hasProduct(CONSTRUCTION);
   const health = hasProduct(HEALTH);
-  const healthItems = HEALTH_NAV.filter((i) => !i.permission || hasPermission(i.permission));
+  const allowed = (i: NavItem) => !i.permission || hasPermission(i.permission);
+  const showHealthDashboard = health && allowed(HEALTH_DASHBOARD);
+
+  // Health OS: Operations becomes a dropdown — Health modules first, then the
+  // regular Operations pages. Shown when the user can open any of them.
+  const terms = getTerms(activeBusiness?.industryKey);
+  const operationsChildren: GroupChild[] = health
+    ? ([
+        ...HEALTH_NAV,
+        { href: '/operations', label: 'Overview', icon: 'LayoutDashboard', permission: 'operations.dashboard.view', exact: true },
+        { href: '/operations/projects', label: terms.projects, icon: 'FolderKanban', permission: 'operations.project.read' },
+        { href: '/operations/tasks', label: 'Tasks', icon: 'ListChecks', permission: 'operations.task.read' },
+        { href: '/operations/inventory', label: terms.inventory, icon: 'Package', permission: 'operations.inventory.read' },
+      ] as GroupChild[]).filter(allowed)
+    : [];
 
   const deptItems: NavItem[] = DEPARTMENTS.map((d) => ({
     href: `/${d.key}`,
     label: d.label,
     icon: d.icon,
     permission: d.permission,
-  })).filter((d) => !d.permission || hasPermission(d.permission));
+  })).filter((d) => allowed(d) || (d.href === '/operations' && operationsChildren.length > 0));
 
   const settingsItems = SETTINGS_NAV.filter(
     (i) => !i.permission || hasPermission(i.permission),
@@ -111,18 +180,12 @@ export function Sidebar() {
           />
         </div>
 
-        {health && healthItems.length > 0 && (
+        {showHealthDashboard && (
           <div className="space-y-1">
             <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-teal-400/80">
               Health OS
             </p>
-            {healthItems.map((item) => (
-              <NavLink
-                key={item.href}
-                item={item}
-                active={item.href === '/health' ? pathname === '/health' : pathname.startsWith(item.href)}
-              />
-            ))}
+            <NavLink item={HEALTH_DASHBOARD} active={pathname === '/health'} />
           </div>
         )}
 
@@ -130,13 +193,23 @@ export function Sidebar() {
           <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Departments
           </p>
-          {deptItems.map((item) => (
-            <NavLink
-              key={item.href}
-              item={item}
-              active={pathname === item.href || pathname.startsWith(item.href + '/')}
-            />
-          ))}
+          {deptItems.map((item) =>
+            item.href === '/operations' && operationsChildren.length > 0 ? (
+              <NavGroup
+                key={item.href}
+                // Without the Operations overview permission, go to the first page they can open.
+                item={allowed(item) ? item : { ...item, href: operationsChildren[0].href }}
+                items={operationsChildren}
+                pathname={pathname}
+              />
+            ) : (
+              <NavLink
+                key={item.href}
+                item={item}
+                active={pathname === item.href || pathname.startsWith(item.href + '/')}
+              />
+            ),
+          )}
         </div>
 
         {hasPermission('website.view') && (

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
-import { Button, Input, Label } from '@/components/ui';
+import { Button, Input, Label, PasswordInput } from '@/components/ui';
 import { IndustryPicker } from '@/components/industry-picker';
 import { HardHat, HeartPulse } from 'lucide-react';
 import { PRODUCTS, isConstruction, isHealth } from '@/lib/products';
@@ -77,9 +77,8 @@ export default function RegisterPage() {
         </div>
         <div>
           <Label htmlFor="password">Password</Label>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             required
             minLength={8}
             value={form.password}

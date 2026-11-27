@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { apiGlobal, tokens } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
-import { Button, Input, Label } from '@/components/ui';
+import { Button, Input, Label, PasswordInput } from '@/components/ui';
 
 /** Email + password sign-in form shared by /login and /demoac/[industry]. */
 export function LoginForm({
@@ -66,9 +66,8 @@ export function LoginForm({
         </div>
         <div>
           <Label htmlFor="password">Password</Label>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             autoComplete="current-password"
             required
             value={password}

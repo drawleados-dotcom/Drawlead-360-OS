@@ -1,7 +1,7 @@
 'use client';
 
-import { forwardRef, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { forwardRef, useEffect, useState } from 'react';
+import { Eye, EyeOff, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 // ── Button ───────────────────────────────────────────────────────────────────
@@ -54,6 +54,31 @@ export const Input = forwardRef<
   />
 ));
 Input.displayName = 'Input';
+
+/** Password field with a show/hide (eye) toggle. */
+export const PasswordInput = forwardRef<
+  HTMLInputElement,
+  Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>
+>(({ className, ...props }, ref) => {
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+  return (
+    <div className="relative">
+      <Input ref={ref} type={visible ? 'text' : 'password'} className={cn('pr-10', className)} {...props} />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:text-brand-600"
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-pressed={visible}
+        aria-controls={props.id}
+      >
+        <Icon className="h-4 w-4" />
+      </button>
+    </div>
+  );
+});
+PasswordInput.displayName = 'PasswordInput';
 
 // ── Label ─────────────────────────────────────────────────────────────────────
 export function Label({

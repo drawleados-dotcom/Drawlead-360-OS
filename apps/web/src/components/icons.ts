@@ -20,6 +20,9 @@ import {
   BedDouble,
   BarChart3,
   ShieldCheck,
+  FolderKanban,
+  ListChecks,
+  Package,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -45,6 +48,9 @@ export const ICONS: Record<string, LucideIcon> = {
   BedDouble,
   BarChart3,
   ShieldCheck,
+  FolderKanban,
+  ListChecks,
+  Package,
 };
 
 export function iconFor(name: string): LucideIcon {
