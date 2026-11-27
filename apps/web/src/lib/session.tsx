@@ -117,9 +117,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
     tokens.clear();
     activeBusiness.clear();
-    setUser(null);
-    router.push(redirectTo);
-  }, [router]);
+    // Hard navigation: clearing `user` client-side would trip the (app) layout's
+    // auth guard, which replaces the route with /login and overrides redirectTo.
+    window.location.assign(redirectTo);
+  }, []);
 
   const value = useMemo<SessionState>(() => {
     const active = businesses.find((b) => b.id === activeBusinessId) ?? null;
