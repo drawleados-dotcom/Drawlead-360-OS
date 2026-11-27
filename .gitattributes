@@ -1,0 +1,2 @@
+# Shell scripts run on Linux (GitHub runner, VPS): keep LF even on Windows.
+*.sh text eol=lf

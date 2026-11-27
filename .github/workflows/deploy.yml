@@ -1,9 +1,25 @@
 name: Deploy
 
+# Build once here, ship only what changed, swap it in on the VPS.
+# The VPS never builds anything (see deploy/build.sh and deploy/activate.sh):
+#   - an app whose files didn't change since its live release is not rebuilt
+#     or restarted (an API-only change leaves the website running untouched)
+#   - rsync sends only changed files into a new release folder
+#   - migrate + RLS + seed run only when their inputs or .env.production change
+#   - a failed health check puts the previous release back automatically
+
 on:
   push:
     branches: [main]
-  workflow_dispatch: {}
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Rebuild both apps and re-run migrate + RLS + seed, even if nothing changed
+        type: boolean
+        default: false
 
 # Never run two deploys against the VPS at once; a newer push waits its turn.
 concurrency:
@@ -14,34 +30,20 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build & type-check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @drawlead/api exec prisma generate
-      - run: pnpm --filter @drawlead/api build
-      - run: pnpm --filter @drawlead/web build
-        env:
-          NEXT_PUBLIC_API_URL: http://localhost:4000/api
-
   deploy:
-    name: Deploy to Hostinger VPS
+    name: Build & deploy
     runs-on: ubuntu-latest
-    needs: build
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     # Repository secrets (Settings -> Secrets and variables -> Actions):
     #   VPS_HOST, VPS_USER, VPS_SSH_KEY, (optional) VPS_PORT, VPS_APP_DIR
+    env:
+      APP_DIR: ${{ secrets.VPS_APP_DIR || '/opt/drawlead-os' }}
+      FULL: ${{ inputs.full && 'true' || 'false' }}
     steps:
-      # Fail early with a readable message; otherwise ssh-action just says
-      # "missing server host" when a secret is empty.
+      # Fail early with a readable message when a secret is empty.
       - name: Check deploy secrets
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -57,68 +59,147 @@ jobs:
             exit 1
           fi
 
-      - name: Deploy over SSH
-        uses: appleboy/ssh-action@v1.2.0
-        env:
-          # Short-lived token (expires when this job ends) used to fetch the
-          # private repo, so the VPS needs no GitHub deploy key.
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-          APP_DIR: ${{ secrets.VPS_APP_DIR }}
+      - uses: actions/checkout@v4
         with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT || 22 }}
-          # Building the Next.js + API images on the VPS can exceed the 10m default.
-          command_timeout: 30m
-          envs: GH_TOKEN,REPO,SHA,APP_DIR
-          script: |
-            set -eu
-            APP_DIR="${APP_DIR:-/opt/drawlead-os}"
-            mkdir -p "$APP_DIR"
-            cd "$APP_DIR"
+          # Full history (the repo is small) so we can diff against what is live.
+          fetch-depth: 0
 
-            # ── Get the exact commit that passed the build job ────────────────
-            # The token goes in a header, so it never lands in .git/config.
-            [ -d .git ] || git init -q
-            AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
-            git -c http.extraheader="AUTHORIZATION: basic $AUTH" \
-              fetch -q --depth 1 "https://github.com/$REPO.git" "$SHA"
-            git checkout -q -f FETCH_HEAD
-            echo "Checked out $(git rev-parse --short HEAD)"
+      # One SSH connection, reused by every ssh/rsync call below.
+      - name: Connect to the VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName $VPS_HOST
+            Port $VPS_PORT
+            User $VPS_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking accept-new
+            ControlMaster auto
+            ControlPath ~/.ssh/cm-%C
+            ControlPersist 15m
+            ServerAliveInterval 20
+          EOF
+          ssh vps true
 
-            if [ ! -f .env.production ]; then
-              echo "::error::$APP_DIR/.env.production is missing. Create it from .env.production.example (DEPLOY.md step 3), then re-run this workflow."
-              exit 1
-            fi
+      - name: Read what is live
+        id: live
+        run: ssh vps "bash -s -- $(printf '%q' "$APP_DIR")" < deploy/remote-state.sh | tee -a "$GITHUB_OUTPUT"
 
-            COMPOSE="docker compose -f docker-compose.prod.yml --env-file .env.production"
+      - name: Decide what to build
+        id: plan
+        env:
+          API_COMMIT: ${{ steps.live.outputs.api_commit }}
+          WEB_COMMIT: ${{ steps.live.outputs.web_commit }}
+          API_URL: ${{ steps.live.outputs.api_url }}
+          WEB_API_URL: ${{ steps.live.outputs.web_api_url }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "::error::NEXT_PUBLIC_API_URL is not set in $APP_DIR/.env.production on the VPS (DEPLOY.md step 3)."
+            exit 1
+          fi
+          # Files that affect how both apps are built and packaged.
+          shared=(package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json deploy .github/workflows/deploy.yml)
+          needs_build() {  # <app> <live commit>
+            [ "$FULL" = true ] && return 0
+            # Nothing live yet, or the live commit isn't in our history: build.
+            { [ -n "$2" ] && git cat-file -e "$2^{commit}" 2>/dev/null; } || return 0
+            git diff --quiet "$2" HEAD -- "apps/$1" "${shared[@]}" && return 1 || return 0
+          }
+          build_api=false build_web=false
+          if needs_build api "$API_COMMIT"; then build_api=true; fi
+          if needs_build web "$WEB_COMMIT"; then build_web=true; fi
+          # The API URL is baked into the web bundle; rebuild if it was changed on the server.
+          if [ "$WEB_API_URL" != "$API_URL" ]; then build_web=true; fi
+          {
+            echo "build_api=$build_api"
+            echo "build_web=$build_web"
+            [ "$build_api$build_web" = falsefalse ] && echo "build_any=false" || echo "build_any=true"
+          } >> "$GITHUB_OUTPUT"
+          echo "API: build=$build_api (live ${API_COMMIT:0:7}) · Web: build=$build_web (live ${WEB_COMMIT:0:7})"
 
-            # ── Build, migrate, start ─────────────────────────────────────────
-            $COMPOSE build
-            $COMPOSE up -d db
-            # Migrate, apply RLS, seed (all idempotent). Waits for db health.
-            $COMPOSE run --rm api sh -lc "pnpm exec prisma migrate deploy && pnpm run db:rls && pnpm run prisma:seed"
-            $COMPOSE up -d --remove-orphans
+      - uses: pnpm/action-setup@v4
+        if: steps.plan.outputs.build_any == 'true'
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        if: steps.plan.outputs.build_any == 'true'
+        with:
+          node-version: 20
+          cache: pnpm
+      - name: Install dependencies
+        if: steps.plan.outputs.build_any == 'true'
+        run: pnpm install --frozen-lockfile
 
-            # ── Health check: fail the deploy if the API doesn't come up ──────
-            HEALTHY=0
-            for i in $(seq 1 40); do
-              if $COMPOSE exec -T api node -e "fetch('http://localhost:4000/api/health').then(r=>r.json()).then(j=>process.exit(j.status==='ok'?0:1)).catch(()=>process.exit(1))" 2>/dev/null; then
-                HEALTHY=1; break
-              fi
-              sleep 3
-            done
-            if [ "$HEALTHY" != 1 ]; then
-              echo "::error::API did not become healthy after deploy"
-              $COMPOSE ps
-              $COMPOSE logs --tail 100 api
-              exit 1
-            fi
-            echo "✓ API healthy — deployed $(git rev-parse --short HEAD)"
-            $COMPOSE ps
+      # Next.js reuses compiled modules from its cache; saved after the deploy.
+      - name: Restore Next.js build cache
+        id: next-cache
+        if: steps.plan.outputs.build_web == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: apps/web/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**', 'apps/web/*.mjs', 'apps/web/*.ts', 'apps/web/*.json') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-            # Clean up dangling images from previous builds.
-            docker image prune -f
+      - name: Build
+        if: steps.plan.outputs.build_any == 'true'
+        env:
+          BUILD_API: ${{ steps.plan.outputs.build_api }}
+          BUILD_WEB: ${{ steps.plan.outputs.build_web }}
+          NEXT_PUBLIC_API_URL: ${{ steps.live.outputs.api_url }}
+        run: bash deploy/build.sh
+
+      - name: Upload
+        id: upload
+        env:
+          BUILD_API: ${{ steps.plan.outputs.build_api }}
+          BUILD_WEB: ${{ steps.plan.outputs.build_web }}
+          API_LIVE: ${{ steps.live.outputs.api_live }}
+          WEB_LIVE: ${{ steps.live.outputs.web_live }}
+        run: |
+          rel="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          # Deploy scripts + compose file (small).
+          rsync -rlz --delete deploy/ "vps:$APP_DIR/deploy/"
+          rsync -lz docker-compose.prod.yml "vps:$APP_DIR/.incoming/docker-compose.prod.yml"
+          upload() {  # <app> <has live release>
+            # Unchanged files are hard-linked from the live release, not sent.
+            local link=()
+            [ "$2" = true ] && link=(--link-dest="$APP_DIR/releases/$1/current/")
+            rsync -rlpz --checksum --delete --stats "${link[@]}" "out/$1/" "vps:$APP_DIR/releases/$1/$rel/" \
+              | sed -n -e "s/^Number of regular files transferred/$1: files sent/p" -e "s/^Total bytes sent/$1: bytes sent/p"
+          }
+          api_rel=- web_rel=-
+          if [ "$BUILD_API" = true ]; then upload api "$API_LIVE"; api_rel=$rel; fi
+          if [ "$BUILD_WEB" = true ]; then upload web "$WEB_LIVE"; web_rel=$rel; fi
+          echo "api_rel=$api_rel" >> "$GITHUB_OUTPUT"
+          echo "web_rel=$web_rel" >> "$GITHUB_OUTPUT"
+
+      - name: Activate on the VPS
+        env:
+          API_REL: ${{ steps.upload.outputs.api_rel }}
+          WEB_REL: ${{ steps.upload.outputs.web_rel }}
+        run: |
+          ssh vps "bash $(printf '%q ' "$APP_DIR/deploy/activate.sh" "$APP_DIR" "$API_REL" "$WEB_REL" "$FULL")"
+          echo "Deployed ${GITHUB_SHA::7} — api: ${API_REL}, web: ${WEB_REL} (- = unchanged)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save Next.js build cache
+        if: steps.plan.outputs.build_web == 'true' && steps.next-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: apps/web/.next/cache
+          key: ${{ steps.next-cache.outputs.cache-primary-key }}
+
+      - name: Close SSH connection
+        if: always()
+        run: |
+          ssh -O exit vps 2>/dev/null || true
+          rm -f ~/.ssh/deploy_key

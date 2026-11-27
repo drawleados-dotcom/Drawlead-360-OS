@@ -1,5 +1,10 @@
 # Production stack for a Hostinger VPS (Docker).
-#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# Nothing is built on the VPS. GitHub Actions builds each app (deploy/build.sh),
+# rsyncs it to releases/<app>/<id>/ and deploy/activate.sh points
+# releases/<app>/current at it and recreates that container. The api and web
+# containers run the small runtime image (deploy/runtime.Dockerfile) with the
+# release mounted at /app.
 #
 # nginx on the host terminates TLS (it also serves other sites on the VPS) and
 # routes:  /api/ -> 127.0.0.1:4000 (api)   everything else -> 127.0.0.1:3000 (web)
@@ -23,15 +28,22 @@ services:
       retries: 20
 
   api:
+    image: drawlead-runtime:node20
     build:
-      context: .
-      dockerfile: apps/api/Dockerfile
+      context: deploy
+      dockerfile: runtime.Dockerfile
+    # tini as PID 1 forwards SIGTERM, so a restart takes ~1s instead of 10s.
+    init: true
     restart: unless-stopped
     env_file: .env.production
     environment:
       # Inside the compose network the DB host is the service name.
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
       DIRECT_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+    working_dir: /app
+    command: ["node", "dist/main.js"]
+    volumes:
+      - ./releases/api/current:/app
     depends_on:
       db:
         condition: service_healthy
@@ -39,12 +51,19 @@ services:
       - "127.0.0.1:4000:4000"
 
   web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-      args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+    image: drawlead-runtime:node20
+    pull_policy: never
+    init: true
     restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Docker sets HOSTNAME to the container id; Next.js must listen on all interfaces.
+      HOSTNAME: 0.0.0.0
+    working_dir: /app/apps/web
+    command: ["node", "server.js"]
+    volumes:
+      - ./releases/web/current:/app
     depends_on:
       - api
     ports:

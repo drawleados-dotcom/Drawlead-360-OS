@@ -1,0 +1,14 @@
+// Compiles prisma/seed.ts + apply-rls.ts (and the src files they import) to
+// plain JS for production, where ts-node is not installed. Used by
+// deploy/build.sh: output lands in dist-scripts/prisma/*.js.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist-scripts",
+    "rootDir": ".",
+    "incremental": false,
+    "declaration": false,
+    "sourceMap": false
+  },
+  "include": ["prisma/**/*.ts"]
+}

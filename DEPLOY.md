@@ -12,21 +12,40 @@ Internet ── nginx on host (TLS) ──┬── /api/  ──► 127.0.0.1:4
 nginx runs on the host (not in Docker) so the same VPS can keep serving other
 sites. The api/web containers publish their ports on `127.0.0.1` only.
 
-> **Important:** this needs a **Hostinger VPS** (KVM plan, 2 GB+ RAM; 4 GB is
-> comfortable since images are built on the server), not Hostinger *shared*
-> hosting. Shared hosting cannot run Node services, Docker, or Postgres.
+> **Important:** this needs a **Hostinger VPS** (KVM plan, 2 GB+ RAM), not
+> Hostinger *shared* hosting. Shared hosting cannot run Node services, Docker, or
+> Postgres. Nothing is compiled on the VPS, so it doesn't need spare build memory.
 
 **How CI/CD works**
 
 | Event                 | Workflow                        | What happens                                                                 |
 | --------------------- | ------------------------------- | ---------------------------------------------------------------------------- |
-| Pull request → `main` | `.github/workflows/ci.yml`      | Install, Prisma generate, build API + web (type-check). No deploy.           |
-| Push / merge → `main` | `.github/workflows/deploy.yml`  | Same build; if green, SSH into the VPS, check out **that exact commit**, rebuild images, migrate + RLS + seed, restart, and verify `/api/health`. |
-| Manual                | Actions → Deploy → Run workflow | Redeploy the current `main`.                                                 |
+| Push / merge → `main` | `.github/workflows/deploy.yml`  | Build on GitHub, rsync the result to the VPS, swap it in, verify health (details below). |
+| Manual                | Actions → Deploy → Run workflow | Redeploy the current `main`. Tick **full** to rebuild both apps and re-run migrate + RLS + seed. |
 
-The VPS never needs GitHub credentials: the workflow fetches the private repo with
-the job's short-lived `GITHUB_TOKEN`. Deploys are queued (never two at once), and a
-deploy fails red if the API isn't healthy afterwards.
+**What a deploy does** (`deploy/build.sh` on GitHub, `deploy/activate.sh` on the VPS):
+
+1. Compares each app (`apps/api`, `apps/web`) with the commit that is live for it.
+   An app with no changes is not rebuilt or restarted: an API-only change leaves
+   the website running untouched. Pushes that only touch `*.md` or `docs/` don't
+   deploy at all.
+2. Builds what changed on the GitHub runner: the API with production-only
+   `node_modules`, the web app as a Next.js standalone server. This step only
+   compiles: there is no type-check or lint gate, so check types locally
+   (`pnpm build`, or your editor) before pushing. A release that crashes on
+   start is caught by the health check in step 4.
+3. rsyncs it to `releases/<app>/<timestamp>-<sha>/` on the VPS. Files that didn't
+   change are hard-linked from the live release, so usually only a few MB travel.
+4. Points `releases/<app>/current` at the new release. Runs migrate + RLS + seed
+   only if the schema, migrations, seed/RLS code or `.env.production` changed.
+   Recreates only the changed container and checks `/api/health` and the web root.
+5. If anything fails, it points `current` back at the previous release and
+   restarts it. The site stays on the last good version.
+
+The api/web containers run a small runtime image (`deploy/runtime.Dockerfile`,
+Node 20 + OpenSSL) with the release folder mounted at `/app`. The VPS needs no
+GitHub credentials, and deploys are queued (never two at once). The last 5
+releases per app are kept.
 
 ---
 
@@ -52,7 +71,9 @@ ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
 
 ## 2. Create the app folder
 
-No `git clone` needed — the first deploy fetches the code into it.
+No `git clone` needed: each deploy uploads the built apps into it. The VPS also
+needs `rsync` (`apt-get install -y rsync`). The first deploy installs it if
+`VPS_USER` is root.
 
 ```bash
 mkdir -p /opt/drawlead-os
@@ -77,7 +98,9 @@ Then edit it on the VPS (`nano /opt/drawlead-os/.env.production`) and set at min
 - `SEED_DEMO` — `false` for real customers; `true` creates the two demo logins
   (password `Demo123!`).
 
-This file stays on the server only — it is git-ignored and never baked into images.
+This file stays on the server only: it is git-ignored and never uploaded. The deploy
+workflow reads only `NEXT_PUBLIC_API_URL` from it, because the web build bakes that
+value in.
 
 ## 4. Domain + HTTPS (nginx on the host)
 
@@ -148,11 +171,12 @@ gh secret set VPS_SSH_KEY < path/to/github_deploy
 ## 6. First deploy
 
 GitHub → **Actions → Deploy → Run workflow** (or just push to `main`). The first run
-takes longest (it builds both images from scratch). When it's green, visit
+takes longest (it uploads both apps in full, about 100 MB). When it's green, visit
 `https://app.yourdomain.com` (or `http://YOUR_VPS_IP`). API health: `/api/health`.
 
-From then on: **every push to `main` deploys automatically.** Work on a branch and
-open a PR to get the CI check before it goes live.
+From then on: **every push to `main` deploys automatically.** There is no separate
+build check, so run `pnpm build` locally if you want to catch type errors before
+they go live.
 
 ---
 
@@ -169,17 +193,37 @@ $COMPOSE restart api        # restart a service
 $COMPOSE down               # stop everything (data persists in the volume)
 ```
 
-**Manual deploy** (same steps the workflow runs, from whatever is checked out):
+**What is live:**
 
 ```bash
-$COMPOSE build
-$COMPOSE up -d db
-$COMPOSE run --rm api sh -lc "pnpm exec prisma migrate deploy && pnpm run db:rls && pnpm run prisma:seed"
-$COMPOSE up -d
+ls -l releases/api/current releases/web/current     # -> releases/<app>/<timestamp>-<sha>
+cat releases/api/current/.commit releases/web/current/.commit
 ```
 
-**Roll back:** GitHub → Actions → pick the last good **Deploy** run → *Re-run all
-jobs* redeploys that commit. (Database migrations are not rolled back.)
+**Re-run migrate + RLS + seed by hand** (the deploy does this when needed):
+
+```bash
+$COMPOSE run --rm api sh -c "./node_modules/.bin/prisma migrate deploy && node dist-scripts/prisma/apply-rls.js && node dist-scripts/prisma/seed.js"
+```
+
+**Roll back:**
+- Fastest (seconds, on the VPS): point `current` at an earlier release and recreate it:
+  ```bash
+  ls releases/web                                   # pick one
+  ln -sfn <release> releases/web/current && $COMPOSE up -d --no-deps --force-recreate web
+  ```
+- Or GitHub → Actions → pick the last good **Deploy** run → *Re-run all jobs*.
+
+Database migrations are not rolled back either way.
+
+**After the first deploy with this pipeline**, the old server-built images and
+source checkout are no longer used. Once the new setup is running fine, you can
+free the space:
+
+```bash
+docker image rm drawlead-360-os-api drawlead-360-os-web 2>/dev/null; docker image prune -f
+rm -rf apps scripts .git docker-compose.legacy.yml   # old checkout, not used any more
+```
 
 **Database backup:**
 
@@ -187,8 +231,9 @@ jobs* redeploys that commit. (Database migrations are not rolled back.)
 $COMPOSE exec -T db pg_dump -U drawlead drawlead_os > backup_$(date +%F).sql
 ```
 
-**Env changes:** edit `.env.production` on the VPS, then re-run the Deploy workflow
-(`NEXT_PUBLIC_API_URL` is baked into the web build, so it needs a rebuild).
+**Env changes:** edit `.env.production` on the VPS, then re-run the Deploy workflow.
+It notices the change: the API restarts with the new values and seed runs again.
+If `NEXT_PUBLIC_API_URL` changed, the web app is rebuilt.
 
 ## Updating the industry directory
 
@@ -213,9 +258,14 @@ keeping `DIRECT_DATABASE_URL` on the owner for migrations. See
 - **Deploy job: `ssh: handshake failed` / `unable to authenticate`** → `VPS_SSH_KEY`
   must be the full *private* key (including the `-----BEGIN/END-----` lines) and its
   `.pub` must be in `~/.ssh/authorized_keys` for `VPS_USER`.
-- **Deploy job: `API did not become healthy`** → the job prints the last 100 API log
-  lines; usually a bad `.env.production` value, or `POSTGRES_PASSWORD` was changed
-  after the database volume was first created.
+- **Deploy job: `api did not become healthy — rolling back`** → the previous release
+  is back up. The job prints the last 60 log lines. Usually the cause is a bad
+  `.env.production` value, or `POSTGRES_PASSWORD` was changed after the database
+  volume was first created.
+- **Deploy job: `rsync is not installed on the VPS`** → `apt-get install -y rsync`
+  on the VPS, then re-run.
+- **Deploy job: `NEXT_PUBLIC_API_URL is not set`** → add it to `.env.production`
+  on the VPS (step 3).
 - **"Failed to fetch" in the browser** → `NEXT_PUBLIC_API_URL` / `CORS_ORIGIN` don't
   match your domain. Fix them and re-run the deploy.
 - **502 Bad Gateway** → nginx can't reach the containers: check `$COMPOSE ps`
@@ -228,6 +278,3 @@ keeping `DIRECT_DATABASE_URL` on the owner for migrations. See
   80/443. Make sure `main` is up to date and re-run.
 - **Certificate errors** → DNS A record must resolve to the VPS before
   `certbot --nginx` can issue one; `certbot renew --dry-run` checks renewal.
-- **Build killed / exit 137 on the VPS** → out of memory while building; add swap
-  (`fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile`)
-  or move to a larger plan.
