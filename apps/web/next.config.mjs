@@ -19,6 +19,17 @@ const nextConfig = {
     // Start tracing standalone's files as soon as the server bundle is
     // compiled, alongside the client compile, instead of after everything.
     experimental: { parallelServerBuildTraces: true },
+    // Build/editor tools that Next's build-only files mention. The running
+    // server never loads them, but tracing them (webpack + its toolchain,
+    // the 9 MB typescript.js) was most of "Collecting build traces".
+    outputFileTracingExcludes: {
+      '*': [
+        '**/node_modules/webpack/**',
+        '**/node_modules/typescript/**',
+        '**/node_modules/terser/**',
+        '**/node_modules/uglify-js/**',
+      ],
+    },
   }),
   // Optional override so a preview build can sit beside a running one.
   distDir: process.env.NEXT_DIST_DIR || '.next',

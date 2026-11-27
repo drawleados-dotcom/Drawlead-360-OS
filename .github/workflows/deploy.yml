@@ -136,8 +136,18 @@ jobs:
         if: steps.plan.outputs.build_any == 'true'
         with:
           node-version: 24
-          # The API bundle is made with `pnpm deploy`, which needs the full pnpm store.
-          cache: ${{ steps.plan.outputs.build_api == 'true' && 'pnpm' || '' }}
+      # The API bundle is made with `pnpm deploy`, which needs the full pnpm
+      # store. Node's version is in the key because pnpm keeps postinstall
+      # results (Prisma engines) per Node version; without it they re-run (~8s).
+      - name: Restore pnpm store
+        if: steps.plan.outputs.build_api == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.PNPM_HOME }}/store/v3
+          key: pnpm-store-${{ runner.os }}-node24-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            pnpm-store-${{ runner.os }}-node24-
+            node-cache-${{ runner.os }}-x64-pnpm-
       # Website-only deploys: restore the web app's installed node_modules
       # (a fraction of the full store) and skip `pnpm install` entirely.
       - name: Restore web dependencies
