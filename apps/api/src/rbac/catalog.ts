@@ -17,7 +17,7 @@ export const PERMISSIONS: Perm[] = [
   { key: 'platform.role.manage', department: 'PLATFORM', description: 'Manage roles & permissions' },
   { key: 'platform.audit.read', department: 'PLATFORM', description: 'Read audit logs' },
   { key: 'platform.settings.manage', department: 'PLATFORM', description: 'Manage business settings' },
-  { key: 'portal.view', department: 'PLATFORM', description: 'Client portal: view own projects, invoices & payments' },
+  { key: 'portal.view', department: 'PLATFORM', description: 'Client portal: view own projects / deals, invoices & payments' },
 
   // Sales
   { key: 'sales.dashboard.view', department: 'SALES', description: 'View sales dashboard' },
@@ -93,6 +93,26 @@ export const PERMISSIONS: Perm[] = [
   { key: 'health.report.read', department: 'HEALTH', description: 'View Health OS reports' },
   { key: 'health.settings.manage', department: 'HEALTH', description: 'Wards, lab catalog & clinical settings' },
   { key: 'health.privacy.manage', department: 'HEALTH', description: 'Record-access audit, consent & data erasure' },
+
+  // Real Estate OS (only reachable for Real Estate OS businesses - product-gated)
+  { key: 'realestate.dashboard.view', department: 'REAL_ESTATE', description: 'View Real Estate OS dashboard' },
+  { key: 'realestate.property.read', department: 'REAL_ESTATE', description: 'View properties & listings' },
+  { key: 'realestate.property.manage', department: 'REAL_ESTATE', description: 'Add / edit / delete properties, photos & status' },
+  { key: 'realestate.visit.read', department: 'REAL_ESTATE', description: 'View site visits & appointments' },
+  { key: 'realestate.visit.manage', department: 'REAL_ESTATE', description: 'Schedule, reassign & close site visits' },
+  { key: 'realestate.deal.read', department: 'REAL_ESTATE', description: 'View sales, rentals, bookings & payment schedules' },
+  { key: 'realestate.deal.manage', department: 'REAL_ESTATE', description: 'Create bookings & agreements, raise instalment invoices' },
+  { key: 'realestate.client.read', department: 'REAL_ESTATE', description: 'View client profiles, preferences & history' },
+  { key: 'realestate.client.manage', department: 'REAL_ESTATE', description: 'Edit client profiles & preferences' },
+  { key: 'realestate.agent.read', department: 'REAL_ESTATE', description: 'View agents & performance' },
+  { key: 'realestate.agent.manage', department: 'REAL_ESTATE', description: 'Manage agent profiles & commission rates' },
+  { key: 'realestate.commission.read', department: 'REAL_ESTATE', description: 'View agent commissions' },
+  { key: 'realestate.commission.manage', department: 'REAL_ESTATE', description: 'Approve & pay commissions' },
+  { key: 'realestate.document.read', department: 'REAL_ESTATE', description: 'View & download documents' },
+  { key: 'realestate.document.manage', department: 'REAL_ESTATE', description: 'Upload, share & delete documents' },
+  { key: 'realestate.report.read', department: 'REAL_ESTATE', description: 'View Real Estate OS reports & analytics' },
+  { key: 'realestate.settings.manage', department: 'REAL_ESTATE', description: 'Property types, amenities, commission & reminder settings' },
+  { key: 'realestate.data.all', department: 'REAL_ESTATE', description: "See every agent's visits, deals & commissions (not just own)" },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -105,6 +125,14 @@ const HEALTH_OPS_READ = [
   'health.dashboard.view', 'health.patient.read', 'health.appointment.read', 'health.doctor.read',
   'health.ipd.read', 'health.pharmacy.read', 'health.lab.read', 'health.report.read',
 ];
+
+/** Non-financial Real Estate OS visibility for generic managers. */
+const REAL_ESTATE_OPS_READ = [
+  'realestate.dashboard.view', 'realestate.property.read', 'realestate.visit.read', 'realestate.deal.read',
+  'realestate.client.read', 'realestate.agent.read', 'realestate.document.read', 'realestate.report.read',
+  'realestate.data.all',
+];
+const REAL_ESTATE_ALL = ALL.filter((k) => k.startsWith('realestate.'));
 
 export interface RoleTemplate {
   name: string;
@@ -146,6 +174,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'hr.employee.read', 'hr.employee.manage', 'hr.attendance.read', 'hr.attendance.manage',
       'management.report.read',
       ...HEALTH_OPS_READ, 'health.appointment.manage',
+      ...REAL_ESTATE_OPS_READ, 'realestate.visit.manage',
     ],
   },
   {
@@ -179,6 +208,9 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'sales.customer.read',
       'management.report.read',
       'health.dashboard.view', 'health.patient.read', 'health.report.read', 'health.pharmacy.read',
+      'realestate.dashboard.view', 'realestate.property.read', 'realestate.deal.read', 'realestate.client.read',
+      'realestate.agent.read', 'realestate.commission.read', 'realestate.commission.manage',
+      'realestate.document.read', 'realestate.report.read', 'realestate.data.all',
     ],
   },
   {
@@ -186,7 +218,9 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     slug: 'member',
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
-      ...READS.filter((k) => !k.startsWith('finance.') && !k.startsWith('health.') && k !== 'hr.payroll.read'),
+      ...READS.filter(
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && k !== 'hr.payroll.read',
+      ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
     ],
@@ -200,6 +234,53 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'operations.project.read',
       'operations.task.read', 'operations.task.manage',
       'operations.inventory.read',
+      // Real Estate OS: front-office staff see listings and the visit calendar.
+      'realestate.dashboard.view', 'realestate.property.read', 'realestate.visit.read',
+    ],
+  },
+  // Real Estate OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Real Estate Manager',
+    slug: 'real-estate-manager',
+    description: 'Runs the agency: listings, leads, agents, bookings, sales, rentals, commissions and reports.',
+    permissions: [
+      ...REAL_ESTATE_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.lead.delete',
+      'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
+      'marketing.campaign.read', 'marketing.campaign.manage', 'website.view',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.payment.manage',
+      'finance.expense.read',
+      'hr.employee.read', 'hr.attendance.read',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Property Manager',
+    slug: 'property-manager',
+    description: "Manages listings, owners' documents, rentals & leases, site visits and rent collection.",
+    permissions: [
+      'realestate.dashboard.view', 'realestate.property.read', 'realestate.property.manage',
+      'realestate.visit.read', 'realestate.visit.manage', 'realestate.deal.read', 'realestate.deal.manage',
+      'realestate.client.read', 'realestate.client.manage', 'realestate.agent.read',
+      'realestate.document.read', 'realestate.document.manage', 'realestate.report.read', 'realestate.data.all',
+      'sales.dashboard.view', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+      'sales.customer.read', 'sales.customer.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.payment.manage',
+    ],
+  },
+  {
+    name: 'Sales Agent',
+    slug: 'sales-agent',
+    description: 'Works own leads, site visits and bookings; sees listings and own commissions only.',
+    permissions: [
+      'realestate.dashboard.view', 'realestate.property.read',
+      'realestate.visit.read', 'realestate.visit.manage', 'realestate.deal.read', 'realestate.deal.manage',
+      'realestate.client.read', 'realestate.commission.read',
+      'realestate.document.read', 'realestate.document.manage',
+      'sales.dashboard.view', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+      'sales.customer.read', 'sales.customer.manage',
     ],
   },
   // Health OS only (see PRODUCT_ONLY_ROLES)
@@ -261,10 +342,10 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: ['portal.view'],
   },
   {
-    // Construction OS only (see PRODUCT_ONLY_ROLES).
+    // Construction OS + Real Estate OS (see PRODUCT_ONLY_ROLES).
     name: 'Client',
     slug: 'client',
-    description: 'Client portal: sees only their own projects, progress, invoices and payments.',
+    description: 'Client portal: sees only their own projects / property deals, shared documents, invoices and payments.',
     permissions: ['portal.view'],
   },
 ];

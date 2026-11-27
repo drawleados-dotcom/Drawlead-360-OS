@@ -300,3 +300,47 @@ DROP POLICY IF EXISTS tenant_isolation ON "notifications";
 CREATE POLICY tenant_isolation ON "notifications"
   USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
   WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+-- Real Estate OS
+
+ALTER TABLE "agents" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "agents";
+CREATE POLICY tenant_isolation ON "agents"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "properties" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "properties";
+CREATE POLICY tenant_isolation ON "properties"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "site_visits" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "site_visits";
+CREATE POLICY tenant_isolation ON "site_visits"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "deals" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "deals";
+CREATE POLICY tenant_isolation ON "deals"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "deal_installments" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "deal_installments";
+CREATE POLICY tenant_isolation ON "deal_installments"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "commissions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "commissions";
+CREATE POLICY tenant_isolation ON "commissions"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "estate_files" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "estate_files";
+CREATE POLICY tenant_isolation ON "estate_files"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);

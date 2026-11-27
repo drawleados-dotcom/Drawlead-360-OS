@@ -14,6 +14,7 @@ import { PERMISSIONS, ROLE_TEMPLATES } from '../src/rbac/catalog';
 import { roleAppliesToIndustry } from '../src/common/products';
 import { seedConstructionDemo } from './seed-construction';
 import { seedHealthDemo } from './seed-health';
+import { seedRealEstateDemo } from './seed-real-estate';
 
 
 const prisma = new PrismaClient();
@@ -343,6 +344,36 @@ async function seedDemoTenant() {
   });
 }
 
+async function seedRealEstateTenant() {
+  // Real Estate OS demo — Enquiry → Contacted → Viewing → Offer → Closed.
+  await seedDemoBusiness({
+    email: 'realestate@drawlead.os',
+    firstName: 'Rohan',
+    accountName: 'Demo Real Estate',
+    accountSlug: 'demo-real-estate',
+    businessName: 'Skyline Realty',
+    businessSlug: 'skyline-realty',
+    industryKey: 'real-estate-services.real-estate-agency-broker',
+    city: 'Bengaluru',
+    sources: ['Website', 'Referral', 'Walk-in', 'Meta Ads', '99acres', 'MagicBricks'],
+    leads: [
+      { name: 'Rahul Verma', phone: '+91 98861 10002', stage: 'WON', value: 24000000, sourceIdx: 1, fields: { propertyType: 'Villa', bhk: '4+ BHK', budgetRange: '> 2Cr', locationPreference: 'Sarjapur Road', possession: 'Ready to move' } },
+      { name: 'Meera Krishnan', phone: '+91 98861 10006', stage: 'QUALIFIED', value: 38000000, sourceIdx: 3, fields: { propertyType: 'Apartment', bhk: '3 BHK', budgetRange: '> 2Cr', locationPreference: 'Hebbal, JP Nagar', possession: 'Ready to move' } },
+      { name: 'Siddharth Rao', phone: '+91 90080 11122', stage: 'NEW', value: 15000000, sourceIdx: 4, fields: { propertyType: 'Plot', bhk: 'NA', budgetRange: '1–2Cr', locationPreference: 'Kanakapura Road', possession: 'Ready to move' } },
+      { name: 'Priya & Aravind', phone: '+91 90080 22233', stage: 'CONTACTED', value: 11000000, sourceIdx: 0, fields: { propertyType: 'Apartment', bhk: '3 BHK', budgetRange: '1–2Cr', locationPreference: 'JP Nagar, Jayanagar', possession: 'Ready to move' } },
+      { name: 'FreshCart Logistics', phone: '+91 80 4000 2211', company: 'FreshCart Logistics', stage: 'PROPOSAL', value: 2160000, sourceIdx: 5, fields: { propertyType: 'Commercial', bhk: 'NA', budgetRange: '< 50L', locationPreference: 'Hoskote / Old Madras Road', possession: 'Ready to move' } },
+      { name: 'Nikhil Sharma', phone: '+91 90080 33344', stage: 'NEW', value: 216000, sourceIdx: 3, fields: { propertyType: 'Rental', bhk: '1 BHK', budgetRange: '< 50L', locationPreference: 'HSR Layout', possession: 'Ready to move' } },
+      { name: 'Deepak Gowda', phone: '+91 90080 55667', stage: 'LOST', value: 6000000, sourceIdx: 2, fields: { propertyType: 'Plot', bhk: 'NA', budgetRange: '50L–1Cr', locationPreference: 'Devanahalli', possession: 'Ready to move' } },
+    ],
+    siteTagline: 'Homes, offices and land across Bengaluru',
+    siteAbout:
+      'Skyline Realty is a RERA-registered agency helping families and businesses buy, sell and rent property in Bengaluru — verified listings, transparent paperwork and dedicated agents.',
+    posts: [
+      { title: 'Buying your first home in Bengaluru: a checklist', excerpt: 'Title, approvals, loans and registration — in order.', content: 'Check the RERA registration, verify the title and encumbrance certificate, get your home loan sanctioned early, and budget for stamp duty and registration (about 6.6% in Karnataka). Our agents walk you through every step.' },
+    ],
+  });
+}
+
 /**
  * Brings every existing tenant up to date with the role catalog:
  *   • provisions role templates a business is missing (e.g. Construction OS
@@ -411,9 +442,11 @@ async function main() {
   await seedSuperAdmin();
   if (process.env.SEED_DEMO !== 'false') {
     await seedDemoTenant();
+    await seedRealEstateTenant();
     await syncTenantRoles();
     await seedConstructionDemo(prisma);
     await seedHealthDemo(prisma);
+    await seedRealEstateDemo(prisma);
   } else {
     console.log('• SEED_DEMO=false — skipping demo tenant');
     await syncTenantRoles();

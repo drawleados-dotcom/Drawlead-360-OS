@@ -324,6 +324,22 @@ const TONES: Record<string, string> = {
   NORMAL: 'bg-emerald-50 text-emerald-700',
   ABNORMAL: 'bg-amber-50 text-amber-700',
   CRITICAL: 'bg-red-600 text-white',
+  // Real Estate OS
+  RESERVED: 'bg-amber-50 text-amber-700',
+  SOLD: 'bg-indigo-50 text-indigo-700',
+  RENTED: 'bg-violet-50 text-violet-700',
+  OFF_MARKET: 'bg-slate-200 text-slate-600',
+  BOOKED: 'bg-sky-50 text-sky-700',
+  AGREEMENT: 'bg-violet-50 text-violet-700',
+  UPCOMING: 'bg-slate-100 text-slate-600',
+  INVOICED: 'bg-sky-50 text-sky-700',
+  APPROVED: 'bg-sky-50 text-sky-700',
+  HOT: 'bg-red-50 text-red-700',
+  WARM: 'bg-amber-50 text-amber-700',
+  COLD: 'bg-slate-100 text-slate-600',
+  SALE: 'bg-indigo-50 text-indigo-700',
+  RENT: 'bg-teal-50 text-teal-700',
+  RENTAL: 'bg-teal-50 text-teal-700',
 };
 
 export function Pagination({

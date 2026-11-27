@@ -22,9 +22,12 @@ import { RbacModule } from '../rbac/rbac.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { MembershipsService } from '../memberships/memberships.service';
 import { TenantGuard, PermissionsGuard } from '../common/guards';
-import { CurrentUser, RequirePermissions, Tenant } from '../common/decorators';
+import { CurrentUser, RequirePermissions, RequireProduct, Tenant } from '../common/decorators';
 import { AuthUser, RequestWithUser, TenantContext, requestMeta } from '../common/types';
-import { CONSTRUCTION, hasProduct } from '../common/products';
+import { CONSTRUCTION, REAL_ESTATE, hasProduct } from '../common/products';
+import { installmentState, scheduleSummary } from '../real-estate/deals.service';
+import { dealValue } from '../real-estate/re-common';
+import { signedFilePath } from '../real-estate/storage';
 
 export class PortalInviteDto {
   @IsEmail() email!: string;
@@ -32,9 +35,10 @@ export class PortalInviteDto {
 }
 
 /**
- * Client portal (Construction OS). A client user sees ONLY the customers they
- * are linked to (Customer.userId) — their projects, progress, issued invoices
- * and payments. No costs, budgets or other clients ever leave this service.
+ * Client portal (Construction OS + Real Estate OS). A client user sees ONLY the
+ * customers they are linked to (Customer.userId) — their projects or property
+ * deals, issued invoices, payments and documents shared with them. No costs,
+ * budgets, commissions, internal notes or other clients ever leave this service.
  */
 @Injectable()
 export class PortalService {
@@ -122,7 +126,92 @@ export class PortalService {
     };
   }
 
-  /** Gives a customer a client-portal login (Construction OS "Client" role). */
+  /**
+   * Real Estate OS client view: own bookings / leases with the payment
+   * schedule, receipts, site visits and documents explicitly shared with them.
+   */
+  async realEstateView(tenant: TenantContext, user: AuthUser) {
+    const customers = await this.prisma.customer.findMany({
+      where: { businessId: tenant.businessId, userId: user.id },
+      select: { id: true, name: true },
+    });
+    const customerIds = customers.map((c) => c.id);
+    const [business, deals, visits] = await Promise.all([
+      this.prisma.business.findUnique({ where: { id: tenant.businessId }, select: { name: true, currency: true, settings: true } }),
+      this.prisma.deal.findMany({
+        where: { businessId: tenant.businessId, customerId: { in: customerIds }, status: { not: 'CANCELLED' } },
+        orderBy: { bookingDate: 'desc' },
+        select: {
+          id: true, number: true, type: true, status: true, price: true, bookingAmount: true, deposit: true,
+          bookingDate: true, agreementDate: true, completionDate: true, leaseStart: true, leaseEnd: true, rentDueDay: true,
+          property: {
+            select: {
+              id: true, code: true, title: true, propertyType: true, address: true, locality: true, city: true,
+              area: true, areaUnit: true, bedrooms: true, bathrooms: true, coverFileId: true,
+              files: { where: { kind: 'IMAGE' }, orderBy: { createdAt: 'asc' }, take: 1, select: { id: true } },
+            },
+          },
+          agent: { select: { name: true, phone: true, email: true } },
+          installments: {
+            orderBy: [{ dueDate: 'asc' }, { sortOrder: 'asc' }],
+            select: {
+              id: true, label: true, dueDate: true, amount: true,
+              invoice: { select: { id: true, number: true, status: true, total: true, amountPaid: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.siteVisit.findMany({
+        where: { businessId: tenant.businessId, customerId: { in: customerIds } },
+        orderBy: { scheduledAt: 'desc' },
+        take: 20,
+        select: {
+          id: true, scheduledAt: true, status: true,
+          property: { select: { title: true, locality: true, city: true } },
+          agent: { select: { name: true, phone: true } },
+        },
+      }),
+    ]);
+    const dealIds = deals.map((d) => d.id);
+    const [files, payments] = await Promise.all([
+      this.prisma.estateFile.findMany({
+        where: {
+          businessId: tenant.businessId,
+          sharedWithClient: true,
+          OR: [{ customerId: { in: customerIds } }, { dealId: { in: dealIds } }],
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, name: true, category: true, mimeType: true, size: true, createdAt: true, dealId: true },
+      }),
+      this.prisma.payment.findMany({
+        where: { businessId: tenant.businessId, customerId: { in: customerIds } },
+        orderBy: { date: 'desc' },
+        select: { id: true, amount: true, date: true, method: true, reference: true, invoice: { select: { number: true } } },
+      }),
+    ]);
+    const settings = ((business?.settings as Record<string, unknown> | null)?.realEstate ?? {}) as { paymentInstructions?: string };
+    return {
+      business: { name: business?.name, currency: business?.currency, paymentInstructions: settings.paymentInstructions ?? '' },
+      customers,
+      deals: deals.map(({ installments, property, ...d }) => {
+        const { files: photos, coverFileId, ...p } = property;
+        const cover = coverFileId ?? photos[0]?.id;
+        return {
+          ...d,
+          value: dealValue(d),
+          property: { ...p, coverUrl: cover ? signedFilePath(cover) : null },
+          installments: installments.map((i) => ({ ...i, state: installmentState(i) })),
+          summary: scheduleSummary(installments),
+        };
+      }),
+      visits,
+      payments,
+      documents: files.map((f) => ({ ...f, url: signedFilePath(f.id, true) })),
+      summary: scheduleSummary(deals.flatMap((d) => d.installments)),
+    };
+  }
+
+  /** Gives a customer a client-portal login ("Client" role: Construction OS / Real Estate OS). */
   async invite(
     tenant: TenantContext,
     actor: AuthUser,
@@ -134,8 +223,8 @@ export class PortalService {
       where: { id: tenant.businessId },
       select: { industryKey: true },
     });
-    if (!hasProduct(business?.industryKey, CONSTRUCTION)) {
-      throw new BadRequestException('The client portal is part of Construction OS');
+    if (!hasProduct(business?.industryKey, CONSTRUCTION) && !hasProduct(business?.industryKey, REAL_ESTATE)) {
+      throw new BadRequestException('The client portal is part of Construction OS and Real Estate OS');
     }
     const customer = await this.prisma.customer.findFirst({
       where: { id: customerId, businessId: tenant.businessId },
@@ -221,6 +310,13 @@ export class PortalController {
   @RequirePermissions('portal.view')
   view(@Tenant() tenant: TenantContext, @CurrentUser() user: AuthUser) {
     return this.portal.view(tenant, user);
+  }
+
+  @Get('real-estate')
+  @RequirePermissions('portal.view')
+  @RequireProduct(REAL_ESTATE)
+  realEstate(@Tenant() tenant: TenantContext, @CurrentUser() user: AuthUser) {
+    return this.portal.realEstateView(tenant, user);
   }
 
   @Post('access/:customerId')

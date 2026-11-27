@@ -7,8 +7,8 @@ import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
 import { Button, Input, Label, PasswordInput } from '@/components/ui';
 import { IndustryPicker } from '@/components/industry-picker';
-import { HardHat, HeartPulse } from 'lucide-react';
-import { PRODUCTS, isConstruction, isHealth } from '@/lib/products';
+import { HardHat, HeartPulse, Building2 } from 'lucide-react';
+import { PRODUCTS, isConstruction, isHealth, isRealEstate } from '@/lib/products';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -113,6 +113,14 @@ export default function RegisterPage() {
               <span>
                 <b>{PRODUCTS.health.name}</b> will be activated: patients, appointments, encrypted medical records,
                 prescriptions, lab, pharmacy, wards &amp; beds and a patient portal.
+              </span>
+            </div>
+          ) : isRealEstate(industryKey) ? (
+            <div className="mt-2 flex gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-800">
+              <Building2 className="h-4 w-4 shrink-0" />
+              <span>
+                <b>{PRODUCTS['real-estate'].name}</b> will be activated: property listings, enquiries, site visits,
+                sales &amp; rental bookings, payment schedules, agent commissions and a client portal.
               </span>
             </div>
           ) : (

@@ -23,6 +23,12 @@ import {
   FolderKanban,
   ListChecks,
   Package,
+  Home,
+  Handshake,
+  UserCheck,
+  FileText,
+  BadgeIndianRupee,
+  Settings2,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -51,6 +57,12 @@ export const ICONS: Record<string, LucideIcon> = {
   FolderKanban,
   ListChecks,
   Package,
+  Home,
+  Handshake,
+  UserCheck,
+  FileText,
+  BadgeIndianRupee,
+  Settings2,
 };
 
 export function iconFor(name: string): LucideIcon {

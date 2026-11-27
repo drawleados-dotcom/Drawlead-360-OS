@@ -3,7 +3,8 @@
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH;
+export const REAL_ESTATE = 'real-estate' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE;
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -11,9 +12,16 @@ const HEALTH_KEYS = [
   'counselor-psychotherapist', 'hearing-audiology', 'optician', 'hospice', 'in-home-care', 'pharmacist',
 ].map((k) => `health-and-wellness.${k}`);
 
+const REAL_ESTATE_KEYS = [
+  'real-estate-agency-broker', 'residential-real-estate-agent', 'buying-agent', 'commercial-real-estate',
+  'property-management', 'commercial-property-management', 'apartment-administrator', 'real-estate-rentals',
+  'real-estate-investments', 'real-estate-development',
+].map((k) => `real-estate-services.${k}`);
+
 const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
-  { key: CONSTRUCTION, categories: ['construction'], keys: ['real-estate-services.real-estate-development'] },
+  { key: CONSTRUCTION, categories: ['construction'], keys: [] },
   { key: HEALTH, categories: [], keys: HEALTH_KEYS },
+  { key: REAL_ESTATE, categories: [], keys: REAL_ESTATE_KEYS },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -28,6 +36,10 @@ export function isConstruction(industryKey?: string | null): boolean {
 
 export function isHealth(industryKey?: string | null): boolean {
   return productsForIndustry(industryKey).includes(HEALTH);
+}
+
+export function isRealEstate(industryKey?: string | null): boolean {
+  return productsForIndustry(industryKey).includes(REAL_ESTATE);
 }
 
 export interface ProductInfo {
@@ -66,6 +78,20 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
       'Patient portal, consent & access audit',
     ],
     roles: ['Admin', 'Doctor', 'Nurse', 'Receptionist', 'Accountant', 'Lab Technician', 'Pharmacist', 'Patient'],
+  },
+  'real-estate': {
+    key: 'real-estate',
+    name: 'Real Estate OS',
+    tagline: 'Listings, enquiries, site visits, sales, rentals and commissions — one workspace for your property business.',
+    features: [
+      'Property listings with photos, documents & status',
+      'Site visit calendar with agent reminders',
+      'Bookings, sale payment plans & rental leases',
+      'Invoices, receipts & rent collection',
+      'Agent performance & commissions',
+      'Client portal for buyers and tenants',
+    ],
+    roles: ['Admin', 'Real Estate Manager', 'Property Manager', 'Sales Agent', 'Accountant', 'Employee', 'Client'],
   },
 };
 

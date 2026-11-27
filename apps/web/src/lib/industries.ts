@@ -2851,6 +2851,14 @@ export const INDUSTRIES: IndustryItem[] = [
     "sortOrder": 350
   },
   {
+    "key": "real-estate-services.real-estate-agency-broker",
+    "category": "Real Estate Services",
+    "categorySlug": "real-estate-services",
+    "subIndustry": "Real Estate Agency / Broker",
+    "label": "Real Estate Services (Real Estate Agency / Broker)",
+    "sortOrder": 350
+  },
+  {
     "key": "real-estate-services.real-estate-appraisal",
     "category": "Real Estate Services",
     "categorySlug": "real-estate-services",

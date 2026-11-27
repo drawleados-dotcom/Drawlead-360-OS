@@ -9,6 +9,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../operations/projects.service';
 import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../notifications/notifications.module';
+import { REAL_ESTATE } from '../common/products';
 import { AuthUser, TenantContext, RequestMeta } from '../common/types';
 import {
   AddActivityDto,
@@ -29,7 +31,27 @@ export class LeadsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
+
+  /**
+   * New-enquiry alert. Real Estate OS: managers + the assigned agent hear about
+   * every enquiry; elsewhere only the assigned owner is told.
+   */
+  private async notifyNewLead(tenant: TenantContext, actor: AuthUser, lead: { id: string; name: string; ownerUserId: string | null; phone: string | null }) {
+    const managers = tenant.products.includes(REAL_ESTATE)
+      ? await this.notifications.usersWithRole(tenant.businessId, ['owner', 'admin', 'real-estate-manager'])
+      : [];
+    await this.notifications.notify({
+      businessId: tenant.businessId,
+      userIds: [...managers, lead.ownerUserId].filter((u) => u !== actor.id),
+      type: 'lead.new',
+      title: `New enquiry: ${lead.name}`,
+      body: lead.phone ?? undefined,
+      link: '/sales/leads',
+      dedupeKey: `lead-new:${lead.id}`,
+    });
+  }
 
   list(tenant: TenantContext, query: ListLeadsQuery) {
     const where: Prisma.LeadWhereInput = {
@@ -130,6 +152,7 @@ export class LeadsService {
       ip: meta.ip,
       userAgent: meta.userAgent,
     });
+    await this.notifyNewLead(tenant, user, lead);
     return lead;
   }
 
@@ -252,6 +275,17 @@ export class LeadsService {
       ip: meta.ip,
       userAgent: meta.userAgent,
     });
+    if (ownerUserId && ownerUserId !== user.id) {
+      await this.notifications.notify({
+        businessId: tenant.businessId,
+        userIds: [ownerUserId],
+        type: 'lead.assigned',
+        title: `Enquiry assigned to you: ${lead.name}`,
+        body: lead.phone ?? undefined,
+        link: '/sales/leads',
+        dedupeKey: `lead-assign:${id}:${ownerUserId}:${Date.now()}`,
+      });
+    }
     return lead;
   }
 

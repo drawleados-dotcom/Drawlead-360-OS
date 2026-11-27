@@ -51,6 +51,7 @@ enum Department {
   HR
   MANAGEMENT
   HEALTH // Health OS clinical modules
+  REAL_ESTATE // Real Estate OS modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -113,6 +114,7 @@ model User {
   portalCustomers Customer[]     @relation("CustomerPortalUser")
   patientRecords  Patient[]      @relation("PatientPortalUser")
   doctorProfiles  Doctor[]       @relation("DoctorUser")
+  agentProfiles   Agent[]        @relation("AgentUser")
   notifications   Notification[]
 
   @@index([status])
@@ -215,6 +217,14 @@ model Business {
   admissions      Admission[]
   notifications   Notification[]
 
+  agents           Agent[]
+  properties       Property[]
+  siteVisits       SiteVisit[]
+  deals            Deal[]
+  dealInstallments DealInstallment[]
+  commissions      Commission[]
+  estateFiles      EstateFile[]
+
   @@unique([accountId, slug])
   @@index([accountId])
   @@index([industryKey])
@@ -241,6 +251,8 @@ model Branch {
   leads       Lead[]
   projects    Project[]
   employees   Employee[]
+  agents      Agent[]
+  properties  Property[]
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -424,6 +436,8 @@ model Lead {
   owner      User?       @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
   customer   Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
   activities Activity[]
+  siteVisits SiteVisit[]
+  deals      Deal[]
 
   @@index([businessId])
   @@index([businessId, stage])
@@ -433,25 +447,31 @@ model Lead {
 }
 
 model Customer {
-  id         String   @id @default(uuid()) @db.Uuid
-  businessId String   @db.Uuid
-  name       String
-  email      String?
-  phone      String?
-  company    String?
-  address    String?
-  // Client-portal login linked to this customer (Construction OS "Client" role).
-  userId     String?  @db.Uuid
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @db.Uuid
+  name        String
+  email       String?
+  phone       String?
+  company     String?
+  address     String?
+  // Client-portal login linked to this customer ("Client" role).
+  userId      String?  @db.Uuid
+  // Real Estate OS: property preferences { types[], budgetMin, budgetMax, locations, bedrooms, purpose }
+  preferences Json?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  portalUser User?     @relation("CustomerPortalUser", fields: [userId], references: [id], onDelete: SetNull)
+  business   Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  portalUser User?        @relation("CustomerPortalUser", fields: [userId], references: [id], onDelete: SetNull)
   leads      Lead[]
   projects   Project[]
   invoices   Invoice[]
   payments   Payment[]
   patient    Patient?
+  siteVisits SiteVisit[]
+  deals      Deal[]
+  files      EstateFile[]
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -774,6 +794,7 @@ model Employee {
   user       User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
   project    Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
   attendance Attendance[]
+  agents     Agent[]
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -846,8 +867,9 @@ model Expense {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  project  Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  business   Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project    Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  commission Commission?
 
   @@index([businessId, date])
   @@index([projectId])
@@ -877,10 +899,11 @@ model Invoice {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
-  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  customer Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  project  Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  payments Payment[]
+  business        Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer        Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  project         Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  payments        Payment[]
+  dealInstallment DealInstallment?
 
   @@unique([businessId, number])
   @@index([businessId, status])
@@ -1432,6 +1455,312 @@ model Admission {
   @@index([businessId, status])
   @@index([patientId])
   @@map("admissions")
+}
+
+// ── Real Estate OS (industry product) ────────────────────────────────────────
+// Leads, customers, invoices, payments and expenses stay in the generic Sales
+// and Finance departments; these tables add listings, site visits, deals
+// (sales & rentals) with payment schedules, agents, commissions and files.
+
+enum PropertyCategory {
+  RESIDENTIAL
+  COMMERCIAL
+  INDUSTRIAL
+  LAND
+}
+
+enum PropertyStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  RENTED
+  OFF_MARKET
+}
+
+enum ListingType {
+  SALE
+  RENT
+}
+
+enum SiteVisitStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum DealType {
+  SALE
+  RENTAL
+}
+
+// Sale:   BOOKED → AGREEMENT → COMPLETED (registered)
+// Rental: BOOKED → ACTIVE (lease running) → COMPLETED (lease ended)
+enum DealStatus {
+  BOOKED
+  AGREEMENT
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum CommissionStatus {
+  PENDING
+  APPROVED
+  PAID
+  CANCELLED
+}
+
+enum EstateFileKind {
+  IMAGE
+  DOCUMENT
+}
+
+model Agent {
+  id             String   @id @default(uuid()) @db.Uuid
+  businessId     String   @db.Uuid
+  branchId       String?  @db.Uuid
+  userId         String?  @db.Uuid // login (Sales Agent role) — needed for "my" views
+  employeeId     String?  @db.Uuid // HR record, when the agent is on payroll
+  name           String
+  phone          String?
+  email          String?
+  licenseNo      String? // RERA agent registration
+  commissionRate Float    @default(1) // % of deal value (sale) or of one month's rent x months (rental)
+  monthlyTarget  Int      @default(0) // closed value target per month
+  color          String   @default("#4f46e5")
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  business    Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch      Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  user        User?        @relation("AgentUser", fields: [userId], references: [id], onDelete: SetNull)
+  employee    Employee?    @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  properties  Property[]
+  visits      SiteVisit[]
+  deals       Deal[]
+  commissions Commission[]
+
+  @@unique([businessId, userId])
+  @@index([businessId])
+  @@map("agents")
+}
+
+model Property {
+  id           String           @id @default(uuid()) @db.Uuid
+  businessId   String           @db.Uuid
+  branchId     String?          @db.Uuid
+  code         String // PROP-0001
+  title        String
+  description  String?
+  category     PropertyCategory @default(RESIDENTIAL)
+  propertyType String // Apartment, Villa, Plot, Office, Shop, Warehouse…
+  listingType  ListingType      @default(SALE)
+  status       PropertyStatus   @default(AVAILABLE)
+  price        Int              @default(0) // asking price (sale)
+  rent         Int              @default(0) // monthly rent (rental)
+  deposit      Int              @default(0) // security deposit (rental)
+  maintenance  Int              @default(0) // monthly maintenance
+  area         Float? // built-up / plot area
+  areaUnit     String           @default("sq ft")
+  bedrooms     Int?
+  bathrooms    Int?
+  parking      Int?
+  floor        String?
+  furnishing   String? // Unfurnished, Semi-furnished, Furnished
+  facing       String?
+  ageYears     Int?
+  amenities    Json? // string[]
+  address      String?
+  locality     String?
+  city         String?
+  state        String?
+  pincode      String?
+  latitude     Float?
+  longitude    Float?
+  reraNumber   String?
+  ownerName    String? // owner / landlord, for brokered listings
+  ownerPhone   String?
+  ownerEmail   String?
+  agentId      String?          @db.Uuid
+  coverFileId  String?          @db.Uuid
+  featured     Boolean          @default(false)
+  listedAt     DateTime         @default(now())
+  closedAt     DateTime? // when it became SOLD / RENTED
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  business Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch   Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  agent    Agent?       @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  files    EstateFile[]
+  visits   SiteVisit[]
+  deals    Deal[]
+
+  @@unique([businessId, code])
+  @@index([businessId, status])
+  @@index([businessId, category])
+  @@index([agentId])
+  @@map("properties")
+}
+
+model SiteVisit {
+  id              String          @id @default(uuid()) @db.Uuid
+  businessId      String          @db.Uuid
+  propertyId      String          @db.Uuid
+  agentId         String?         @db.Uuid
+  leadId          String?         @db.Uuid
+  customerId      String?         @db.Uuid
+  visitorName     String
+  visitorPhone    String?
+  scheduledAt     DateTime
+  durationMin     Int             @default(45)
+  status          SiteVisitStatus @default(SCHEDULED)
+  notes           String?
+  feedback        String?
+  interest        String? // HOT, WARM, COLD
+  reminderSentAt  DateTime?
+  createdByUserId String?         @db.Uuid
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  property Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  agent    Agent?    @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  lead     Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, scheduledAt])
+  @@index([propertyId])
+  @@index([agentId])
+  @@index([customerId])
+  @@map("site_visits")
+}
+
+model Deal {
+  id              String     @id @default(uuid()) @db.Uuid
+  businessId      String     @db.Uuid
+  number          String // BK-0001
+  type            DealType
+  status          DealStatus @default(BOOKED)
+  propertyId      String     @db.Uuid
+  customerId      String     @db.Uuid
+  agentId         String?    @db.Uuid
+  leadId          String?    @db.Uuid
+  price           Int // agreed sale price, or monthly rent
+  bookingAmount   Int        @default(0) // token / booking advance
+  deposit         Int        @default(0) // rental security deposit
+  bookingDate     DateTime   @db.Date
+  agreementDate   DateTime?  @db.Date
+  completionDate  DateTime?  @db.Date // registration (sale) / move-out (rental)
+  leaseStart      DateTime?  @db.Date
+  leaseEnd        DateTime?  @db.Date
+  rentDueDay      Int? // day of month rent is due
+  escalationPct   Float? // yearly rent escalation
+  commissionRate  Float      @default(0) // % used for the agent commission
+  notes           String?
+  cancelReason    String?
+  createdByUserId String?    @db.Uuid
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  business     Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  property     Property          @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  customer     Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  agent        Agent?            @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  lead         Lead?             @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  installments DealInstallment[]
+  commissions  Commission[]
+  files        EstateFile[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([propertyId])
+  @@index([customerId])
+  @@index([agentId])
+  @@map("deals")
+}
+
+/**
+ * Payment schedule line. Raising it creates a Finance invoice.
+ */
+model DealInstallment {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  dealId     String   @db.Uuid
+  label      String // Booking amount, On agreement (20%), Rent – Jan 2027…
+  dueDate    DateTime @db.Date
+  amount     Int
+  invoiceId  String?  @unique @db.Uuid
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  deal     Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  invoice  Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, dueDate])
+  @@index([dealId])
+  @@map("deal_installments")
+}
+
+model Commission {
+  id         String           @id @default(uuid()) @db.Uuid
+  businessId String           @db.Uuid
+  dealId     String           @db.Uuid
+  agentId    String           @db.Uuid
+  rate       Float
+  amount     Int
+  status     CommissionStatus @default(PENDING)
+  approvedAt DateTime?
+  paidAt     DateTime?
+  expenseId  String?          @unique @db.Uuid // Finance expense recorded on payout
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  deal     Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  agent    Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  expense  Expense? @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+
+  @@unique([dealId, agentId])
+  @@index([businessId, status])
+  @@index([agentId])
+  @@map("commissions")
+}
+
+/**
+ * Photos and documents. Bytes live in file storage (see src/real-estate/storage).
+ */
+model EstateFile {
+  id               String         @id @default(uuid()) @db.Uuid
+  businessId       String         @db.Uuid
+  kind             EstateFileKind
+  category         String // Photo, Floor plan, Ownership, Sale agreement, Rental agreement, KYC, Receipt, Other
+  name             String
+  mimeType         String
+  size             Int
+  storageKey       String         @unique
+  propertyId       String?        @db.Uuid
+  dealId           String?        @db.Uuid
+  customerId       String?        @db.Uuid
+  sharedWithClient Boolean        @default(false)
+  expiresOn        DateTime?      @db.Date // e.g. agreement / licence validity
+  uploadedByUserId String?        @db.Uuid
+  createdAt        DateTime       @default(now())
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  property Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  deal     Deal?     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, kind])
+  @@index([propertyId])
+  @@index([dealId])
+  @@index([customerId])
+  @@map("estate_files")
 }
 
 model Notification {

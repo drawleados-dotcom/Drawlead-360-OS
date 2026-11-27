@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ChevronDown, HardHat, HeartPulse } from 'lucide-react';
+import { Building2, ChevronDown, HardHat, HeartPulse } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { CONSTRUCTION, HEALTH, PRODUCTS } from '@/lib/products';
+import { CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE } from '@/lib/products';
 import { iconFor } from './icons';
 
 interface NavItem {
@@ -29,6 +29,19 @@ const HEALTH_NAV: NavItem[] = [
   { href: '/health/wards', label: 'Wards & Beds', icon: 'BedDouble', permission: 'health.ipd.read' },
   { href: '/health/reports', label: 'Reports', icon: 'BarChart3', permission: 'health.report.read' },
   { href: '/health/settings', label: 'Health Settings', icon: 'ShieldCheck', permission: 'health.settings.manage' },
+];
+
+// Real Estate OS: same pattern — dashboard on top, modules in the Operations dropdown.
+const ESTATE_DASHBOARD: NavItem = { href: '/real-estate', label: 'Real Estate Dashboard', icon: 'Building2', permission: 'realestate.dashboard.view' };
+const ESTATE_NAV: NavItem[] = [
+  { href: '/real-estate/properties', label: 'Properties', icon: 'Home', permission: 'realestate.property.read' },
+  { href: '/real-estate/visits', label: 'Site Visits', icon: 'CalendarDays', permission: 'realestate.visit.read' },
+  { href: '/real-estate/deals', label: 'Sales & Rentals', icon: 'Handshake', permission: 'realestate.deal.read' },
+  { href: '/real-estate/clients', label: 'Clients', icon: 'Contact', permission: 'realestate.client.read' },
+  { href: '/real-estate/agents', label: 'Agents & Commissions', icon: 'UserCheck', permission: 'realestate.agent.read' },
+  { href: '/real-estate/documents', label: 'Documents', icon: 'FileText', permission: 'realestate.document.read' },
+  { href: '/real-estate/reports', label: 'Reports', icon: 'BarChart3', permission: 'realestate.report.read' },
+  { href: '/real-estate/settings', label: 'Real Estate Settings', icon: 'Settings2', permission: 'realestate.settings.manage' },
 ];
 
 const SETTINGS_NAV: NavItem[] = [
@@ -113,12 +126,18 @@ export function Sidebar() {
   const { hasPermission, user, hasProduct, isPortalOnly } = useSession();
   const construction = hasProduct(CONSTRUCTION);
   const health = hasProduct(HEALTH);
+  const estate = hasProduct(REAL_ESTATE);
   const allowed = (i: NavItem) => !i.permission || hasPermission(i.permission);
   const showHealthDashboard = health && allowed(HEALTH_DASHBOARD);
+  const showEstateDashboard = estate && allowed(ESTATE_DASHBOARD);
 
   // Health OS: Operations becomes a dropdown of the Health modules only (the
   // generic Overview / Projects / Tasks / Inventory pages are hidden).
-  const operationsChildren: GroupChild[] = health ? HEALTH_NAV.filter(allowed) : [];
+  const operationsChildren: GroupChild[] = health
+    ? HEALTH_NAV.filter(allowed)
+    : estate
+      ? ESTATE_NAV.filter(allowed)
+      : [];
 
   const deptItems: NavItem[] = DEPARTMENTS.map((d) => ({
     href: `/${d.key}`,
@@ -152,12 +171,23 @@ export function Sidebar() {
           <HeartPulse className="h-4 w-4" /> {PRODUCTS.health.name}
         </div>
       )}
+      {estate && (
+        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-300">
+          <Building2 className="h-4 w-4" /> {PRODUCTS['real-estate'].name}
+        </div>
+      )}
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
         {hasPermission('portal.view') && (
           <div className="space-y-1">
             <NavLink
-              item={health ? { href: '/portal', label: 'My Health', icon: 'HeartPulse' } : { href: '/portal', label: 'My Projects', icon: 'HardHat' }}
+              item={
+                health
+                  ? { href: '/portal', label: 'My Health', icon: 'HeartPulse' }
+                  : estate
+                    ? { href: '/portal', label: 'My Property', icon: 'Home' }
+                    : { href: '/portal', label: 'My Projects', icon: 'HardHat' }
+              }
               active={pathname.startsWith('/portal')}
             />
           </div>
@@ -179,6 +209,15 @@ export function Sidebar() {
           </div>
         )}
 
+        {showEstateDashboard && (
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-400/80">
+              Real Estate OS
+            </p>
+            <NavLink item={ESTATE_DASHBOARD} active={pathname === '/real-estate'} />
+          </div>
+        )}
+
         <div className="space-y-1">
           <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Departments
@@ -187,7 +226,7 @@ export function Sidebar() {
             item.href === '/operations' && operationsChildren.length > 0 ? (
               <NavGroup
                 key={item.href}
-                // Clicking Operations opens the first Health page they can use (e.g. Patients).
+                // Clicking Operations opens the first product page they can use (e.g. Patients / Properties).
                 item={{ ...item, href: operationsChildren[0].href }}
                 items={operationsChildren}
                 pathname={pathname}

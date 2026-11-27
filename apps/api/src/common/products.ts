@@ -12,7 +12,8 @@
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH;
+export const REAL_ESTATE = 'real-estate' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE;
 
 interface ProductDef {
   key: ProductKey;
@@ -43,11 +44,25 @@ const HEALTH_KEYS = [
   'pharmacist',
 ].map((k) => `health-and-wellness.${k}`);
 
+/** Core property businesses (not cleaning, staging, inspection, appraisal…). */
+export const REAL_ESTATE_KEYS = [
+  'real-estate-agency-broker',
+  'residential-real-estate-agent',
+  'buying-agent',
+  'commercial-real-estate',
+  'property-management',
+  'commercial-property-management',
+  'apartment-administrator',
+  'real-estate-rentals',
+  'real-estate-investments',
+  'real-estate-development',
+].map((k) => `real-estate-services.${k}`);
+
 export const PRODUCTS: ProductDef[] = [
   {
     key: CONSTRUCTION,
     categories: ['construction'],
-    keys: ['real-estate-services.real-estate-development'],
+    keys: [],
     roles: ['project-manager', 'client'],
   },
   {
@@ -55,6 +70,12 @@ export const PRODUCTS: ProductDef[] = [
     categories: [],
     keys: HEALTH_KEYS,
     roles: ['doctor', 'nurse', 'receptionist', 'lab-technician', 'pharmacist', 'patient'],
+  },
+  {
+    key: REAL_ESTATE,
+    categories: [],
+    keys: REAL_ESTATE_KEYS,
+    roles: ['real-estate-manager', 'property-manager', 'sales-agent', 'client'],
   },
 ];
 
@@ -71,13 +92,20 @@ export function hasProduct(industryKey: string | null | undefined, product: Prod
   return productsForIndustry(industryKey).includes(product);
 }
 
-/** Role slug → the product it belongs to (roles not listed apply to everyone). */
-export const PRODUCT_ONLY_ROLES: Record<string, ProductKey> = Object.fromEntries(
-  PRODUCTS.flatMap((p) => p.roles.map((r) => [r, p.key])),
+/**
+ * Role slug → the products it belongs to (roles not listed apply to everyone).
+ * A role can be shared, e.g. "client" exists in Construction OS and Real Estate OS.
+ */
+export const PRODUCT_ONLY_ROLES: Record<string, ProductKey[]> = PRODUCTS.reduce<Record<string, ProductKey[]>>(
+  (acc, p) => {
+    for (const r of p.roles) (acc[r] ??= []).push(p.key);
+    return acc;
+  },
+  {},
 );
 
 /** True if a role template applies to a business with this industry. */
 export function roleAppliesToIndustry(slug: string, industryKey?: string | null): boolean {
-  const product = PRODUCT_ONLY_ROLES[slug];
-  return !product || hasProduct(industryKey, product);
+  const products = PRODUCT_ONLY_ROLES[slug];
+  return !products || products.some((p) => hasProduct(industryKey, p));
 }

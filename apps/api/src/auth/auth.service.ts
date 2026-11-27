@@ -15,6 +15,7 @@ import { ProvisioningService } from '../rbac/provisioning.service';
 import { AuditService } from '../audit/audit.service';
 import { slugify } from '../common/slug';
 import { RequestMeta } from '../common/types';
+import { REAL_ESTATE_KEYS } from '../common/products';
 import { LoginDto, RegisterDto } from './auth.dto';
 
 @Injectable()
@@ -133,7 +134,7 @@ export class AuthService {
   /**
    * Demo access for /demoac: one shared demo user owns a "Drawlead Demo"
    * account with one business per industry, created on first visit. Industries
-   * with a seeded sample-data demo (health, construction) use that login
+   * with a seeded sample-data demo (health, construction, real estate) use that login
    * instead. Set DEMO_ACCESS=false to turn this off.
    */
   async demoLogin(industryKey: string, meta: RequestMeta) {
@@ -148,7 +149,7 @@ export class AuthService {
       throw new NotFoundException('Unknown industry');
     }
 
-    const seededEmail = SEEDED_DEMOS[industry.key.split('.')[0]];
+    const seededEmail = SEEDED_DEMOS_BY_KEY[industry.key] ?? SEEDED_DEMOS[industry.key.split('.')[0]];
     if (seededEmail) {
       const seeded = await this.prisma.user.findUnique({ where: { email: seededEmail } });
       const account = seeded
@@ -364,6 +365,11 @@ const SEEDED_DEMOS: Record<string, string> = {
   'health-and-wellness': 'healthcare@drawlead.os',
   construction: 'construction@drawlead.os',
 };
+
+/** Exact industry key → seeded demo (Real Estate OS covers only part of its category). */
+const SEEDED_DEMOS_BY_KEY: Record<string, string> = Object.fromEntries(
+  REAL_ESTATE_KEYS.map((k) => [k, 'realestate@drawlead.os']),
+);
 
 /** Parses "15m" | "24h" | "30d" | "3600s" to milliseconds. */
 function parseDurationMs(input: string): number {

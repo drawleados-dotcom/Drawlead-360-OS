@@ -123,4 +123,31 @@ export function apiGlobal<T>(path: string, opts: Omit<RequestOptions, 'businessI
   return raw<T>(path, { ...opts, businessId: null });
 }
 
+/** Multipart upload to a tenant route (the browser sets the boundary header). */
+export async function apiUpload<T>(path: string, form: FormData, retry = true): Promise<T> {
+  const headers: Record<string, string> = {};
+  const token = tokens.access();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const biz = activeBusiness.get();
+  if (biz) headers['X-Business-Id'] = biz;
+  const res = await fetch(`${BASE}${path}`, { method: 'POST', headers, body: form });
+  if (res.status === 401 && retry && (await tryRefresh())) return apiUpload<T>(path, form, false);
+  if (!res.ok) {
+    let message = res.statusText;
+    try {
+      const data = await res.json();
+      message = Array.isArray(data.message) ? data.message.join(', ') : data.message ?? message;
+    } catch {
+      /* non-JSON error */
+    }
+    throw new ApiError(res.status, res.status === 413 ? 'File is too large' : message);
+  }
+  return res.json() as Promise<T>;
+}
+
+/** Absolute URL for an API-signed file path (photos, document downloads). */
+export function fileUrl(path: string | null | undefined): string | null {
+  return path ? `${BASE}${path}` : null;
+}
+
 export const BASE_URL = BASE;

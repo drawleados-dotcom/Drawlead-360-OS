@@ -40,3 +40,8 @@ coverage/
 # Misc
 *.pem
 tmp/
+
+# Real Estate OS uploaded files (local disk storage driver)
+apps/api/storage/
+storage/
+.next-*/

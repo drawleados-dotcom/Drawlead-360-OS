@@ -2,8 +2,9 @@
 
 import { Check, HardHat, MapPin, Phone } from 'lucide-react';
 import { useSession } from '@/lib/session';
-import { HEALTH } from '@/lib/products';
+import { HEALTH, REAL_ESTATE } from '@/lib/products';
 import { HealthPortal } from '@/components/health-portal';
+import { RealEstatePortal } from '@/components/real-estate/portal';
 import { PortalView, invoiceDisplayStatus } from '@/lib/dept-types';
 import { Card } from '@/components/ui';
 import { Progress, SectionTitle, StateCard, StatusBadge, Table, Td, fmtDate, useApiData, useMoney } from '@/components/kit';
@@ -119,5 +120,7 @@ function ConstructionPortal() {
 /** One portal route; the business's industry product decides what it shows. */
 export default function PortalPage() {
   const { hasProduct } = useSession();
-  return hasProduct(HEALTH) ? <HealthPortal /> : <ConstructionPortal />;
+  if (hasProduct(HEALTH)) return <HealthPortal />;
+  if (hasProduct(REAL_ESTATE)) return <RealEstatePortal />;
+  return <ConstructionPortal />;
 }

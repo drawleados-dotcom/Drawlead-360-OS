@@ -8,7 +8,7 @@ import { useSession } from '@/lib/session';
 import { api } from '@/lib/api';
 import { industryByKey } from '@/lib/industries';
 import { DEPARTMENTS } from '@/lib/departments';
-import { HEALTH, PRODUCTS, isConstruction } from '@/lib/products';
+import { HEALTH, PRODUCTS, REAL_ESTATE, isConstruction } from '@/lib/products';
 import { ManagementOverview } from '@/lib/dept-types';
 import { iconFor } from '@/components/icons';
 import { Card } from '@/components/ui';
@@ -29,6 +29,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const { activeBusiness, activeBusinessId, hasPermission, isPortalOnly, hasProduct } = useSession();
   const healthHome = hasProduct(HEALTH) && hasPermission('health.dashboard.view');
+  const estateHome = hasProduct(REAL_ESTATE) && hasPermission('realestate.dashboard.view');
   const [detail, setDetail] = useState<BusinessDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const canExec = hasPermission('management.dashboard.view');
@@ -37,7 +38,8 @@ export default function DashboardPage() {
   useEffect(() => {
     if (isPortalOnly) router.replace('/portal');
     else if (healthHome) router.replace('/health');
-  }, [isPortalOnly, healthHome, router]);
+    else if (estateHome) router.replace('/real-estate');
+  }, [isPortalOnly, healthHome, estateHome, router]);
 
   useEffect(() => {
     if (!activeBusinessId) {
@@ -51,7 +53,7 @@ export default function DashboardPage() {
       .finally(() => setLoading(false));
   }, [activeBusinessId]);
 
-  if (isPortalOnly || healthHome) return null;
+  if (isPortalOnly || healthHome || estateHome) return null;
 
   if (!activeBusinessId) {
     return (
