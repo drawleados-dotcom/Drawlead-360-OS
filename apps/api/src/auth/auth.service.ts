@@ -1,6 +1,7 @@
 import {
   ConflictException,
   ForbiddenException,
+  NotFoundException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -129,6 +130,118 @@ export class AuthService {
     return this.issueSession(user, meta);
   }
 
+  /**
+   * Demo access for /demoac: one shared demo user owns a "Drawlead Demo"
+   * account with one business per industry, created on first visit. Industries
+   * with a seeded sample-data demo (health, construction) use that login
+   * instead. Set DEMO_ACCESS=false to turn this off.
+   */
+  async demoLogin(industryKey: string, meta: RequestMeta) {
+    if (this.config.get<string>('DEMO_ACCESS') === 'false') {
+      throw new ForbiddenException('Demo access is disabled');
+    }
+    const industry = await this.prisma.industry.findUnique({
+      where: { key: industryKey },
+      select: { key: true, category: true, subIndustry: true, isActive: true },
+    });
+    if (!industry || !industry.isActive) {
+      throw new NotFoundException('Unknown industry');
+    }
+
+    const seededEmail = SEEDED_DEMOS[industry.key.split('.')[0]];
+    if (seededEmail) {
+      const seeded = await this.prisma.user.findUnique({ where: { email: seededEmail } });
+      const account = seeded
+        ? await this.prisma.account.findFirst({
+            where: { ownerUserId: seeded.id },
+            select: { id: true },
+          })
+        : null;
+      const businessId = account
+        ? await this.prisma.$transaction(async (tx) => {
+            await tx.$executeRawUnsafe(
+              `SELECT set_config('app.current_account_id', $1, true)`,
+              account.id,
+            );
+            const biz = await tx.business.findFirst({
+              where: { accountId: account.id },
+              orderBy: { createdAt: 'asc' },
+              select: { id: true },
+            });
+            return biz?.id;
+          })
+        : undefined;
+      if (seeded && seeded.status === 'ACTIVE' && businessId) {
+        const session = await this.issueSession(seeded, meta);
+        return { ...session, defaultBusinessId: businessId };
+      }
+    }
+
+    const { user, businessId } = await this.prisma.$transaction(async (tx) => {
+      // Serialise concurrent first visits so each industry gets one business.
+      await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext('drawlead-demo'))`);
+
+      let user = await tx.user.findUnique({ where: { email: DEMO_EMAIL } });
+      let account = user
+        ? await tx.account.findFirst({ where: { ownerUserId: user.id, slug: { startsWith: 'drawlead-demo' } } })
+        : null;
+
+      if (!user) {
+        // Random password: the demo user is only reachable through this endpoint.
+        const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
+        user = await tx.user.create({
+          data: { email: DEMO_EMAIL, passwordHash, firstName: 'Demo', lastName: 'User' },
+        });
+      }
+      if (!account) {
+        account = await tx.account.create({
+          data: {
+            name: 'Drawlead Demo',
+            slug: await this.uniqueAccountSlug(tx, 'drawlead-demo'),
+            ownerUserId: user.id,
+            status: 'TRIAL',
+          },
+        });
+        await tx.$executeRawUnsafe(
+          `SELECT set_config('app.current_account_id', $1, true)`,
+          account.id,
+        );
+        await tx.membership.create({
+          data: {
+            userId: user.id,
+            accountId: account.id,
+            roleId: await this.cloneOwnerRoleForAccount(tx, account.id),
+            scope: 'ACCOUNT',
+            status: 'ACTIVE',
+            acceptedAt: new Date(),
+          },
+        });
+      }
+
+      await tx.$executeRawUnsafe(
+        `SELECT set_config('app.current_account_id', $1, true)`,
+        account.id,
+      );
+      const existing = await tx.business.findFirst({
+        where: { accountId: account.id, industryKey: industry.key },
+        select: { id: true },
+      });
+      if (existing) return { user, businessId: existing.id };
+
+      const { business } = await this.provisioning.createBusiness(tx, {
+        accountId: account.id,
+        ownerUserId: user.id,
+        name: `${industry.subIndustry} Demo`,
+        slug: `demo-${industry.key.replace(/\./g, '-')}`,
+        industryKey: industry.key,
+      });
+      return { user, businessId: business.id };
+    });
+
+    const session = await this.issueSession(user, meta);
+    return { ...session, defaultBusinessId: businessId };
+  }
+
   async refresh(refreshToken: string, meta: RequestMeta) {
     const tokenHash = this.hashToken(refreshToken);
     const stored = await this.prisma.refreshToken.findUnique({
@@ -243,6 +356,14 @@ export class AuthService {
     return role.id;
   }
 }
+
+const DEMO_EMAIL = 'demo@drawlead.os';
+
+/** Category slug → seeded demo login that already has sample data. */
+const SEEDED_DEMOS: Record<string, string> = {
+  'health-and-wellness': 'healthcare@drawlead.os',
+  construction: 'construction@drawlead.os',
+};
 
 /** Parses "15m" | "24h" | "30d" | "3600s" to milliseconds. */
 function parseDurationMs(input: string): number {

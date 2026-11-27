@@ -55,3 +55,10 @@ export class RefreshDto {
   @MinLength(10)
   refreshToken!: string;
 }
+
+export class DemoLoginDto {
+  @IsString()
+  @MinLength(3)
+  @MaxLength(120)
+  industryKey!: string;
+}

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
-import { LoginDto, RefreshDto, RegisterDto } from './auth.dto';
+import { DemoLoginDto, LoginDto, RefreshDto, RegisterDto } from './auth.dto';
 import { Public } from '../common/decorators';
 import { RequestWithUser, requestMeta } from '../common/types';
 
@@ -27,6 +27,14 @@ export class AuthController {
   @HttpCode(200)
   login(@Body() dto: LoginDto, @Req() req: RequestWithUser) {
     return this.auth.login(dto, requestMeta(req));
+  }
+
+  /** Signs a visitor into the shared demo workspace for one industry. */
+  @Public()
+  @Post('demo')
+  @HttpCode(200)
+  demo(@Body() dto: DemoLoginDto, @Req() req: RequestWithUser) {
+    return this.auth.demoLogin(dto.industryKey, requestMeta(req));
   }
 
   @Public()
