@@ -18,6 +18,7 @@ import { AuthUser, RequestWithUser, TenantContext, requestMeta } from '../common
 import { HrService } from './hr.service';
 import {
   AttendanceQuery,
+  ClockActionDto,
   CreateEmployeeDto,
   EmployeeLoginDto,
   ListEmployeesQuery,
@@ -76,6 +77,17 @@ export class HrController {
     @Req() req: RequestWithUser,
   ) {
     return this.hr.createLogin(tenant, user, id, dto, requestMeta(req));
+  }
+
+  /** Self-service time clock: any member of the business, no HR permission needed. */
+  @Get('clock/me')
+  myClock(@Tenant() tenant: TenantContext, @CurrentUser() user: AuthUser) {
+    return this.hr.myClock(tenant, user).then((entry) => ({ entry }));
+  }
+
+  @Post('clock')
+  clock(@Tenant() tenant: TenantContext, @CurrentUser() user: AuthUser, @Body() dto: ClockActionDto) {
+    return this.hr.clock(tenant, user, dto.action).then((entry) => ({ entry }));
   }
 
   @Get('attendance')

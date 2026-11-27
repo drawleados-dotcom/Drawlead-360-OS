@@ -111,6 +111,7 @@ model User {
   managedProjects Project[]      @relation("ProjectManager")
   assignedTasks   Task[]         @relation("TaskAssignee")
   employeeRecords Employee[]
+  timeEntries     TimeEntry[]
   portalCustomers Customer[]     @relation("CustomerPortalUser")
   patientRecords  Patient[]      @relation("PatientPortalUser")
   doctorProfiles  Doctor[]       @relation("DoctorUser")
@@ -193,6 +194,7 @@ model Business {
   stockMovements StockMovement[]
   employees      Employee[]
   attendance     Attendance[]
+  timeEntries    TimeEntry[]
   expenses       Expense[]
   budgetLines    BudgetLine[]
   invoices       Invoice[]
@@ -824,6 +826,27 @@ model Attendance {
   @@index([businessId, date])
   @@index([projectId])
   @@map("attendance")
+}
+
+/// Self-service clock in / break / clock out: one shift per user per business per day.
+model TimeEntry {
+  id           String    @id @default(uuid()) @db.Uuid
+  businessId   String    @db.Uuid
+  userId       String    @db.Uuid
+  date         DateTime  @db.Date // business-local calendar day
+  clockIn      DateTime
+  clockOut     DateTime?
+  breakStart   DateTime? // set while on break
+  breakSeconds Int       @default(0) // completed breaks
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, userId, date])
+  @@index([businessId, date])
+  @@map("time_entries")
 }
 
 // ── Finance department: budgets, expenses, invoices, payments ────────────────

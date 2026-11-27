@@ -12,6 +12,7 @@ import { AuthUser, RequestMeta, TenantContext } from '../common/types';
 import { assertRefs, monthRange, toDate, toDay, todayIn } from '../common/refs';
 import { attendanceCost } from '../common/costing';
 import {
+  ClockAction,
   CreateEmployeeDto,
   EmployeeLoginDto,
   ListEmployeesQuery,
@@ -154,6 +155,78 @@ export class HrService {
       userAgent: meta.userAgent,
     });
     return { userId: result.user.id, email: result.user.email, role: result.role };
+  }
+
+  // ── Time clock (self-service) ──────────────────────────────────────────────
+  private async clockDay(tenant: TenantContext): Promise<Date> {
+    const biz = await this.prisma.business.findUnique({
+      where: { id: tenant.businessId },
+      select: { timezone: true },
+    });
+    return toDay(todayIn(biz?.timezone));
+  }
+
+  /** The signed-in user's shift for today in this business (null if not clocked in). */
+  async myClock(tenant: TenantContext, user: AuthUser) {
+    const date = await this.clockDay(tenant);
+    return this.prisma.timeEntry.findUnique({
+      where: { businessId_userId_date: { businessId: tenant.businessId, userId: user.id, date } },
+    });
+  }
+
+  async clock(tenant: TenantContext, user: AuthUser, action: ClockAction) {
+    const date = await this.clockDay(tenant);
+    const key = { businessId: tenant.businessId, userId: user.id, date };
+    const entry = await this.prisma.timeEntry.findUnique({ where: { businessId_userId_date: key } });
+    const now = new Date();
+
+    if (action === 'IN') {
+      if (entry) throw new ConflictException(entry.clockOut ? 'Shift already completed today' : 'Already clocked in');
+      const created = await this.prisma.timeEntry.create({ data: { ...key, clockIn: now } });
+      // Mark the linked employee present on the daily roster (never override a manual mark).
+      const employee = await this.prisma.employee.findFirst({
+        where: { businessId: tenant.businessId, userId: user.id },
+        select: { id: true, projectId: true },
+      });
+      if (employee) {
+        await this.prisma.attendance.upsert({
+          where: { employeeId_date: { employeeId: employee.id, date } },
+          update: {},
+          create: {
+            businessId: tenant.businessId,
+            employeeId: employee.id,
+            date,
+            status: AttendanceStatus.PRESENT,
+            projectId: employee.projectId,
+            markedByUserId: user.id,
+          },
+        });
+      }
+      return created;
+    }
+
+    if (!entry) throw new BadRequestException('Not clocked in');
+    if (entry.clockOut) throw new BadRequestException('Shift already completed today');
+    const breakSoFar = entry.breakStart
+      ? entry.breakSeconds + Math.round((now.getTime() - entry.breakStart.getTime()) / 1000)
+      : entry.breakSeconds;
+
+    switch (action) {
+      case 'BREAK_START':
+        if (entry.breakStart) throw new BadRequestException('Already on break');
+        return this.prisma.timeEntry.update({ where: { id: entry.id }, data: { breakStart: now } });
+      case 'BREAK_END':
+        if (!entry.breakStart) throw new BadRequestException('Not on break');
+        return this.prisma.timeEntry.update({
+          where: { id: entry.id },
+          data: { breakStart: null, breakSeconds: breakSoFar },
+        });
+      case 'OUT':
+        return this.prisma.timeEntry.update({
+          where: { id: entry.id },
+          data: { breakStart: null, breakSeconds: breakSoFar, clockOut: now },
+        });
+    }
   }
 
   // ── Attendance ─────────────────────────────────────────────────────────────

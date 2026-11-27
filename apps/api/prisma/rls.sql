@@ -167,6 +167,12 @@ CREATE POLICY tenant_isolation ON "attendance"
   USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
   WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
 
+ALTER TABLE "time_entries" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "time_entries";
+CREATE POLICY tenant_isolation ON "time_entries"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
 ALTER TABLE "budget_lines" ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS tenant_isolation ON "budget_lines";
 CREATE POLICY tenant_isolation ON "budget_lines"
