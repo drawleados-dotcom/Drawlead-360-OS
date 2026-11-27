@@ -8,7 +8,6 @@ import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
 import { CONSTRUCTION, HEALTH, PRODUCTS } from '@/lib/products';
-import { getTerms } from '@/lib/industry-config';
 import { iconFor } from './icons';
 
 interface NavItem {
@@ -111,24 +110,15 @@ function NavGroup({ item, items, pathname }: { item: NavItem; items: GroupChild[
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness } = useSession();
+  const { hasPermission, user, hasProduct, isPortalOnly } = useSession();
   const construction = hasProduct(CONSTRUCTION);
   const health = hasProduct(HEALTH);
   const allowed = (i: NavItem) => !i.permission || hasPermission(i.permission);
   const showHealthDashboard = health && allowed(HEALTH_DASHBOARD);
 
-  // Health OS: Operations becomes a dropdown — Health modules first, then the
-  // regular Operations pages. Shown when the user can open any of them.
-  const terms = getTerms(activeBusiness?.industryKey);
-  const operationsChildren: GroupChild[] = health
-    ? ([
-        ...HEALTH_NAV,
-        { href: '/operations', label: 'Overview', icon: 'LayoutDashboard', permission: 'operations.dashboard.view', exact: true },
-        { href: '/operations/projects', label: terms.projects, icon: 'FolderKanban', permission: 'operations.project.read' },
-        { href: '/operations/tasks', label: 'Tasks', icon: 'ListChecks', permission: 'operations.task.read' },
-        { href: '/operations/inventory', label: terms.inventory, icon: 'Package', permission: 'operations.inventory.read' },
-      ] as GroupChild[]).filter(allowed)
-    : [];
+  // Health OS: Operations becomes a dropdown of the Health modules only (the
+  // generic Overview / Projects / Tasks / Inventory pages are hidden).
+  const operationsChildren: GroupChild[] = health ? HEALTH_NAV.filter(allowed) : [];
 
   const deptItems: NavItem[] = DEPARTMENTS.map((d) => ({
     href: `/${d.key}`,
@@ -197,8 +187,8 @@ export function Sidebar() {
             item.href === '/operations' && operationsChildren.length > 0 ? (
               <NavGroup
                 key={item.href}
-                // Without the Operations overview permission, go to the first page they can open.
-                item={allowed(item) ? item : { ...item, href: operationsChildren[0].href }}
+                // Clicking Operations opens the first Health page they can use (e.g. Patients).
+                item={{ ...item, href: operationsChildren[0].href }}
                 items={operationsChildren}
                 pathname={pathname}
               />
