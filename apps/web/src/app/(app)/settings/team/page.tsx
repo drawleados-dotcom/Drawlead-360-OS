@@ -15,7 +15,7 @@ export default function TeamPage() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
   const [inviting, setInviting] = useState(false);
-  const [form, setForm] = useState({ email: '', firstName: '', lastName: '', roleId: '' });
+  const [form, setForm] = useState({ email: '', firstName: '', lastName: '', roleId: '', password: '' });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -47,9 +47,10 @@ export default function TeamPage() {
           firstName: form.firstName || undefined,
           lastName: form.lastName || undefined,
           roleId: form.roleId,
+          password: form.password || undefined,
         },
       });
-      setForm({ email: '', firstName: '', lastName: '', roleId: '' });
+      setForm({ email: '', firstName: '', lastName: '', roleId: '', password: '' });
       setInviting(false);
       load();
     } catch (err) {
@@ -107,7 +108,7 @@ export default function TeamPage() {
                 className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
               >
                 <option value="">Select a role…</option>
-                {roles.map((r) => (
+                {roles.filter((r) => r.slug !== 'client' && r.slug !== 'patient').map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.name}
                   </option>
@@ -129,6 +130,19 @@ export default function TeamPage() {
                 value={form.lastName}
                 onChange={(e) => setForm({ ...form, lastName: e.target.value })}
               />
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="password">Starting password (optional)</Label>
+              <Input
+                id="password"
+                minLength={8}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder="Set one to let them sign in right away"
+              />
+              <p className="mt-1 text-xs text-slate-400">
+                Share it with them directly. Clients and patients get portal access from their own record instead.
+              </p>
             </div>
             {error && (
               <p className="sm:col-span-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">

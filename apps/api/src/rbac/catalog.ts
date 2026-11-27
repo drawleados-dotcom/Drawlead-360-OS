@@ -1,0 +1,270 @@
+/**
+ * Permission catalog + system role templates — the single source used by the
+ * seed (prisma/seed.ts) to create/sync roles.
+ *
+ * key: "<area>.<resource>.<action>"
+ */
+import { Department } from '@prisma/client';
+
+export type Perm = { key: string; department: Department; description: string };
+
+export const PERMISSIONS: Perm[] = [
+  // Platform / administration
+  { key: 'platform.account.manage', department: 'PLATFORM', description: 'Manage account & billing' },
+  { key: 'platform.business.manage', department: 'PLATFORM', description: 'Create / edit businesses' },
+  { key: 'platform.branch.manage', department: 'PLATFORM', description: 'Create / edit branches' },
+  { key: 'platform.member.manage', department: 'PLATFORM', description: 'Invite / manage members' },
+  { key: 'platform.role.manage', department: 'PLATFORM', description: 'Manage roles & permissions' },
+  { key: 'platform.audit.read', department: 'PLATFORM', description: 'Read audit logs' },
+  { key: 'platform.settings.manage', department: 'PLATFORM', description: 'Manage business settings' },
+  { key: 'portal.view', department: 'PLATFORM', description: 'Client portal: view own projects, invoices & payments' },
+
+  // Sales
+  { key: 'sales.dashboard.view', department: 'SALES', description: 'View sales dashboard' },
+  { key: 'sales.lead.read', department: 'SALES', description: 'View leads' },
+  { key: 'sales.lead.create', department: 'SALES', description: 'Create leads' },
+  { key: 'sales.lead.update', department: 'SALES', description: 'Edit leads' },
+  { key: 'sales.lead.delete', department: 'SALES', description: 'Delete leads' },
+  { key: 'sales.customer.read', department: 'SALES', description: 'View customers' },
+  { key: 'sales.customer.manage', department: 'SALES', description: 'Manage customers' },
+  { key: 'sales.source.manage', department: 'SALES', description: 'Manage lead sources' },
+
+  // Marketing
+  { key: 'marketing.dashboard.view', department: 'MARKETING', description: 'View marketing dashboard' },
+  { key: 'marketing.campaign.read', department: 'MARKETING', description: 'View campaigns' },
+  { key: 'marketing.campaign.manage', department: 'MARKETING', description: 'Manage campaigns' },
+  { key: 'website.view', department: 'MARKETING', description: 'View website, blog & store' },
+  { key: 'website.manage', department: 'MARKETING', description: 'Manage website, blog & store' },
+
+  // Operations
+  { key: 'operations.dashboard.view', department: 'OPERATIONS', description: 'View operations dashboard' },
+  { key: 'operations.project.read', department: 'OPERATIONS', description: 'View projects / sites' },
+  { key: 'operations.project.manage', department: 'OPERATIONS', description: 'Manage projects, milestones & progress' },
+  { key: 'operations.task.read', department: 'OPERATIONS', description: 'View tasks' },
+  { key: 'operations.task.manage', department: 'OPERATIONS', description: 'Manage tasks' },
+  { key: 'operations.inventory.read', department: 'OPERATIONS', description: 'View inventory / materials' },
+  { key: 'operations.inventory.manage', department: 'OPERATIONS', description: 'Manage items & record stock in/out' },
+
+  // Finance
+  { key: 'finance.dashboard.view', department: 'FINANCE', description: 'View finance dashboard' },
+  { key: 'finance.invoice.read', department: 'FINANCE', description: 'View invoices' },
+  { key: 'finance.invoice.manage', department: 'FINANCE', description: 'Manage invoices' },
+  { key: 'finance.payment.read', department: 'FINANCE', description: 'View payments' },
+  { key: 'finance.payment.manage', department: 'FINANCE', description: 'Record payments' },
+  { key: 'finance.expense.read', department: 'FINANCE', description: 'View expenses' },
+  { key: 'finance.expense.manage', department: 'FINANCE', description: 'Record expenses' },
+  { key: 'finance.budget.read', department: 'FINANCE', description: 'View budgets' },
+  { key: 'finance.budget.manage', department: 'FINANCE', description: 'Set project budgets' },
+
+  // HR
+  { key: 'hr.dashboard.view', department: 'HR', description: 'View HR dashboard' },
+  { key: 'hr.employee.read', department: 'HR', description: 'View employees' },
+  { key: 'hr.employee.manage', department: 'HR', description: 'Manage employees' },
+  { key: 'hr.attendance.read', department: 'HR', description: 'View attendance' },
+  { key: 'hr.attendance.manage', department: 'HR', description: 'Mark attendance' },
+  { key: 'hr.payroll.read', department: 'HR', description: 'View payroll / wage summaries' },
+
+  // Management
+  { key: 'management.dashboard.view', department: 'MANAGEMENT', description: 'View executive dashboard' },
+  { key: 'management.report.read', department: 'MANAGEMENT', description: 'View management reports' },
+
+  // Health OS (only reachable for Health OS businesses - product-gated)
+  { key: 'health.dashboard.view', department: 'HEALTH', description: 'View Health OS dashboard' },
+  { key: 'health.patient.read', department: 'HEALTH', description: 'View patient profiles (demographics)' },
+  { key: 'health.patient.manage', department: 'HEALTH', description: 'Register / edit patients, record consent' },
+  { key: 'health.appointment.read', department: 'HEALTH', description: 'View appointments & queue' },
+  { key: 'health.appointment.manage', department: 'HEALTH', description: 'Book, reschedule, check in, cancel' },
+  { key: 'health.doctor.read', department: 'HEALTH', description: 'View doctors & schedules' },
+  { key: 'health.doctor.manage', department: 'HEALTH', description: 'Manage doctor profiles & availability' },
+  { key: 'health.emr.read', department: 'HEALTH', description: 'Read medical records of own patients' },
+  { key: 'health.emr.write', department: 'HEALTH', description: 'Write & sign consultation notes' },
+  { key: 'health.emr.all', department: 'HEALTH', description: 'Read any patient record without a care relationship' },
+  { key: 'health.vitals.write', department: 'HEALTH', description: 'Record vital signs' },
+  { key: 'health.prescription.read', department: 'HEALTH', description: 'View prescriptions' },
+  { key: 'health.prescription.write', department: 'HEALTH', description: 'Write prescriptions' },
+  { key: 'health.lab.read', department: 'HEALTH', description: 'View lab orders & reports' },
+  { key: 'health.lab.order', department: 'HEALTH', description: 'Order lab tests' },
+  { key: 'health.lab.manage', department: 'HEALTH', description: 'Collect samples & enter results' },
+  { key: 'health.pharmacy.read', department: 'HEALTH', description: 'View medicine stock' },
+  { key: 'health.pharmacy.manage', department: 'HEALTH', description: 'Manage medicines & receive batches' },
+  { key: 'health.pharmacy.dispense', department: 'HEALTH', description: 'Dispense against prescriptions' },
+  { key: 'health.ipd.read', department: 'HEALTH', description: 'View wards, beds & admissions' },
+  { key: 'health.ipd.manage', department: 'HEALTH', description: 'Admit, transfer & discharge' },
+  { key: 'health.report.read', department: 'HEALTH', description: 'View Health OS reports' },
+  { key: 'health.settings.manage', department: 'HEALTH', description: 'Wards, lab catalog & clinical settings' },
+  { key: 'health.privacy.manage', department: 'HEALTH', description: 'Record-access audit, consent & data erasure' },
+];
+
+const ALL = PERMISSIONS.map((p) => p.key);
+/** Every staff permission — the client-portal permission is for clients only. */
+const STAFF = ALL.filter((k) => k !== 'portal.view');
+const DASHBOARDS = ALL.filter((k) => k.endsWith('.dashboard.view'));
+const READS = STAFF.filter((k) => k.endsWith('.read') || k.endsWith('.dashboard.view'));
+/** Non-clinical Health OS visibility for managers (no medical records). */
+const HEALTH_OPS_READ = [
+  'health.dashboard.view', 'health.patient.read', 'health.appointment.read', 'health.doctor.read',
+  'health.ipd.read', 'health.pharmacy.read', 'health.lab.read', 'health.report.read',
+];
+
+export interface RoleTemplate {
+  name: string;
+  slug: string;
+  description: string;
+  permissions: string[];
+}
+
+export const ROLE_TEMPLATES: RoleTemplate[] = [
+  {
+    name: 'Owner',
+    slug: 'owner',
+    description: 'Full control over the business, including billing and roles.',
+    permissions: STAFF,
+  },
+  {
+    name: 'Admin',
+    slug: 'admin',
+    description: 'Administers the business; everything except account billing.',
+    permissions: STAFF.filter((k) => k !== 'platform.account.manage'),
+  },
+  {
+    name: 'Manager',
+    slug: 'manager',
+    description: 'Runs day-to-day departments and manages team members.',
+    permissions: [
+      ...DASHBOARDS,
+      'platform.branch.manage',
+      'platform.member.manage',
+      'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+      'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
+      'marketing.campaign.read', 'marketing.campaign.manage', 'website.view', 'website.manage',
+      'operations.project.read', 'operations.project.manage',
+      'operations.task.read', 'operations.task.manage',
+      'operations.inventory.read', 'operations.inventory.manage',
+      'finance.invoice.read', 'finance.payment.read', 'finance.expense.read',
+      'finance.expense.manage', 'finance.budget.read',
+      'hr.employee.read', 'hr.employee.manage', 'hr.attendance.read', 'hr.attendance.manage',
+      'management.report.read',
+      ...HEALTH_OPS_READ, 'health.appointment.manage',
+    ],
+  },
+  {
+    // Construction OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Project Manager',
+    slug: 'project-manager',
+    description: 'Runs sites: projects, milestones, tasks, materials, crew attendance and site expenses.',
+    permissions: [
+      'operations.dashboard.view', 'hr.dashboard.view', 'management.dashboard.view',
+      'operations.project.read', 'operations.project.manage',
+      'operations.task.read', 'operations.task.manage',
+      'operations.inventory.read', 'operations.inventory.manage',
+      'hr.employee.read', 'hr.attendance.read', 'hr.attendance.manage',
+      'finance.expense.read', 'finance.expense.manage', 'finance.budget.read',
+      'sales.customer.read',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Accountant',
+    slug: 'accountant',
+    description: 'Finance: invoices, payments, expenses, budgets, payroll and reports.',
+    permissions: [
+      'finance.dashboard.view', 'management.dashboard.view',
+      'finance.invoice.read', 'finance.invoice.manage',
+      'finance.payment.read', 'finance.payment.manage',
+      'finance.expense.read', 'finance.expense.manage',
+      'finance.budget.read', 'finance.budget.manage',
+      'hr.employee.read', 'hr.attendance.read', 'hr.payroll.read',
+      'operations.project.read', 'operations.inventory.read',
+      'sales.customer.read',
+      'management.report.read',
+      'health.dashboard.view', 'health.patient.read', 'health.report.read', 'health.pharmacy.read',
+    ],
+  },
+  {
+    name: 'Member',
+    slug: 'member',
+    description: 'Standard staff access: read across departments, work on leads and tasks.',
+    permissions: [
+      ...READS.filter((k) => !k.startsWith('finance.') && !k.startsWith('health.') && k !== 'hr.payroll.read'),
+      'sales.lead.create', 'sales.lead.update',
+      'operations.task.manage', 'website.view',
+    ],
+  },
+  {
+    name: 'Employee',
+    slug: 'employee',
+    description: 'Field / frontline staff: sees projects and works on assigned tasks.',
+    permissions: [
+      'operations.dashboard.view',
+      'operations.project.read',
+      'operations.task.read', 'operations.task.manage',
+      'operations.inventory.read',
+    ],
+  },
+  // Health OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Doctor',
+    slug: 'doctor',
+    description: 'Consults patients: own appointments, medical records, prescriptions, lab orders, admissions.',
+    permissions: [
+      'health.dashboard.view', 'health.patient.read', 'health.patient.manage',
+      'health.appointment.read', 'health.appointment.manage', 'health.doctor.read',
+      'health.emr.read', 'health.emr.write', 'health.vitals.write',
+      'health.prescription.read', 'health.prescription.write',
+      'health.lab.read', 'health.lab.order', 'health.pharmacy.read',
+      'health.ipd.read', 'health.ipd.manage',
+    ],
+  },
+  {
+    name: 'Nurse',
+    slug: 'nurse',
+    description: 'Ward & OPD care: vitals, check-in, bed management; reads records of patients under care.',
+    permissions: [
+      'health.dashboard.view', 'health.patient.read', 'health.appointment.read', 'health.appointment.manage',
+      'health.doctor.read', 'health.emr.read', 'health.vitals.write', 'health.prescription.read',
+      'health.lab.read', 'health.pharmacy.read', 'health.ipd.read', 'health.ipd.manage',
+    ],
+  },
+  {
+    name: 'Receptionist',
+    slug: 'receptionist',
+    description: 'Front desk: registers patients, books appointments, runs the queue and OPD billing. No clinical records.',
+    permissions: [
+      'health.dashboard.view', 'health.patient.read', 'health.patient.manage',
+      'health.appointment.read', 'health.appointment.manage', 'health.doctor.read', 'health.ipd.read',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.payment.manage',
+    ],
+  },
+  {
+    name: 'Lab Technician',
+    slug: 'lab-technician',
+    description: 'Laboratory: sample collection, result entry and reports.',
+    permissions: [
+      'health.dashboard.view', 'health.patient.read', 'health.lab.read', 'health.lab.order', 'health.lab.manage',
+    ],
+  },
+  {
+    name: 'Pharmacist',
+    slug: 'pharmacist',
+    description: 'Pharmacy: medicine stock, batches & expiry, dispensing and pharmacy billing.',
+    permissions: [
+      'health.dashboard.view', 'health.patient.read', 'health.prescription.read',
+      'health.pharmacy.read', 'health.pharmacy.manage', 'health.pharmacy.dispense',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.payment.manage',
+    ],
+  },
+  {
+    name: 'Patient',
+    slug: 'patient',
+    description: 'Patient portal: own appointments, prescriptions, lab reports and bills only.',
+    permissions: ['portal.view'],
+  },
+  {
+    // Construction OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Client',
+    slug: 'client',
+    description: 'Client portal: sees only their own projects, progress, invoices and payments.',
+    permissions: ['portal.view'],
+  },
+];

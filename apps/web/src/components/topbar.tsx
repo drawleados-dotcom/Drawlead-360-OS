@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { LogOut, Search } from 'lucide-react';
 import { useSession } from '@/lib/session';
 import { BusinessSwitcher } from './business-switcher';
+import { NotificationBell } from './notification-bell';
 
 export function Topbar() {
   const { user, logout } = useSession();
@@ -35,6 +36,8 @@ export function Topbar() {
             className="h-9 w-64 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm focus:border-brand-400 focus:bg-white focus:outline-none"
           />
         </div>
+
+        <NotificationBell />
 
         <div className="relative" ref={ref}>
           <button

@@ -1,8 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { LeadStage } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantContext } from '../common/types';
-import { CreateLeadSourceDto } from './sales.dto';
+import { CreateCustomerDto, CreateLeadSourceDto, UpdateCustomerDto } from './sales.dto';
 
 const OPEN_STAGES: LeadStage[] = ['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL'];
 
@@ -52,7 +52,41 @@ export class SalesService {
           : {}),
       },
       orderBy: { createdAt: 'desc' },
-      include: { _count: { select: { leads: true } } },
+      include: {
+        portalUser: { select: { id: true, email: true } },
+        _count: { select: { leads: true, projects: true, invoices: true } },
+      },
+    });
+  }
+
+  createCustomer(tenant: TenantContext, dto: CreateCustomerDto) {
+    return this.prisma.customer.create({
+      data: {
+        businessId: tenant.businessId,
+        name: dto.name,
+        email: dto.email?.toLowerCase() ?? null,
+        phone: dto.phone ?? null,
+        company: dto.company ?? null,
+        address: dto.address ?? null,
+      },
+    });
+  }
+
+  async updateCustomer(tenant: TenantContext, id: string, dto: UpdateCustomerDto) {
+    const existing = await this.prisma.customer.findFirst({
+      where: { id, businessId: tenant.businessId },
+      select: { id: true },
+    });
+    if (!existing) throw new NotFoundException('Customer not found');
+    return this.prisma.customer.update({
+      where: { id },
+      data: {
+        name: dto.name,
+        email: dto.email?.toLowerCase(),
+        phone: dto.phone,
+        company: dto.company,
+        address: dto.address,
+      },
     });
   }
 

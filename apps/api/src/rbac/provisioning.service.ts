@@ -76,6 +76,7 @@ export class ProvisioningService {
       db,
       params.accountId,
       business.id,
+      business.industryKey,
     );
     if (!roleMap.owner) {
       throw new InternalServerErrorException(

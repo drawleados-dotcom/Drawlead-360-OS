@@ -4,12 +4,31 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, TenantContext, RequestMeta } from '../common/types';
 import { InviteMemberDto } from './memberships.dto';
+
+type Db = Prisma.TransactionClient;
+
+export interface GrantAccessParams {
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  /**
+   * Optional starting password. When given for a NEW user the login is active
+   * immediately (the admin shares the password); otherwise the user is created
+   * as INVITED.
+   */
+  password?: string;
+  /** Business-scoped role id, or a role slug resolved within the business. */
+  roleId?: string;
+  roleSlug?: string;
+  branchId?: string | null;
+}
 
 @Injectable()
 export class MembershipsService {
@@ -32,23 +51,34 @@ export class MembershipsService {
     });
   }
 
-  async invite(
-    tenant: TenantContext,
-    actor: AuthUser,
-    dto: InviteMemberDto,
-    meta: RequestMeta,
-  ) {
-    const role = await this.prisma.role.findFirst({
-      where: { id: dto.roleId, businessId: tenant.businessId },
-      select: { id: true, name: true },
+  /**
+   * Finds or creates the user for `email` and gives them a membership in the
+   * active business with the given role. Runs inside the caller's transaction
+   * so other modules (employee logins, client portal) can reuse it atomically.
+   */
+  async grantAccess(db: Db, tenant: TenantContext, params: GrantAccessParams) {
+    await db.$executeRawUnsafe(
+      `SELECT set_config('app.current_account_id', $1, true)`,
+      tenant.accountId,
+    );
+    await db.$executeRawUnsafe(
+      `SELECT set_config('app.current_business_id', $1, true)`,
+      tenant.businessId,
+    );
+
+    const role = await db.role.findFirst({
+      where: params.roleId
+        ? { id: params.roleId, businessId: tenant.businessId }
+        : { slug: params.roleSlug, businessId: tenant.businessId },
+      select: { id: true, name: true, slug: true },
     });
     if (!role) {
       throw new BadRequestException('Role does not belong to this business');
     }
 
-    if (dto.branchId) {
-      const branch = await this.prisma.branch.findFirst({
-        where: { id: dto.branchId, businessId: tenant.businessId },
+    if (params.branchId) {
+      const branch = await db.branch.findFirst({
+        where: { id: params.branchId, businessId: tenant.businessId },
         select: { id: true },
       });
       if (!branch) {
@@ -56,62 +86,75 @@ export class MembershipsService {
       }
     }
 
-    const email = dto.email.toLowerCase();
-
-    const membership = await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRawUnsafe(
-        `SELECT set_config('app.current_account_id', $1, true)`,
-        tenant.accountId,
-      );
-      await tx.$executeRawUnsafe(
-        `SELECT set_config('app.current_business_id', $1, true)`,
-        tenant.businessId,
-      );
-
-      let user = await tx.user.findUnique({ where: { email } });
-      if (!user) {
-        const tempPassword = randomBytes(24).toString('base64url');
-        user = await tx.user.create({
-          data: {
-            email,
-            passwordHash: await bcrypt.hash(tempPassword, 10),
-            firstName: dto.firstName ?? 'Invited',
-            lastName: dto.lastName ?? 'User',
-            status: 'INVITED',
-          },
-        });
-      }
-
-      const existing = await tx.membership.findFirst({
-        where: {
-          userId: user.id,
-          accountId: tenant.accountId,
-          businessId: tenant.businessId,
-          branchId: dto.branchId ?? null,
-        },
-        select: { id: true },
-      });
-      if (existing) {
-        throw new ConflictException('User already a member of this scope');
-      }
-
-      return tx.membership.create({
+    const email = params.email.toLowerCase();
+    let user = await db.user.findUnique({ where: { email } });
+    if (!user) {
+      const activate = !!params.password;
+      user = await db.user.create({
         data: {
-          userId: user.id,
-          accountId: tenant.accountId,
-          businessId: tenant.businessId,
-          branchId: dto.branchId ?? null,
-          roleId: dto.roleId,
-          scope: dto.branchId ? 'BRANCH' : 'BUSINESS',
-          status: user.status === 'INVITED' ? 'INVITED' : 'ACTIVE',
-          acceptedAt: user.status === 'INVITED' ? null : new Date(),
-        },
-        include: {
-          user: { select: { id: true, email: true, firstName: true, lastName: true } },
-          role: { select: { id: true, name: true, slug: true } },
+          email,
+          passwordHash: await bcrypt.hash(
+            params.password ?? randomBytes(24).toString('base64url'),
+            10,
+          ),
+          firstName: params.firstName ?? 'Invited',
+          lastName: params.lastName ?? 'User',
+          status: activate ? 'ACTIVE' : 'INVITED',
         },
       });
+    }
+
+    const existing = await db.membership.findFirst({
+      where: {
+        userId: user.id,
+        accountId: tenant.accountId,
+        businessId: tenant.businessId,
+        branchId: params.branchId ?? null,
+      },
+      select: { id: true, status: true },
     });
+    if (existing && existing.status !== 'REVOKED') {
+      throw new ConflictException('User already a member of this scope');
+    }
+
+    const active = user.status === 'ACTIVE';
+    const data = {
+      roleId: role.id,
+      status: active ? ('ACTIVE' as const) : ('INVITED' as const),
+      acceptedAt: active ? new Date() : null,
+    };
+    const include = {
+      user: { select: { id: true, email: true, firstName: true, lastName: true, status: true } },
+      role: { select: { id: true, name: true, slug: true } },
+    };
+
+    const membership = existing
+      ? // Re-granting a revoked membership reactivates it with the new role.
+        await db.membership.update({ where: { id: existing.id }, data, include })
+      : await db.membership.create({
+          data: {
+            ...data,
+            userId: user.id,
+            accountId: tenant.accountId,
+            businessId: tenant.businessId,
+            branchId: params.branchId ?? null,
+            scope: params.branchId ? 'BRANCH' : 'BUSINESS',
+          },
+          include,
+        });
+
+    return { user, role, membership };
+  }
+
+  async invite(
+    tenant: TenantContext,
+    actor: AuthUser,
+    dto: InviteMemberDto,
+    meta: RequestMeta,
+  ) {
+    const { membership } = await this.prisma.$transaction((tx) =>
+      this.grantAccess(tx, tenant, dto),
+    );
 
     await this.audit.log({
       action: 'membership.invited',
@@ -121,7 +164,7 @@ export class MembershipsService {
       businessId: tenant.businessId,
       branchId: dto.branchId ?? null,
       actorUserId: actor.id,
-      metadata: { email, roleId: dto.roleId },
+      metadata: { email: dto.email.toLowerCase(), roleId: dto.roleId },
       ip: meta.ip,
       userAgent: meta.userAgent,
     });

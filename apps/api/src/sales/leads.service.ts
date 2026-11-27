@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   BadRequestException,
   ConflictException,
   Injectable,
@@ -6,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProjectsService } from '../operations/projects.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, TenantContext, RequestMeta } from '../common/types';
 import {
@@ -261,6 +263,9 @@ export class LeadsService {
     meta: RequestMeta,
   ) {
     const lead = await this.ensureLead(tenant, id);
+    if (dto.createProject && !tenant.permissions.has('operations.project.manage') && !user.isSuperAdmin) {
+      throw new ForbiddenException('Missing permission: operations.project.manage');
+    }
     if (lead.customerId) {
       throw new ConflictException('Lead is already converted');
     }
@@ -295,7 +300,27 @@ export class LeadsService {
           },
         },
       });
-      return { customer, lead: updated };
+      // Optionally open the delivery project straight away (won deal → site).
+      let project = null;
+      if (dto.createProject) {
+        project = await tx.project.create({
+          data: {
+            businessId: tenant.businessId,
+            branchId: lead.branchId,
+            code: await ProjectsService.nextCode(tx, tenant.businessId),
+            name: dto.projectName ?? lead.company ?? `${customer.name} project`,
+            customerId: customer.id,
+            managerUserId: lead.ownerUserId,
+            contractValue: lead.value ?? 0,
+            status: 'PLANNING',
+            customFields:
+              lead.customFields === null
+                ? Prisma.JsonNull
+                : (lead.customFields as Prisma.InputJsonValue),
+          },
+        });
+      }
+      return { customer, lead: updated, project };
     });
 
     await this.audit.log({
@@ -305,7 +330,7 @@ export class LeadsService {
       accountId: tenant.accountId,
       businessId: tenant.businessId,
       actorUserId: user.id,
-      metadata: { customerId: result.customer.id },
+      metadata: { customerId: result.customer.id, projectId: result.project?.id ?? null },
       ip: meta.ip,
       userAgent: meta.userAgent,
     });

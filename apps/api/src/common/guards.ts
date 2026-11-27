@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AccessService } from '../rbac/access.service';
-import { PERMISSIONS_KEY } from './decorators';
+import { PERMISSIONS_KEY, PRODUCT_KEY } from './decorators';
 import { RequestWithUser } from './types';
 
 /**
@@ -50,6 +50,19 @@ export class PermissionsGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
+    // Product gate applies to everyone, super-admins included: a Health OS
+    // route never runs against a business that doesn't have Health OS.
+    const product = this.reflector.getAllAndOverride<string | undefined>(PRODUCT_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (product) {
+      const tenant = context.switchToHttp().getRequest<RequestWithUser>().tenant;
+      if (!tenant?.products.includes(product)) {
+        throw new ForbiddenException(`This feature requires the ${product} product for this business`);
+      }
+    }
+
     const required =
       this.reflector.getAllAndOverride<string[]>(PERMISSIONS_KEY, [
         context.getHandler(),

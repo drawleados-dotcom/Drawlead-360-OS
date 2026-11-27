@@ -7,6 +7,8 @@ import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
 import { Button, Input, Label } from '@/components/ui';
 import { IndustryPicker } from '@/components/industry-picker';
+import { HardHat, HeartPulse } from 'lucide-react';
+import { PRODUCTS, isConstruction, isHealth } from '@/lib/products';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -101,9 +103,27 @@ export default function RegisterPage() {
         <div>
           <Label>Industry</Label>
           <IndustryPicker value={industryKey} onChange={setIndustryKey} />
-          <p className="mt-1 text-xs text-slate-400">
-            Configures your 360° dashboard for your line of business.
-          </p>
+          {isConstruction(industryKey) ? (
+            <div className="mt-2 flex gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-orange-800">
+              <HardHat className="h-4 w-4 shrink-0" />
+              <span>
+                <b>{PRODUCTS.construction.name}</b> will be activated: sites &amp; milestones, materials,
+                crew attendance, budgets, client billing and a client portal.
+              </span>
+            </div>
+          ) : isHealth(industryKey) ? (
+            <div className="mt-2 flex gap-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
+              <HeartPulse className="h-4 w-4 shrink-0" />
+              <span>
+                <b>{PRODUCTS.health.name}</b> will be activated: patients, appointments, encrypted medical records,
+                prescriptions, lab, pharmacy, wards &amp; beds and a patient portal.
+              </span>
+            </div>
+          ) : (
+            <p className="mt-1 text-xs text-slate-400">
+              Configures your 360° dashboard for your line of business.
+            </p>
+          )}
         </div>
 
         {error && (

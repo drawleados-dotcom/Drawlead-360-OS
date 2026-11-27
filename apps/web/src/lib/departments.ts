@@ -4,6 +4,8 @@ export interface DepartmentDef {
   /** lucide-react icon name */
   icon: string;
   blurb: string;
+  /** Construction OS wording on the dashboard card. */
+  constructionBlurb?: string;
   /** permission key that gates visibility in the sidebar */
   permission: string;
   modules: string[];
@@ -15,6 +17,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     label: 'Sales',
     icon: 'TrendingUp',
     blurb: 'Customer acquisition and revenue generation.',
+    constructionBlurb: 'Leads → site visit → quotation → booked clients.',
     permission: 'sales.dashboard.view',
     modules: [
       'Sales Dashboard',
@@ -33,6 +36,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     label: 'Marketing',
     icon: 'Megaphone',
     blurb: 'Channels, campaigns and lead sources.',
+    constructionBlurb: 'Campaigns and which channels bring booked projects.',
     permission: 'marketing.dashboard.view',
     modules: [
       'Marketing Dashboard',
@@ -49,6 +53,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     label: 'Operations',
     icon: 'Boxes',
     blurb: 'Execution and delivery of products and services.',
+    constructionBlurb: 'Sites, milestones, tasks and materials.',
     permission: 'operations.dashboard.view',
     modules: [
       'Operations Dashboard',
@@ -66,6 +71,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     label: 'Finance',
     icon: 'Wallet',
     blurb: 'Financial control and visibility.',
+    constructionBlurb: 'Client billing, payments, site expenses and budgets.',
     permission: 'finance.dashboard.view',
     modules: [
       'Finance Dashboard',
@@ -82,6 +88,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     label: 'HR',
     icon: 'Users',
     blurb: 'Employees and workforce operations.',
+    constructionBlurb: 'Site crew, daily attendance and wage sheets.',
     permission: 'hr.dashboard.view',
     modules: [
       'HR Dashboard',
@@ -98,6 +105,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     label: 'Management',
     icon: 'LayoutDashboard',
     blurb: 'Leadership visibility across the business.',
+    constructionBlurb: 'Site profitability and monthly cash vs cost.',
     permission: 'management.dashboard.view',
     modules: [
       'Executive Dashboard',

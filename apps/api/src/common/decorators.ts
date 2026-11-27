@@ -14,6 +14,10 @@ export const PERMISSIONS_KEY = 'requiredPermissions';
 export const RequirePermissions = (...keys: string[]) =>
   SetMetadata(PERMISSIONS_KEY, keys);
 
+/** Restricts a controller/route to businesses with an industry product. */
+export const PRODUCT_KEY = 'requiredProduct';
+export const RequireProduct = (product: string) => SetMetadata(PRODUCT_KEY, product);
+
 /** Injects the authenticated user. */
 export const CurrentUser = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): AuthUser => {

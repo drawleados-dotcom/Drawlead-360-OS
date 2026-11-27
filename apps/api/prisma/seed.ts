@@ -4,116 +4,19 @@
  *
  *   pnpm --filter @drawlead/api prisma:seed
  */
-import { PrismaClient, Department, Prisma, LeadStage } from '@prisma/client';
+import { PrismaClient, Prisma, LeadStage } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+// Permission catalog + system role templates live in src/rbac/catalog.ts
+// (shared with the API); industry-only roles in src/common/products.ts.
+import { PERMISSIONS, ROLE_TEMPLATES } from '../src/rbac/catalog';
+import { roleAppliesToIndustry } from '../src/common/products';
+import { seedConstructionDemo } from './seed-construction';
+import { seedHealthDemo } from './seed-health';
+
 
 const prisma = new PrismaClient();
-
-// ── Permission catalog ───────────────────────────────────────────────────────
-// key: "<area>.<resource>.<action>"
-type Perm = { key: string; department: Department; description: string };
-
-const PERMISSIONS: Perm[] = [
-  // Platform / administration
-  { key: 'platform.account.manage', department: 'PLATFORM', description: 'Manage account & billing' },
-  { key: 'platform.business.manage', department: 'PLATFORM', description: 'Create / edit businesses' },
-  { key: 'platform.branch.manage', department: 'PLATFORM', description: 'Create / edit branches' },
-  { key: 'platform.member.manage', department: 'PLATFORM', description: 'Invite / manage members' },
-  { key: 'platform.role.manage', department: 'PLATFORM', description: 'Manage roles & permissions' },
-  { key: 'platform.audit.read', department: 'PLATFORM', description: 'Read audit logs' },
-  { key: 'platform.settings.manage', department: 'PLATFORM', description: 'Manage business settings' },
-
-  // Sales
-  { key: 'sales.dashboard.view', department: 'SALES', description: 'View sales dashboard' },
-  { key: 'sales.lead.read', department: 'SALES', description: 'View leads' },
-  { key: 'sales.lead.create', department: 'SALES', description: 'Create leads' },
-  { key: 'sales.lead.update', department: 'SALES', description: 'Edit leads' },
-  { key: 'sales.lead.delete', department: 'SALES', description: 'Delete leads' },
-  { key: 'sales.customer.read', department: 'SALES', description: 'View customers' },
-  { key: 'sales.customer.manage', department: 'SALES', description: 'Manage customers' },
-  { key: 'sales.source.manage', department: 'SALES', description: 'Manage lead sources' },
-
-  // Marketing
-  { key: 'marketing.dashboard.view', department: 'MARKETING', description: 'View marketing dashboard' },
-  { key: 'marketing.campaign.read', department: 'MARKETING', description: 'View campaigns' },
-  { key: 'marketing.campaign.manage', department: 'MARKETING', description: 'Manage campaigns' },
-  { key: 'website.view', department: 'MARKETING', description: 'View website, blog & store' },
-  { key: 'website.manage', department: 'MARKETING', description: 'Manage website, blog & store' },
-
-  // Operations
-  { key: 'operations.dashboard.view', department: 'OPERATIONS', description: 'View operations dashboard' },
-  { key: 'operations.task.read', department: 'OPERATIONS', description: 'View tasks' },
-  { key: 'operations.task.manage', department: 'OPERATIONS', description: 'Manage tasks' },
-
-  // Finance
-  { key: 'finance.dashboard.view', department: 'FINANCE', description: 'View finance dashboard' },
-  { key: 'finance.invoice.read', department: 'FINANCE', description: 'View invoices' },
-  { key: 'finance.invoice.manage', department: 'FINANCE', description: 'Manage invoices' },
-
-  // HR
-  { key: 'hr.dashboard.view', department: 'HR', description: 'View HR dashboard' },
-  { key: 'hr.employee.read', department: 'HR', description: 'View employees' },
-  { key: 'hr.employee.manage', department: 'HR', description: 'Manage employees' },
-
-  // Management
-  { key: 'management.dashboard.view', department: 'MANAGEMENT', description: 'View executive dashboard' },
-  { key: 'management.report.read', department: 'MANAGEMENT', description: 'View management reports' },
-];
-
-// ── System role templates ────────────────────────────────────────────────────
-const ALL = PERMISSIONS.map((p) => p.key);
-const DASHBOARDS = ALL.filter((k) => k.endsWith('.dashboard.view'));
-const READS = ALL.filter((k) => k.endsWith('.read') || k.endsWith('.dashboard.view'));
-
-const ROLE_TEMPLATES: Array<{
-  name: string;
-  slug: string;
-  description: string;
-  permissions: string[];
-}> = [
-  {
-    name: 'Owner',
-    slug: 'owner',
-    description: 'Full control over the business, including billing and roles.',
-    permissions: ALL,
-  },
-  {
-    name: 'Admin',
-    slug: 'admin',
-    description: 'Administers the business; everything except account billing.',
-    permissions: ALL.filter((k) => k !== 'platform.account.manage'),
-  },
-  {
-    name: 'Manager',
-    slug: 'manager',
-    description: 'Runs day-to-day departments and manages team members.',
-    permissions: [
-      ...DASHBOARDS,
-      'platform.branch.manage',
-      'platform.member.manage',
-      'platform.audit.read',
-      'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
-      'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
-      'marketing.campaign.read', 'marketing.campaign.manage', 'website.manage',
-      'operations.task.read', 'operations.task.manage',
-      'finance.invoice.read',
-      'hr.employee.read',
-      'management.report.read',
-    ],
-  },
-  {
-    name: 'Member',
-    slug: 'member',
-    description: 'Standard employee access to assigned departments.',
-    permissions: [
-      ...READS,
-      'sales.lead.create', 'sales.lead.update', 'sales.customer.read',
-      'operations.task.manage', 'website.view',
-    ],
-  },
-];
 
 async function seedPermissions() {
   for (const p of PERMISSIONS) {
@@ -434,6 +337,67 @@ async function seedDemoTenant() {
   });
 }
 
+/**
+ * Brings every existing tenant up to date with the role catalog:
+ *   • provisions role templates a business is missing (e.g. Construction OS
+ *     roles for construction businesses, new roles added to the catalog);
+ *   • re-syncs permissions on system roles (business- and account-scoped) so
+ *     new permissions reach businesses created before they existed.
+ * System roles are not customer-editable, so re-syncing them is safe.
+ */
+async function syncTenantRoles() {
+  const templates = await prisma.role.findMany({
+    where: { isSystem: true, accountId: null, businessId: null },
+    include: { permissions: true },
+  });
+  const bySlug = new Map(templates.map((t) => [t.slug, t]));
+
+  const businesses = await prisma.business.findMany({
+    select: { id: true, accountId: true, industryKey: true },
+  });
+  let created = 0;
+  for (const biz of businesses) {
+    const existing = new Set(
+      (await prisma.role.findMany({ where: { businessId: biz.id }, select: { slug: true } })).map(
+        (r) => r.slug,
+      ),
+    );
+    for (const tpl of templates) {
+      if (existing.has(tpl.slug) || !roleAppliesToIndustry(tpl.slug, biz.industryKey)) continue;
+      await prisma.role.create({
+        data: {
+          name: tpl.name,
+          slug: tpl.slug,
+          description: tpl.description,
+          isSystem: true,
+          accountId: biz.accountId,
+          businessId: biz.id,
+        },
+      });
+      created += 1;
+    }
+  }
+
+  const tenantRoles = await prisma.role.findMany({
+    where: { isSystem: true, NOT: { accountId: null } },
+    select: { id: true, slug: true },
+  });
+  let synced = 0;
+  for (const role of tenantRoles) {
+    const tpl = bySlug.get(role.slug);
+    if (!tpl) continue;
+    await prisma.$transaction([
+      prisma.rolePermission.deleteMany({ where: { roleId: role.id } }),
+      prisma.rolePermission.createMany({
+        data: tpl.permissions.map((rp) => ({ roleId: role.id, permissionId: rp.permissionId })),
+        skipDuplicates: true,
+      }),
+    ]);
+    synced += 1;
+  }
+  console.log(`✓ tenant roles: ${created} provisioned, ${synced} re-synced`);
+}
+
 async function main() {
   await seedPermissions();
   await seedSystemRoles();
@@ -441,8 +405,12 @@ async function main() {
   await seedSuperAdmin();
   if (process.env.SEED_DEMO !== 'false') {
     await seedDemoTenant();
+    await syncTenantRoles();
+    await seedConstructionDemo(prisma);
+    await seedHealthDemo(prisma);
   } else {
     console.log('• SEED_DEMO=false — skipping demo tenant');
+    await syncTenantRoles();
   }
   console.log('Seed complete.');
 }

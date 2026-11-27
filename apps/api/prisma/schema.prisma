@@ -50,6 +50,7 @@ enum Department {
   FINANCE
   HR
   MANAGEMENT
+  HEALTH // Health OS clinical modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -106,6 +107,13 @@ model User {
   auditLogs       AuditLog[]     @relation("AuditActor")
   ownedLeads      Lead[]
   salesActivities Activity[]
+  managedProjects Project[]      @relation("ProjectManager")
+  assignedTasks   Task[]         @relation("TaskAssignee")
+  employeeRecords Employee[]
+  portalCustomers Customer[]     @relation("CustomerPortalUser")
+  patientRecords  Patient[]      @relation("PatientPortalUser")
+  doctorProfiles  Doctor[]       @relation("DoctorUser")
+  notifications   Notification[]
 
   @@index([status])
   @@map("users")
@@ -160,6 +168,8 @@ model Business {
   currency    String         @default("INR")
   country     String         @default("IN")
   status      BusinessStatus @default(ONBOARDING)
+  // Product configuration, e.g. { health: { retentionYears, reminderHours } }
+  settings    Json?
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -173,6 +183,37 @@ model Business {
   customers   Customer[]
   activities  Activity[]
   site        Site?
+
+  projects       Project[]
+  milestones     Milestone[]
+  tasks          Task[]
+  inventoryItems InventoryItem[]
+  stockMovements StockMovement[]
+  employees      Employee[]
+  attendance     Attendance[]
+  expenses       Expense[]
+  budgetLines    BudgetLine[]
+  invoices       Invoice[]
+  payments       Payment[]
+  campaigns      Campaign[]
+
+  patients        Patient[]
+  consents        PatientConsent[]
+  doctors         Doctor[]
+  appointments    Appointment[]
+  encounters      Encounter[]
+  vitalSigns      VitalSign[]
+  prescriptions   Prescription[]
+  labTests        LabTest[]
+  labOrders       LabOrder[]
+  labOrderItems   LabOrderItem[]
+  medicines       Medicine[]
+  medicineBatches MedicineBatch[]
+  dispenses       Dispense[]
+  wards           Ward[]
+  beds            Bed[]
+  admissions      Admission[]
+  notifications   Notification[]
 
   @@unique([accountId, slug])
   @@index([accountId])
@@ -198,6 +239,8 @@ model Branch {
   business    Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
   memberships Membership[]
   leads       Lead[]
+  projects    Project[]
+  employees   Employee[]
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -304,9 +347,9 @@ model AuditLog {
   userAgent   String?
   createdAt   DateTime @default(now())
 
-  account Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  account  Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
   business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
-  actor   User?     @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  actor    User?     @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
 
   @@index([accountId])
   @@index([businessId])
@@ -345,8 +388,9 @@ model LeadSource {
   isActive   Boolean  @default(true)
   createdAt  DateTime @default(now())
 
-  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  leads    Lead[]
+  business  Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  leads     Lead[]
+  campaigns Campaign[]
 
   @@unique([businessId, name])
   @@index([businessId])
@@ -354,25 +398,25 @@ model LeadSource {
 }
 
 model Lead {
-  id          String    @id @default(uuid()) @db.Uuid
-  businessId  String    @db.Uuid
-  branchId    String?   @db.Uuid
-  name        String
-  email       String?
-  phone       String?
-  company     String?
-  sourceId    String?   @db.Uuid
-  stage       LeadStage @default(NEW)
-  value       Int? // estimated value in whole currency units
-  ownerUserId String?   @db.Uuid
-  notes       String?
+  id           String    @id @default(uuid()) @db.Uuid
+  businessId   String    @db.Uuid
+  branchId     String?   @db.Uuid
+  name         String
+  email        String?
+  phone        String?
+  company      String?
+  sourceId     String?   @db.Uuid
+  stage        LeadStage @default(NEW)
+  value        Int? // estimated value in whole currency units
+  ownerUserId  String?   @db.Uuid
+  notes        String?
   // Industry-specific intake fields (shape defined per industry in the app).
   customFields Json?
-  lostReason  String?
-  customerId  String?   @db.Uuid
-  convertedAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  lostReason   String?
+  customerId   String?   @db.Uuid
+  convertedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   business   Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
   branch     Branch?     @relation(fields: [branchId], references: [id], onDelete: SetNull)
@@ -395,12 +439,21 @@ model Customer {
   email      String?
   phone      String?
   company    String?
+  address    String?
+  // Client-portal login linked to this customer (Construction OS "Client" role).
+  userId     String?  @db.Uuid
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  leads    Lead[]
+  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  portalUser User?     @relation("CustomerPortalUser", fields: [userId], references: [id], onDelete: SetNull)
+  leads      Lead[]
+  projects   Project[]
+  invoices   Invoice[]
+  payments   Payment[]
+  patient    Patient?
 
+  @@unique([businessId, userId])
   @@index([businessId])
   @@map("customers")
 }
@@ -506,4 +559,898 @@ model Product {
 
   @@index([businessId])
   @@map("products")
+}
+
+// ── Operations department: projects, milestones, tasks, inventory ───────────
+// Generic for every industry. Construction OS renders these as Sites /
+// Materials and layers budgets, labour costing and a client portal on top.
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum StockMovementType {
+  IN // purchase / receipt into stock
+  OUT // issued / consumed (optionally against a project)
+  ADJUST // stock-count correction (signed quantity)
+}
+
+model Project {
+  id            String        @id @default(uuid()) @db.Uuid
+  businessId    String        @db.Uuid
+  branchId      String?       @db.Uuid
+  code          String
+  name          String
+  description   String?
+  customerId    String?       @db.Uuid
+  managerUserId String?       @db.Uuid
+  status        ProjectStatus @default(PLANNING)
+  startDate     DateTime?
+  endDate       DateTime?
+  contractValue Int           @default(0) // whole currency units
+  location      String?
+  progress      Int           @default(0) // 0-100
+  customFields  Json?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  business       Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch         Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  customer       Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  manager        User?           @relation("ProjectManager", fields: [managerUserId], references: [id], onDelete: SetNull)
+  milestones     Milestone[]
+  tasks          Task[]
+  stockMovements StockMovement[]
+  employees      Employee[]
+  attendance     Attendance[]
+  expenses       Expense[]
+  budgetLines    BudgetLine[]
+  invoices       Invoice[]
+  payments       Payment[]
+
+  @@unique([businessId, code])
+  @@index([businessId])
+  @@index([businessId, status])
+  @@index([customerId])
+  @@map("projects")
+}
+
+model Milestone {
+  id            String          @id @default(uuid()) @db.Uuid
+  businessId    String          @db.Uuid
+  projectId     String          @db.Uuid
+  name          String
+  dueDate       DateTime?
+  status        MilestoneStatus @default(PENDING)
+  billingAmount Int? // amount billable to the client on completion
+  sortOrder     Int             @default(0)
+  completedAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([projectId])
+  @@map("milestones")
+}
+
+model Task {
+  id             String       @id @default(uuid()) @db.Uuid
+  businessId     String       @db.Uuid
+  projectId      String?      @db.Uuid
+  title          String
+  description    String?
+  status         TaskStatus   @default(TODO)
+  priority       TaskPriority @default(MEDIUM)
+  assigneeUserId String?      @db.Uuid
+  dueDate        DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project  Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  assignee User?    @relation("TaskAssignee", fields: [assigneeUserId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@index([businessId, status])
+  @@index([projectId])
+  @@index([assigneeUserId])
+  @@map("tasks")
+}
+
+model InventoryItem {
+  id           String   @id @default(uuid()) @db.Uuid
+  businessId   String   @db.Uuid
+  name         String
+  sku          String?
+  category     String?
+  unit         String   @default("unit") // bag, ton, m3, piece
+  quantity     Float    @default(0) // on-hand stock, maintained by movements
+  reorderLevel Float    @default(0)
+  unitCost     Int      @default(0) // latest purchase cost per unit
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  business  Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  movements StockMovement[]
+
+  @@unique([businessId, sku])
+  @@index([businessId])
+  @@map("inventory_items")
+}
+
+model StockMovement {
+  id          String            @id @default(uuid()) @db.Uuid
+  businessId  String            @db.Uuid
+  itemId      String            @db.Uuid
+  projectId   String?           @db.Uuid
+  type        StockMovementType
+  quantity    Float // positive for IN/OUT; signed for ADJUST
+  unitCost    Int               @default(0)
+  totalCost   Int               @default(0)
+  supplier    String?
+  note        String?
+  date        DateTime          @default(now())
+  actorUserId String?           @db.Uuid
+  createdAt   DateTime          @default(now())
+
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  item     InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  project  Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@index([itemId])
+  @@index([projectId])
+  @@map("stock_movements")
+}
+
+// ── HR department: employees + attendance ────────────────────────────────────
+
+enum EmployeeStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum WageType {
+  MONTHLY
+  DAILY
+  HOURLY
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  LEAVE
+}
+
+model Employee {
+  id          String         @id @default(uuid()) @db.Uuid
+  businessId  String         @db.Uuid
+  branchId    String?        @db.Uuid
+  userId      String?        @db.Uuid // optional platform login
+  projectId   String?        @db.Uuid // current site / project assignment
+  code        String?
+  name        String
+  phone       String?
+  email       String?
+  designation String? // trade / job title: Mason, Site Engineer
+  department  String?
+  wageType    WageType       @default(MONTHLY)
+  wageRate    Int            @default(0) // per month / day / hour per wageType
+  joinDate    DateTime?
+  status      EmployeeStatus @default(ACTIVE)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  business   Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch     Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  user       User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  project    Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  attendance Attendance[]
+
+  @@unique([businessId, userId])
+  @@index([businessId])
+  @@index([businessId, status])
+  @@index([projectId])
+  @@map("employees")
+}
+
+model Attendance {
+  id             String           @id @default(uuid()) @db.Uuid
+  businessId     String           @db.Uuid
+  employeeId     String           @db.Uuid
+  date           DateTime         @db.Date
+  status         AttendanceStatus
+  projectId      String?          @db.Uuid // site worked at (drives labour costing)
+  overtimeHours  Float            @default(0)
+  note           String?
+  markedByUserId String?          @db.Uuid
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  project  Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@unique([employeeId, date])
+  @@index([businessId, date])
+  @@index([projectId])
+  @@map("attendance")
+}
+
+// ── Finance department: budgets, expenses, invoices, payments ────────────────
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIAL
+  PAID
+  VOID
+}
+
+model BudgetLine {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  projectId  String   @db.Uuid
+  category   String // Materials, Labour, Equipment, Subcontract, Overheads, Other
+  amount     Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, category])
+  @@index([businessId])
+  @@map("budget_lines")
+}
+
+model Expense {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessId      String   @db.Uuid
+  projectId       String?  @db.Uuid
+  category        String
+  amount          Int
+  date            DateTime
+  vendor          String?
+  description     String?
+  paymentMethod   String?
+  createdByUserId String?  @db.Uuid
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project  Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, date])
+  @@index([projectId])
+  @@map("expenses")
+}
+
+model Invoice {
+  id           String        @id @default(uuid()) @db.Uuid
+  businessId   String        @db.Uuid
+  number       String
+  customerId   String        @db.Uuid
+  projectId    String?       @db.Uuid
+  issueDate    DateTime
+  dueDate      DateTime?
+  status       InvoiceStatus @default(DRAFT)
+  items        Json // [{ description, quantity, rate }]
+  subtotal     Int           @default(0)
+  taxRate      Float         @default(0) // percent
+  taxAmount    Int           @default(0)
+  total        Int           @default(0)
+  amountPaid   Int           @default(0)
+  // Health OS: amount covered by the patient's insurer/TPA (rest is patient share)
+  insurerShare Int           @default(0)
+  // Billing context, e.g. OPD, IPD, LAB, PHARMACY
+  category     String?
+  notes        String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  project  Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  payments Payment[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([customerId])
+  @@index([projectId])
+  @@map("invoices")
+}
+
+model Payment {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessId      String   @db.Uuid
+  invoiceId       String?  @db.Uuid
+  customerId      String   @db.Uuid
+  projectId       String?  @db.Uuid
+  amount          Int
+  date            DateTime
+  method          String? // Cash, Bank transfer, UPI, Cheque
+  reference       String?
+  note            String?
+  createdByUserId String?  @db.Uuid
+  createdAt       DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  invoice  Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  project  Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, date])
+  @@index([invoiceId])
+  @@index([customerId])
+  @@index([projectId])
+  @@map("payments")
+}
+
+// ── Marketing department: campaigns ──────────────────────────────────────────
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+}
+
+model Campaign {
+  id         String         @id @default(uuid()) @db.Uuid
+  businessId String         @db.Uuid
+  name       String
+  channel    String // Meta Ads, Google Ads, WhatsApp, Email, Print, Event
+  sourceId   String?        @db.Uuid // lead source this campaign feeds (for ROI)
+  status     CampaignStatus @default(DRAFT)
+  startDate  DateTime?
+  endDate    DateTime?
+  budget     Int            @default(0)
+  spent      Int            @default(0)
+  notes      String?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  source   LeadSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@map("campaigns")
+}
+
+// ── Health OS (industry product) ─────────────────────────────────────────────
+// Clinical narrative fields (marked ENC) are encrypted at rest by the API with
+// AES-256-GCM (see src/common/crypto.ts) — the database only sees ciphertext.
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  UNKNOWN
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CHECKED_IN
+  IN_CONSULTATION
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum AppointmentType {
+  CONSULTATION
+  FOLLOW_UP
+  PROCEDURE
+  TELECONSULT
+}
+
+enum EncounterStatus {
+  DRAFT
+  SIGNED
+}
+
+enum PrescriptionStatus {
+  ACTIVE
+  PARTIALLY_DISPENSED
+  DISPENSED
+  CANCELLED
+}
+
+enum LabOrderStatus {
+  ORDERED
+  SAMPLE_COLLECTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum LabFlag {
+  NORMAL
+  LOW
+  HIGH
+  ABNORMAL
+  CRITICAL
+}
+
+enum BedStatus {
+  AVAILABLE
+  OCCUPIED
+  CLEANING
+  MAINTENANCE
+}
+
+enum AdmissionStatus {
+  ADMITTED
+  DISCHARGED
+}
+
+enum ConsentType {
+  TREATMENT
+  DATA_PROCESSING
+  DATA_SHARING
+  COMMUNICATION
+}
+
+model Patient {
+  id                String    @id @default(uuid()) @db.Uuid
+  businessId        String    @db.Uuid
+  uhid              String // unique hospital ID, e.g. UHID-000123
+  name              String
+  dob               DateTime? @db.Date
+  gender            Gender    @default(UNKNOWN)
+  phone             String?
+  email             String?
+  address           String?
+  bloodGroup        String?
+  allergies         String?
+  chronicConditions String?
+  emergencyName     String?
+  emergencyPhone    String?
+  abhaNumber        String? // Ayushman Bharat Health Account (ABDM) ID
+  insurer           String?
+  policyNumber      String?
+  tpa               String?
+  customerId        String?   @unique @db.Uuid // billing party (Finance)
+  userId            String?   @db.Uuid // patient-portal login
+  lastVisitAt       DateTime?
+  anonymizedAt      DateTime? // DPDP erasure after retention period
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  business      Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer      Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  user          User?            @relation("PatientPortalUser", fields: [userId], references: [id], onDelete: SetNull)
+  appointments  Appointment[]
+  encounters    Encounter[]
+  vitals        VitalSign[]
+  prescriptions Prescription[]
+  labOrders     LabOrder[]
+  dispenses     Dispense[]
+  admissions    Admission[]
+  consents      PatientConsent[]
+
+  @@unique([businessId, uhid])
+  @@unique([businessId, userId])
+  @@index([businessId, name])
+  @@index([businessId, phone])
+  @@map("patients")
+}
+
+model PatientConsent {
+  id               String      @id @default(uuid()) @db.Uuid
+  businessId       String      @db.Uuid
+  patientId        String      @db.Uuid
+  type             ConsentType
+  granted          Boolean
+  purpose          String?
+  method           String? // In person (signed), Portal, Verbal
+  version          String      @default("v1")
+  recordedAt       DateTime    @default(now())
+  withdrawnAt      DateTime?
+  recordedByUserId String?     @db.Uuid
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  patient  Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([patientId])
+  @@map("patient_consents")
+}
+
+model Doctor {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessId      String   @db.Uuid
+  userId          String?  @db.Uuid // login (needed to write clinical notes)
+  name            String
+  specialization  String?
+  qualification   String?
+  registrationNo  String? // medical council registration
+  phone           String?
+  email           String?
+  consultationFee Int      @default(0)
+  followUpFee     Int      @default(0)
+  slotMinutes     Int      @default(15)
+  // Weekly availability: [{ day: 0-6 (Sun-Sat), start: "09:00", end: "13:00" }]
+  availability    Json     @default("[]")
+  color           String   @default("#4f46e5")
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user          User?          @relation("DoctorUser", fields: [userId], references: [id], onDelete: SetNull)
+  appointments  Appointment[]
+  encounters    Encounter[]
+  prescriptions Prescription[]
+  labOrders     LabOrder[]
+  admissions    Admission[]
+
+  @@unique([businessId, userId])
+  @@index([businessId])
+  @@map("doctors")
+}
+
+model Appointment {
+  id              String            @id @default(uuid()) @db.Uuid
+  businessId      String            @db.Uuid
+  patientId       String            @db.Uuid
+  doctorId        String            @db.Uuid
+  startAt         DateTime
+  endAt           DateTime
+  status          AppointmentStatus @default(SCHEDULED)
+  type            AppointmentType   @default(CONSULTATION)
+  reason          String?
+  token           Int? // queue number for the day, assigned at check-in
+  notes           String?
+  checkedInAt     DateTime?
+  completedAt     DateTime?
+  cancelReason    String?
+  reminderSentAt  DateTime?
+  createdByUserId String?           @db.Uuid
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  business  Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  patient   Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor    Doctor     @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  encounter Encounter?
+
+  @@index([businessId, startAt])
+  @@index([doctorId, startAt])
+  @@index([patientId])
+  @@map("appointments")
+}
+
+model Encounter {
+  id              String          @id @default(uuid()) @db.Uuid
+  businessId      String          @db.Uuid
+  patientId       String          @db.Uuid
+  doctorId        String          @db.Uuid
+  appointmentId   String?         @unique @db.Uuid
+  admissionId     String?         @db.Uuid
+  visitAt         DateTime        @default(now())
+  chiefComplaint  String? // ENC
+  history         String? // ENC
+  examination     String? // ENC
+  diagnosis       String? // ENC
+  plan            String? // ENC
+  followUpDate    DateTime?       @db.Date
+  status          EncounterStatus @default(DRAFT)
+  signedAt        DateTime?
+  createdByUserId String?         @db.Uuid
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  patient       Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor        Doctor         @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  appointment   Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  admission     Admission?     @relation(fields: [admissionId], references: [id], onDelete: SetNull)
+  prescriptions Prescription[]
+  labOrders     LabOrder[]
+
+  @@index([businessId])
+  @@index([patientId, visitAt])
+  @@map("encounters")
+}
+
+model VitalSign {
+  id               String   @id @default(uuid()) @db.Uuid
+  businessId       String   @db.Uuid
+  patientId        String   @db.Uuid
+  admissionId      String?  @db.Uuid
+  recordedAt       DateTime @default(now())
+  systolic         Int?
+  diastolic        Int?
+  pulse            Int?
+  temperature      Float? // °F
+  spo2             Int?
+  respRate         Int?
+  weightKg         Float?
+  heightCm         Float?
+  bloodSugar       Int? // mg/dL
+  note             String?
+  recordedByUserId String?  @db.Uuid
+
+  business  Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  patient   Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  admission Admission? @relation(fields: [admissionId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@index([patientId, recordedAt])
+  @@map("vital_signs")
+}
+
+model Prescription {
+  id          String             @id @default(uuid()) @db.Uuid
+  businessId  String             @db.Uuid
+  number      String
+  patientId   String             @db.Uuid
+  doctorId    String             @db.Uuid
+  encounterId String?            @db.Uuid
+  issuedAt    DateTime           @default(now())
+  // [{ medicineId?, name, dose, frequency, durationDays, quantity, instructions }]
+  items       Json
+  advice      String?
+  status      PrescriptionStatus @default(ACTIVE)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  business  Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  patient   Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor    Doctor     @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  encounter Encounter? @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  dispenses Dispense[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([patientId])
+  @@map("prescriptions")
+}
+
+model LabTest {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessId      String   @db.Uuid
+  code            String
+  name            String
+  category        String?
+  sampleType      String?
+  unit            String?
+  normalRange     String?
+  price           Int      @default(0)
+  turnaroundHours Int      @default(24)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items    LabOrderItem[]
+
+  @@unique([businessId, code])
+  @@map("lab_tests")
+}
+
+model LabOrder {
+  id               String         @id @default(uuid()) @db.Uuid
+  businessId       String         @db.Uuid
+  number           String
+  patientId        String         @db.Uuid
+  doctorId         String?        @db.Uuid
+  encounterId      String?        @db.Uuid
+  status           LabOrderStatus @default(ORDERED)
+  priority         String         @default("ROUTINE") // ROUTINE | URGENT
+  notes            String?
+  collectedAt      DateTime?
+  reportedAt       DateTime?
+  reportedByUserId String?        @db.Uuid
+  orderedByUserId  String?        @db.Uuid
+  invoiceId        String?        @db.Uuid
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  business  Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  patient   Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor    Doctor?        @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  encounter Encounter?     @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  items     LabOrderItem[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([patientId])
+  @@map("lab_orders")
+}
+
+model LabOrderItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @db.Uuid
+  orderId     String   @db.Uuid
+  testId      String?  @db.Uuid
+  name        String
+  unit        String?
+  normalRange String?
+  price       Int      @default(0)
+  result      String?
+  flag        LabFlag?
+  remarks     String?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    LabOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  test     LabTest? @relation(fields: [testId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([businessId])
+  @@map("lab_order_items")
+}
+
+model Medicine {
+  id           String   @id @default(uuid()) @db.Uuid
+  businessId   String   @db.Uuid
+  name         String
+  genericName  String?
+  form         String? // Tablet, Capsule, Syrup, Injection…
+  strength     String?
+  unit         String   @default("unit")
+  mrp          Int      @default(0) // selling price per unit
+  reorderLevel Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  batches  MedicineBatch[]
+
+  @@index([businessId, name])
+  @@map("medicines")
+}
+
+model MedicineBatch {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  medicineId String   @db.Uuid
+  batchNo    String
+  expiryDate DateTime @db.Date
+  quantity   Int
+  costPrice  Int      @default(0)
+  supplier   String?
+  receivedAt DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  medicine Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+
+  @@index([medicineId, expiryDate])
+  @@index([businessId, expiryDate])
+  @@map("medicine_batches")
+}
+
+model Dispense {
+  id                String   @id @default(uuid()) @db.Uuid
+  businessId        String   @db.Uuid
+  prescriptionId    String?  @db.Uuid
+  patientId         String?  @db.Uuid
+  // [{ medicineId, batchId, name, batchNo, expiryDate, quantity, price }]
+  items             Json
+  total             Int      @default(0)
+  invoiceId         String?  @db.Uuid
+  dispensedByUserId String?  @db.Uuid
+  dispensedAt       DateTime @default(now())
+
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  prescription Prescription? @relation(fields: [prescriptionId], references: [id], onDelete: SetNull)
+  patient      Patient?      @relation(fields: [patientId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, dispensedAt])
+  @@map("dispenses")
+}
+
+model Ward {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  name       String
+  type       String   @default("General") // General, Private, Semi-private, ICU, NICU…
+  floor      String?
+  dailyRate  Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  beds     Bed[]
+
+  @@index([businessId])
+  @@map("wards")
+}
+
+model Bed {
+  id         String    @id @default(uuid()) @db.Uuid
+  businessId String    @db.Uuid
+  wardId     String    @db.Uuid
+  label      String
+  status     BedStatus @default(AVAILABLE)
+
+  business   Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  ward       Ward        @relation(fields: [wardId], references: [id], onDelete: Cascade)
+  admissions Admission[]
+
+  @@unique([wardId, label])
+  @@index([businessId, status])
+  @@map("beds")
+}
+
+model Admission {
+  id               String          @id @default(uuid()) @db.Uuid
+  businessId       String          @db.Uuid
+  number           String
+  patientId        String          @db.Uuid
+  bedId            String?         @db.Uuid
+  doctorId         String?         @db.Uuid
+  admittedAt       DateTime        @default(now())
+  dischargedAt     DateTime?
+  reason           String? // ENC
+  dischargeSummary String? // ENC
+  status           AdmissionStatus @default(ADMITTED)
+  createdByUserId  String?         @db.Uuid
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  business   Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  patient    Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  bed        Bed?        @relation(fields: [bedId], references: [id], onDelete: SetNull)
+  doctor     Doctor?     @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  encounters Encounter[]
+  vitals     VitalSign[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([patientId])
+  @@map("admissions")
+}
+
+model Notification {
+  id         String    @id @default(uuid()) @db.Uuid
+  businessId String    @db.Uuid
+  userId     String    @db.Uuid
+  type       String // appointment.reminder, lab.ready, stock.low, stock.expiring…
+  title      String
+  body       String?
+  link       String?
+  dedupeKey  String? // prevents duplicate reminders/alerts
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt])
+  @@index([businessId])
+  @@map("notifications")
 }

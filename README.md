@@ -61,13 +61,68 @@ Open **http://localhost:3000**. API docs (Swagger) are at
 
 | Account        | Email               | Password     |
 | -------------- | ------------------- | ------------ |
-| Demo business  | `demo@drawlead.os`  | `Demo123!`   |
+| Construction OS – Owner | `construction@drawlead.os` | `Demo123!` |
+| Construction OS – Project Manager | `pm@drawlead.os` | `Demo123!` |
+| Construction OS – Accountant | `accounts@drawlead.os` | `Demo123!` |
+| Construction OS – Employee (site supervisor) | `site@drawlead.os` | `Demo123!` |
+| Construction OS – Client (portal) | `client@drawlead.os` | `Demo123!` |
+| Health OS – Org Admin (Sunrise Clinic) | `healthcare@drawlead.os` | `Demo123!` |
+| Health OS – Doctor | `doctor@drawlead.os` / `dentist@drawlead.os` | `Demo123!` |
+| Health OS – Nurse | `nurse@drawlead.os` | `Demo123!` |
+| Health OS – Receptionist | `reception@drawlead.os` | `Demo123!` |
+| Health OS – Lab Technician | `lab@drawlead.os` | `Demo123!` |
+| Health OS – Pharmacist | `pharmacy@drawlead.os` | `Demo123!` |
+| Health OS – Accountant | `accounts.clinic@drawlead.os` | `Demo123!` |
+| Health OS – Patient (portal) | `patient@drawlead.os` | `Demo123!` |
 | Platform admin | `admin@drawlead.os` | `ChangeMe123!` |
 
 Or register a fresh workspace at `/register` — pick your industry from the
 searchable 450-industry picker and your dashboard is configured for it.
 
 ---
+
+## Departments & industry products
+
+Every business gets six working departments, whatever its industry:
+
+| Department | Modules |
+| ---------- | ------- |
+| Sales | Leads, pipeline, customers/clients (won lead → client + project) |
+| Marketing | Campaigns, lead-source performance, cost per lead, ROI |
+| Operations | Projects + milestones (progress), tasks, inventory with stock in/out |
+| HR | Employees (optional login), bulk daily attendance, payroll/wage sheet |
+| Finance | Invoices, payments, expenses, per-project budgets vs actual |
+| Management | 360° executive overview, project profitability, monthly cash vs cost |
+
+**Industry products** add a vertical layer on top of the same platform — no
+separate app per company. `apps/api/src/common/products.ts` (mirrored in
+`apps/web/src/lib/products.ts`) maps an industry to its products:
+
+- **Construction OS** — any *Construction* industry, plus *Real Estate
+  Development*. Selecting one at registration activates it automatically:
+  construction terminology (Sites, Materials, Workforce), the **Project
+  Manager** and **Client** roles, a construction dashboard, and the **client
+  portal** (`/portal`), where a client sees only their own projects, progress,
+  bills and payments — never costs or budgets.
+
+- **Health OS** — Hospital, Clinic/Polyclinic, Diagnostic Centre/Lab and the
+  clinical Health & Wellness industries (doctor, dentist, physio, optician…;
+  not gyms/spas). Adds patients (UHID, ABHA, insurance, DPDP consent),
+  appointment calendar & doctor schedules, encrypted EMR with sign-and-lock,
+  prescriptions, lab worklist/reports, pharmacy with batches/expiry (FEFO),
+  wards/beds/admissions, OPD/IPD/lab/pharmacy billing (into Finance), reports,
+  in-app notifications & reminders, and a patient portal. Roles: Doctor, Nurse,
+  Receptionist, Lab Technician, Pharmacist, Patient. All `/health/*` routes are
+  product-gated. Security model: [docs/health-os-security.md](docs/health-os-security.md)
+  — set `HEALTH_DATA_KEY` in production.
+
+New industry products are one entry in `PRODUCTS` (`apps/api/src/common/products.ts`)
+plus a module behind `@RequireProduct(<key>)`.
+
+Project cost = expenses + materials issued from stock + labour (attendance ×
+wage terms; monthly wages pro-rated over 26 days). Role templates and the
+permission catalog live in `apps/api/src/rbac/catalog.ts`; `pnpm db:seed`
+re-syncs them onto existing businesses.
 
 ## How tenancy & isolation work
 
@@ -99,6 +154,10 @@ To change the directory, edit the generator and re-run `node
 scripts/generate-industries.mjs`, then `pnpm db:seed`.
 
 ---
+
+> **Windows:** `pnpm db:rls` / `pnpm db:seed` pass JSON compiler options that
+> cmd/PowerShell mangle. Run them directly instead:
+> `cd apps/api && npx ts-node prisma/apply-rls.ts` and `npx ts-node prisma/seed.ts`.
 
 ## Scripts (run from the repo root)
 
@@ -134,8 +193,9 @@ GET    /api/health                liveness + db check
 
 ## Roadmap
 
-- **Phase 1 (this repo)** — foundation, auth, tenancy, RBAC, RLS, industry directory. ✅
-- **Phase 2** — the six departments' core modules + cross-department flow.
+- **Phase 1** — foundation, auth, tenancy, RBAC, RLS, industry directory. ✅
+- **Phase 2** — the six departments' core modules + cross-department flow. ✅
+- **Construction OS** — first industry product (roles, portal, costing). ✅
 - **Phase 3** — Industry Intelligence Engine, templates, full Construction /
   Healthcare / Ecommerce blueprints.
 - **Phase 4** — Integration Hub (WhatsApp, Meta, Google, Shopify…) + automation.

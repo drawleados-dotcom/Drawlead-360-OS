@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, TenantContext } from '../common/types';
+import { productsForIndustry } from '../common/products';
 
 @Injectable()
 export class AccessService {
@@ -22,7 +23,7 @@ export class AccessService {
   ): Promise<TenantContext> {
     const business = await this.prisma.business.findUnique({
       where: { id: businessId },
-      select: { id: true, accountId: true },
+      select: { id: true, accountId: true, industryKey: true },
     });
     if (!business) {
       throw new NotFoundException('Business not found');
@@ -80,6 +81,7 @@ export class AccessService {
       branchId: resolvedBranchId,
       permissions,
       allowedBranchIds,
+      products: productsForIndustry(business.industryKey),
     };
   }
 

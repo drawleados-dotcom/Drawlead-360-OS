@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { HardHat, HeartPulse } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
+import { CONSTRUCTION, HEALTH, PRODUCTS } from '@/lib/products';
 import { iconFor } from './icons';
 
 interface NavItem {
@@ -13,6 +15,19 @@ interface NavItem {
   icon: string;
   permission?: string;
 }
+
+// Health OS modules (only for businesses with the Health OS product).
+const HEALTH_NAV: NavItem[] = [
+  { href: '/health', label: 'Health Dashboard', icon: 'HeartPulse', permission: 'health.dashboard.view' },
+  { href: '/health/patients', label: 'Patients', icon: 'Contact', permission: 'health.patient.read' },
+  { href: '/health/appointments', label: 'Appointments', icon: 'CalendarDays', permission: 'health.appointment.read' },
+  { href: '/health/doctors', label: 'Doctors', icon: 'Stethoscope', permission: 'health.doctor.read' },
+  { href: '/health/lab', label: 'Laboratory', icon: 'FlaskConical', permission: 'health.lab.read' },
+  { href: '/health/pharmacy', label: 'Pharmacy', icon: 'Pill', permission: 'health.pharmacy.read' },
+  { href: '/health/wards', label: 'Wards & Beds', icon: 'BedDouble', permission: 'health.ipd.read' },
+  { href: '/health/reports', label: 'Reports', icon: 'BarChart3', permission: 'health.report.read' },
+  { href: '/health/settings', label: 'Health Settings', icon: 'ShieldCheck', permission: 'health.settings.manage' },
+];
 
 const SETTINGS_NAV: NavItem[] = [
   { href: '/settings/branches', label: 'Branches', icon: 'Building2', permission: 'platform.branch.manage' },
@@ -41,7 +56,10 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { hasPermission, user } = useSession();
+  const { hasPermission, user, hasProduct, isPortalOnly } = useSession();
+  const construction = hasProduct(CONSTRUCTION);
+  const health = hasProduct(HEALTH);
+  const healthItems = HEALTH_NAV.filter((i) => !i.permission || hasPermission(i.permission));
 
   const deptItems: NavItem[] = DEPARTMENTS.map((d) => ({
     href: `/${d.key}`,
@@ -65,14 +83,48 @@ export function Sidebar() {
           <div className="text-[11px] text-slate-400">One OS. Every Business.</div>
         </div>
       </div>
+      {construction && (
+        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-orange-500/15 px-3 py-2 text-xs font-semibold text-orange-300">
+          <HardHat className="h-4 w-4" /> {PRODUCTS.construction.name}
+        </div>
+      )}
+      {health && (
+        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-teal-500/15 px-3 py-2 text-xs font-semibold text-teal-300">
+          <HeartPulse className="h-4 w-4" /> {PRODUCTS.health.name}
+        </div>
+      )}
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+        {hasPermission('portal.view') && (
+          <div className="space-y-1">
+            <NavLink
+              item={health ? { href: '/portal', label: 'My Health', icon: 'HeartPulse' } : { href: '/portal', label: 'My Projects', icon: 'HardHat' }}
+              active={pathname.startsWith('/portal')}
+            />
+          </div>
+        )}
+        {!isPortalOnly && (<>
         <div className="space-y-1">
           <NavLink
             item={{ href: '/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' }}
             active={pathname === '/dashboard'}
           />
         </div>
+
+        {health && healthItems.length > 0 && (
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-teal-400/80">
+              Health OS
+            </p>
+            {healthItems.map((item) => (
+              <NavLink
+                key={item.href}
+                item={item}
+                active={item.href === '/health' ? pathname === '/health' : pathname.startsWith(item.href)}
+              />
+            ))}
+          </div>
+        )}
 
         <div className="space-y-1">
           <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -109,6 +161,8 @@ export function Sidebar() {
             ))}
           </div>
         )}
+
+        </>)}
 
         {user?.isSuperAdmin && (
           <div className="space-y-1">

@@ -60,6 +60,8 @@ export interface TenantContextDto {
   branchId: string | null;
   allowedBranchIds: string[] | null;
   permissions: string[];
+  industryKey?: string | null;
+  products?: string[];
 }
 
 export interface SessionResponse {
@@ -138,8 +140,10 @@ export interface Customer {
   email: string | null;
   phone: string | null;
   company: string | null;
+  address?: string | null;
   createdAt: string;
-  _count?: { leads: number };
+  portalUser?: { id: string; email: string } | null;
+  _count?: { leads: number; projects?: number; invoices?: number };
 }
 
 // ── Website ──────────────────────────────────────────────────────────────────

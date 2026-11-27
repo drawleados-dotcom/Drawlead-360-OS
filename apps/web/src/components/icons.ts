@@ -10,6 +10,16 @@ import {
   Shield,
   ScrollText,
   Globe,
+  HardHat,
+  HeartPulse,
+  Contact,
+  CalendarDays,
+  Stethoscope,
+  FlaskConical,
+  Pill,
+  BedDouble,
+  BarChart3,
+  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -25,6 +35,16 @@ export const ICONS: Record<string, LucideIcon> = {
   Shield,
   ScrollText,
   Globe,
+  HardHat,
+  HeartPulse,
+  Contact,
+  CalendarDays,
+  Stethoscope,
+  FlaskConical,
+  Pill,
+  BedDouble,
+  BarChart3,
+  ShieldCheck,
 };
 
 export function iconFor(name: string): LucideIcon {

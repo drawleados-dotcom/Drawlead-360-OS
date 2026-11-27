@@ -7,5 +7,6 @@ import { RbacModule } from '../rbac/rbac.module';
   imports: [RbacModule],
   providers: [MembershipsService],
   controllers: [MembershipsController],
+  exports: [MembershipsService],
 })
 export class MembershipsModule {}

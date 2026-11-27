@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ProvisioningService } from '../rbac/provisioning.service';
 import { AccessService } from '../rbac/access.service';
+import { RolesService } from '../rbac/roles.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, TenantContext, RequestMeta } from '../common/types';
 import { CreateBusinessDto, UpdateBusinessDto } from './businesses.dto';
@@ -17,6 +18,7 @@ export class BusinessesService {
     private readonly provisioning: ProvisioningService,
     private readonly access: AccessService,
     private readonly audit: AuditService,
+    private readonly roles: RolesService,
   ) {}
 
   listForUser(user: AuthUser) {
@@ -86,16 +88,33 @@ export class BusinessesService {
     dto: UpdateBusinessDto,
     meta: RequestMeta,
   ) {
-    const business = await this.prisma.business.update({
-      where: { id: tenant.businessId },
-      data: {
-        name: dto.name,
-        legalName: dto.legalName,
-        industryKey: dto.industryKey,
-        timezone: dto.timezone,
-        currency: dto.currency,
-        country: dto.country,
-      },
+    const business = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.business.update({
+        where: { id: tenant.businessId },
+        data: {
+          name: dto.name,
+          legalName: dto.legalName,
+          industryKey: dto.industryKey,
+          timezone: dto.timezone,
+          currency: dto.currency,
+          country: dto.country,
+        },
+      });
+      // Switching industry can activate a product (e.g. Construction OS):
+      // provision any role templates that now apply.
+      if (dto.industryKey !== undefined) {
+        await tx.$executeRawUnsafe(
+          `SELECT set_config('app.current_business_id', $1, true)`,
+          tenant.businessId,
+        );
+        await this.roles.cloneTemplatesForBusiness(
+          tx,
+          tenant.accountId,
+          tenant.businessId,
+          updated.industryKey,
+        );
+      }
+      return updated;
     });
 
     await this.audit.log({

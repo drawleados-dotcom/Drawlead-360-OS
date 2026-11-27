@@ -2,13 +2,16 @@ import {
   Body,
   Controller,
   Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SalesService } from './sales.service';
-import { CreateLeadSourceDto } from './sales.dto';
+import { CreateCustomerDto, CreateLeadSourceDto, UpdateCustomerDto } from './sales.dto';
 import { TenantGuard, PermissionsGuard } from '../common/guards';
 import { RequirePermissions, Tenant } from '../common/decorators';
 import { TenantContext } from '../common/types';
@@ -42,5 +45,21 @@ export class SalesController {
   @RequirePermissions('sales.customer.read')
   listCustomers(@Tenant() tenant: TenantContext, @Query('q') q?: string) {
     return this.sales.listCustomers(tenant, q);
+  }
+
+  @Post('customers')
+  @RequirePermissions('sales.customer.manage')
+  createCustomer(@Tenant() tenant: TenantContext, @Body() dto: CreateCustomerDto) {
+    return this.sales.createCustomer(tenant, dto);
+  }
+
+  @Patch('customers/:id')
+  @RequirePermissions('sales.customer.manage')
+  updateCustomer(
+    @Tenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCustomerDto,
+  ) {
+    return this.sales.updateCustomer(tenant, id, dto);
   }
 }

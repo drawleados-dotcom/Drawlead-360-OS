@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { roleAppliesToIndustry } from '../common/products';
 
 type Db = Prisma.TransactionClient;
 
@@ -8,18 +9,30 @@ type Db = Prisma.TransactionClient;
 export class RolesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Clone every system role template into business-scoped roles. Returns slug → roleId. */
+  /**
+   * Clone the system role templates that apply to this business's industry
+   * into business-scoped roles (e.g. Construction OS adds Project Manager and
+   * Client). Skips roles that already exist, so it is safe to re-run when the
+   * industry changes. Returns slug → roleId for every applicable role.
+   */
   async cloneTemplatesForBusiness(
     db: Db,
     accountId: string,
     businessId: string,
+    industryKey?: string | null,
   ): Promise<Record<string, string>> {
     const templates = await db.role.findMany({
       where: { isSystem: true, accountId: null, businessId: null },
       include: { permissions: true },
     });
+    const existing = await db.role.findMany({
+      where: { businessId },
+      select: { id: true, slug: true },
+    });
     const map: Record<string, string> = {};
+    for (const r of existing) map[r.slug] = r.id;
     for (const tpl of templates) {
+      if (!roleAppliesToIndustry(tpl.slug, industryKey) || map[tpl.slug]) continue;
       const role = await db.role.create({
         data: {
           name: tpl.name,

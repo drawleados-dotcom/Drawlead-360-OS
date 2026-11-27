@@ -4,6 +4,7 @@
 
 import { LeadStage } from './types';
 import { industryByKey } from './industries';
+import { isConstruction, isHealth } from './products';
 
 export interface IndustryConfig {
   /** singular term for a prospect, e.g. "Lead", "Enquiry", "Patient" */
@@ -428,6 +429,39 @@ const BY_CATEGORY: Record<string, IndustryConfig> = {
     },
   },
 };
+
+/** Department terminology (Operations / HR) per industry. */
+export interface Terms {
+  project: string;
+  projects: string;
+  inventory: string;
+  item: string;
+  employees: string;
+}
+
+const DEFAULT_TERMS: Terms = {
+  project: 'Project',
+  projects: 'Projects',
+  inventory: 'Inventory',
+  item: 'Item',
+  employees: 'Employees',
+};
+
+const CONSTRUCTION_TERMS: Terms = {
+  project: 'Project',
+  projects: 'Projects & Sites',
+  inventory: 'Materials',
+  item: 'Material',
+  employees: 'Workforce',
+};
+
+const HEALTH_TERMS: Terms = { ...DEFAULT_TERMS, employees: 'Staff', inventory: 'Supplies & consumables' };
+
+export function getTerms(industryKey?: string | null): Terms {
+  if (isConstruction(industryKey)) return CONSTRUCTION_TERMS;
+  if (isHealth(industryKey)) return HEALTH_TERMS;
+  return DEFAULT_TERMS;
+}
 
 /** Resolve the industry config for a business's industry key. */
 export function getIndustryConfig(industryKey?: string | null): IndustryConfig {

@@ -1,5 +1,6 @@
 import { ActivityType, LeadStage } from '@prisma/client';
 import {
+  IsBoolean,
   IsEmail,
   IsEnum,
   IsIn,
@@ -138,6 +139,16 @@ export class ConvertLeadDto {
   @Length(1, 160)
   name?: string;
 
+  /** Also open a project for the new customer (Construction OS: "Booked → Site"). */
+  @IsOptional()
+  @IsBoolean()
+  createProject?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 160)
+  projectName?: string;
+
   @IsOptional()
   @IsEmail()
   email?: string;
@@ -171,4 +182,55 @@ export class CreateLeadSourceDto {
   @IsString()
   @Length(1, 80)
   name!: string;
+}
+
+export class CreateCustomerDto {
+  @IsString()
+  @Length(1, 160)
+  name!: string;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  company?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  address?: string;
+}
+
+export class UpdateCustomerDto {
+  @IsOptional()
+  @IsString()
+  @Length(1, 160)
+  name?: string;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  company?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  address?: string;
 }

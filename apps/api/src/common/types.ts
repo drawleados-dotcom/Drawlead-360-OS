@@ -16,6 +16,8 @@ export interface TenantContext {
   permissions: Set<string>;
   /** null => all branches; otherwise the branches this user is scoped to. */
   allowedBranchIds: string[] | null;
+  /** Industry products active for the business (e.g. ["health"]). */
+  products: string[];
 }
 
 export interface RequestWithUser extends Request {

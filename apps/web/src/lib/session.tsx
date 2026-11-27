@@ -27,6 +27,11 @@ interface SessionState {
   activeBusiness: Business | null;
   permissions: Set<string>;
   hasPermission: (key: string) => boolean;
+  /** Industry products active for the business, e.g. ["construction"]. */
+  products: string[];
+  hasProduct: (key: string) => boolean;
+  /** Client-portal-only user (Construction OS "Client" role). */
+  isPortalOnly: boolean;
   setActiveBusiness: (id: string) => Promise<void>;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
@@ -42,17 +47,21 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [activeBusinessId, setActiveBusinessId] = useState<string | null>(null);
   const [permissions, setPermissions] = useState<Set<string>>(new Set());
+  const [products, setProducts] = useState<string[]>([]);
 
   const loadContext = useCallback(async (businessId: string | null) => {
     if (!businessId) {
       setPermissions(new Set());
+      setProducts([]);
       return;
     }
     try {
       const ctx = await api<TenantContextDto>('/me/context');
       setPermissions(new Set(ctx.permissions));
+      setProducts(ctx.products ?? []);
     } catch {
       setPermissions(new Set());
+      setProducts([]);
     }
   }, []);
 
@@ -123,6 +132,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       permissions,
       hasPermission: (key: string) =>
         !!user?.isSuperAdmin || permissions.has(key),
+      products,
+      hasProduct: (key: string) => products.includes(key),
+      isPortalOnly:
+        !user?.isSuperAdmin &&
+        permissions.has('portal.view') &&
+        ![...permissions].some((p) => p.endsWith('.dashboard.view')),
       setActiveBusiness: setActive,
       refresh: bootstrap,
       logout,
@@ -134,6 +149,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     businesses,
     activeBusinessId,
     permissions,
+    products,
     setActive,
     bootstrap,
     logout,

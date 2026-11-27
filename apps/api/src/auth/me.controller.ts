@@ -5,6 +5,7 @@ import { AccessService } from '../rbac/access.service';
 import { CurrentUser, Tenant } from '../common/decorators';
 import { TenantGuard } from '../common/guards';
 import { AuthUser, TenantContext } from '../common/types';
+import { productsForIndustry } from '../common/products';
 
 @ApiTags('me')
 @ApiBearerAuth()
@@ -42,13 +43,20 @@ export class MeController {
   /** Effective permissions + scope for the active business (X-Business-Id). */
   @Get('context')
   @UseGuards(TenantGuard)
-  context(@Tenant() tenant: TenantContext) {
+  async context(@Tenant() tenant: TenantContext) {
+    const business = await this.prisma.business.findUnique({
+      where: { id: tenant.businessId },
+      select: { industryKey: true },
+    });
     return {
       accountId: tenant.accountId,
       businessId: tenant.businessId,
       branchId: tenant.branchId,
       allowedBranchIds: tenant.allowedBranchIds,
       permissions: [...tenant.permissions].sort(),
+      industryKey: business?.industryKey ?? null,
+      // Industry products switched on for this business (e.g. ["construction"]).
+      products: productsForIndustry(business?.industryKey),
     };
   }
 }

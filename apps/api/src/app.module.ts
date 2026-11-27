@@ -12,6 +12,14 @@ import { MembershipsModule } from './memberships/memberships.module';
 import { SalesModule } from './sales/sales.module';
 import { WebsiteModule } from './website/website.module';
 import { AdminModule } from './admin/admin.module';
+import { OperationsModule } from './operations/operations.module';
+import { HrModule } from './hr/hr.module';
+import { FinanceModule } from './finance/finance.module';
+import { MarketingModule } from './marketing/marketing.module';
+import { ManagementModule } from './management/management.module';
+import { PortalModule } from './portal/portal.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { HealthOsModule } from './health-os/health-os.module';
 import { HealthController } from './health/health.controller';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 
@@ -33,6 +41,14 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard';
     SalesModule,
     WebsiteModule,
     AdminModule,
+    OperationsModule,
+    HrModule,
+    FinanceModule,
+    MarketingModule,
+    ManagementModule,
+    PortalModule,
+    NotificationsModule,
+    HealthOsModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Trash2, UserCheck, ArrowRightCircle } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { isConstruction } from '@/lib/products';
 import { Lead, LeadSource, LeadStage } from '@/lib/types';
 import { LEAD_STAGES, stageLabel } from '@/lib/sales';
 import { getIndustryConfig } from '@/lib/industry-config';
@@ -34,6 +35,9 @@ export function LeadDetailModal({
   const industryFields = getIndustryFields(activeBusiness?.industryKey);
   const canUpdate = hasPermission('sales.lead.update');
   const canDelete = hasPermission('sales.lead.delete');
+  const canCreateProject = hasPermission('operations.project.manage');
+  // Construction OS: a booked lead normally becomes a site straight away.
+  const [withProject, setWithProject] = useState(isConstruction(activeBusiness?.industryKey));
 
   const [lead, setLead] = useState<Lead | null>(null);
   const [loading, setLoading] = useState(true);
@@ -124,7 +128,12 @@ export function LeadDetailModal({
   }
 
   async function convert() {
-    await run(() => api(`/sales/leads/${leadId}/convert`, { method: 'POST', body: {} }));
+    await run(() =>
+      api(`/sales/leads/${leadId}/convert`, {
+        method: 'POST',
+        body: withProject && canCreateProject ? { createProject: true } : {},
+      }),
+    );
   }
 
   async function remove() {
@@ -271,6 +280,12 @@ export function LeadDetailModal({
                     <Button size="sm" variant="secondary" onClick={convert}>
                       <ArrowRightCircle className="h-4 w-4" /> Convert to {cfg.customerLabel.toLowerCase()}
                     </Button>
+                    {canCreateProject && (
+                      <label className="flex items-center gap-1.5 text-xs text-slate-600">
+                        <input type="checkbox" checked={withProject} onChange={(e) => setWithProject(e.target.checked)} />
+                        + open a project
+                      </label>
+                    )}
                   </>
                 )}
                 {canDelete && (
