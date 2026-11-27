@@ -8,6 +8,7 @@ import { useSession } from '@/lib/session';
 import { SalesOverview } from '@/lib/types';
 import { LEAD_STAGES, stageMeta, stageLabel, formatMoney, formatDate } from '@/lib/sales';
 import { getIndustryConfig } from '@/lib/industry-config';
+import { isConstruction } from '@/lib/products';
 import { Card } from '@/components/ui';
 
 function Stat({
@@ -40,6 +41,7 @@ export default function SalesOverviewPage() {
   const { activeBusinessId, activeBusiness } = useSession();
   const currency = activeBusiness?.currency ?? 'INR';
   const cfg = getIndustryConfig(activeBusiness?.industryKey);
+  const leadsHref = isConstruction(activeBusiness?.industryKey) ? '/sales/pipeline' : '/sales/leads';
   const [data, setData] = useState<SalesOverview | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -110,7 +112,7 @@ export default function SalesOverviewPage() {
         <Card className="p-5 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-700">Recent {cfg.leadLabelPlural.toLowerCase()}</h2>
-            <Link href="/sales/leads" className="text-xs font-medium text-brand-600 hover:underline">
+            <Link href={leadsHref} className="text-xs font-medium text-brand-600 hover:underline">
               View all
             </Link>
           </div>
@@ -123,7 +125,7 @@ export default function SalesOverviewPage() {
               return (
                 <Link
                   key={lead.id}
-                  href="/sales/leads"
+                  href={leadsHref}
                   className="flex items-center justify-between rounded-lg px-2 py-2 hover:bg-slate-50"
                 >
                   <div className="min-w-0">

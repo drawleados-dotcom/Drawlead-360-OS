@@ -4,17 +4,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Search } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { Lead, LeadSource, Membership, LeadStage } from '@/lib/types';
+import { Lead, LeadStage } from '@/lib/types';
 import { LEAD_STAGES, stageMeta, stageLabel, formatMoney, formatDate } from '@/lib/sales';
 import { getIndustryConfig } from '@/lib/industry-config';
 import { Button, Card, Input, Select } from '@/components/ui';
 import { LeadFormModal } from './lead-form-modal';
+import { useLeadLookups } from '../use-lead-lookups';
 import { LeadDetailModal } from './lead-detail-modal';
 
-export interface Member {
-  userId: string;
-  name: string;
-}
+export type { Member } from '../use-lead-lookups';
 
 export default function LeadsPage() {
   const { activeBusinessId, activeBusiness, hasPermission } = useSession();
@@ -23,8 +21,7 @@ export default function LeadsPage() {
   const canCreate = hasPermission('sales.lead.create');
 
   const [leads, setLeads] = useState<Lead[]>([]);
-  const [sources, setSources] = useState<LeadSource[]>([]);
-  const [members, setMembers] = useState<Member[]>([]);
+  const { sources, members } = useLeadLookups();
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<{ stage: string; sourceId: string; q: string }>({
     stage: '',
@@ -50,24 +47,6 @@ export default function LeadsPage() {
 
   useEffect(() => loadLeads(), [loadLeads]);
 
-  useEffect(() => {
-    if (!activeBusinessId) return;
-    api<LeadSource[]>('/sales/sources').then(setSources).catch(() => setSources([]));
-    // Members are best-effort (needs member.manage); owner assignment hides if empty.
-    api<Membership[]>('/memberships')
-      .then((ms) => {
-        const uniq = new Map<string, Member>();
-        for (const m of ms) {
-          if (m.user)
-            uniq.set(m.user.id, {
-              userId: m.user.id,
-              name: `${m.user.firstName} ${m.user.lastName}`,
-            });
-        }
-        setMembers([...uniq.values()]);
-      })
-      .catch(() => setMembers([]));
-  }, [activeBusinessId]);
 
   const sourceName = useMemo(
     () => new Map(sources.map((s) => [s.id, s.name])),

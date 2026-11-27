@@ -17,6 +17,7 @@ import { slugify } from '../common/slug';
 import { RequestMeta } from '../common/types';
 import { REAL_ESTATE_KEYS } from '../common/products';
 import { LoginDto, RegisterDto } from './auth.dto';
+import { ensureDemoLeads } from './demo-leads';
 
 @Injectable()
 export class AuthService {
@@ -227,16 +228,26 @@ export class AuthService {
         where: { accountId: account.id, industryKey: industry.key },
         select: { id: true },
       });
-      if (existing) return { user, businessId: existing.id };
-
-      const { business } = await this.provisioning.createBusiness(tx, {
-        accountId: account.id,
+      const businessId =
+        existing?.id ??
+        (
+          await this.provisioning.createBusiness(tx, {
+            accountId: account.id,
+            ownerUserId: user.id,
+            name: `${industry.subIndustry} Demo`,
+            slug: `demo-${industry.key.replace(/\./g, '-')}`,
+            industryKey: industry.key,
+          })
+        ).business.id;
+      // Sample leads so Sales overview / pipeline aren't empty (also back-fills
+      // demo businesses created before this existed).
+      await ensureDemoLeads(tx, {
+        businessId,
         ownerUserId: user.id,
-        name: `${industry.subIndustry} Demo`,
-        slug: `demo-${industry.key.replace(/\./g, '-')}`,
         industryKey: industry.key,
+        subIndustry: industry.subIndustry,
       });
-      return { user, businessId: business.id };
+      return { user, businessId };
     });
 
     const session = await this.issueSession(user, meta);

@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { useSession } from '@/lib/session';
 import { industryByKey } from '@/lib/industries';
 import { getIndustryConfig } from '@/lib/industry-config';
+import { isConstruction } from '@/lib/products';
 
 export default function SalesLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -13,9 +14,11 @@ export default function SalesLayout({ children }: { children: React.ReactNode })
   const industry = industryByKey(activeBusiness?.industryKey);
   const cfg = getIndustryConfig(activeBusiness?.industryKey);
 
+  // Construction works leads from the pipeline board, so it has no separate list tab.
+  const construction = isConstruction(activeBusiness?.industryKey);
   const TABS = [
     { href: '/sales', label: 'Overview' },
-    { href: '/sales/leads', label: cfg.leadLabelPlural },
+    ...(construction ? [] : [{ href: '/sales/leads', label: cfg.leadLabelPlural }]),
     { href: '/sales/pipeline', label: 'Pipeline' },
     { href: '/sales/customers', label: cfg.customerLabelPlural },
   ];

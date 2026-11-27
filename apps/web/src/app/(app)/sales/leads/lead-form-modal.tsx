@@ -9,7 +9,7 @@ import { getIndustryConfig } from '@/lib/industry-config';
 import { getIndustryFields } from '@/lib/industry-fields';
 import { Button, Input, Label, Modal, Select, Textarea } from '@/components/ui';
 import { IndustryFields } from '@/components/industry-fields';
-import type { Member } from './page';
+import type { Member } from '../use-lead-lookups';
 
 export function LeadFormModal({
   sources,
