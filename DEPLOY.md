@@ -173,6 +173,10 @@ keeping `DIRECT_DATABASE_URL` on the owner for migrations. See
 ## Troubleshooting
 
 - **Deploy job: `.env.production is missing`** → do step 3, then re-run the workflow.
+- **Deploy job: `missing server host` / "Missing repository secret(s)"** → the
+  secrets from step 5 aren't set as **repository secrets**. Check they're on the
+  *Secrets* tab (not *Variables*), not only under an Environment, and named exactly
+  `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`.
 - **Deploy job: `ssh: handshake failed` / `unable to authenticate`** → `VPS_SSH_KEY`
   must be the full *private* key (including the `-----BEGIN/END-----` lines) and its
   `.pub` must be in `~/.ssh/authorized_keys` for `VPS_USER`.
