@@ -130,14 +130,35 @@ jobs:
         if: steps.plan.outputs.build_any == 'true'
         with:
           version: 9.15.0
+      # Node 24 is preinstalled on the runner, so nothing is downloaded. The VPS
+      # still runs the built apps on Node 20; neither app has native addons.
       - uses: actions/setup-node@v4
         if: steps.plan.outputs.build_any == 'true'
         with:
-          node-version: 20
-          cache: pnpm
+          node-version: 24
+          # The API bundle is made with `pnpm deploy`, which needs the full pnpm store.
+          cache: ${{ steps.plan.outputs.build_api == 'true' && 'pnpm' || '' }}
+      # Website-only deploys: restore the web app's installed node_modules
+      # (a fraction of the full store) and skip `pnpm install` entirely.
+      - name: Restore web dependencies
+        id: web-deps
+        if: steps.plan.outputs.build_web == 'true' && steps.plan.outputs.build_api != 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            apps/web/node_modules
+          key: web-deps-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
-        if: steps.plan.outputs.build_any == 'true'
-        run: pnpm install --frozen-lockfile
+        if: steps.plan.outputs.build_any == 'true' && steps.web-deps.outputs.cache-hit != 'true'
+        env:
+          BUILD_API: ${{ steps.plan.outputs.build_api }}
+        run: |
+          if [ "$BUILD_API" = true ]; then
+            pnpm install --frozen-lockfile
+          else
+            pnpm install --frozen-lockfile --filter @drawlead/web
+          fi
 
       # Next.js reuses compiled modules from its cache; saved after the deploy.
       - name: Restore Next.js build cache
@@ -167,19 +188,26 @@ jobs:
           WEB_LIVE: ${{ steps.live.outputs.web_live }}
         run: |
           rel="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          mkdir -p out/logs
+          # Every upload runs at the same time over the shared SSH connection;
+          # each one is mostly round trips to the VPS, not bytes.
+          pids=()
           # Deploy scripts + compose file (small).
-          rsync -rlz --delete deploy/ "vps:$APP_DIR/deploy/"
-          rsync -lz docker-compose.prod.yml "vps:$APP_DIR/.incoming/docker-compose.prod.yml"
+          rsync -rlz --delete deploy/ "vps:$APP_DIR/deploy/" & pids+=($!)
+          rsync -lz docker-compose.prod.yml "vps:$APP_DIR/.incoming/docker-compose.prod.yml" & pids+=($!)
           upload() {  # <app> <has live release>
             # Unchanged files are hard-linked from the live release, not sent.
             local link=()
             [ "$2" = true ] && link=(--link-dest="$APP_DIR/releases/$1/current/")
             rsync -rlpz --checksum --delete --stats "${link[@]}" "out/$1/" "vps:$APP_DIR/releases/$1/$rel/" \
-              | sed -n -e "s/^Number of regular files transferred/$1: files sent/p" -e "s/^Total bytes sent/$1: bytes sent/p"
+              | sed -n -e "s/^Number of regular files transferred/$1: files sent/p" -e "s/^Total bytes sent/$1: bytes sent/p" \
+              > "out/logs/upload-$1.txt"
           }
           api_rel=- web_rel=-
-          if [ "$BUILD_API" = true ]; then upload api "$API_LIVE"; api_rel=$rel; fi
-          if [ "$BUILD_WEB" = true ]; then upload web "$WEB_LIVE"; web_rel=$rel; fi
+          if [ "$BUILD_API" = true ]; then upload api "$API_LIVE" & pids+=($!); api_rel=$rel; fi
+          if [ "$BUILD_WEB" = true ]; then upload web "$WEB_LIVE" & pids+=($!); web_rel=$rel; fi
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          cat out/logs/upload-*.txt 2>/dev/null || true
           echo "api_rel=$api_rel" >> "$GITHUB_OUTPUT"
           echo "web_rel=$web_rel" >> "$GITHUB_OUTPUT"
 

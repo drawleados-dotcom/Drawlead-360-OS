@@ -16,6 +16,9 @@ const nextConfig = {
     outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
     typescript: { ignoreBuildErrors: true },
     eslint: { ignoreDuringBuilds: true },
+    // Start tracing standalone's files as soon as the server bundle is
+    // compiled, alongside the client compile, instead of after everything.
+    experimental: { parallelServerBuildTraces: true },
   }),
   // Optional override so a preview build can sit beside a running one.
   distDir: process.env.NEXT_DIST_DIR || '.next',

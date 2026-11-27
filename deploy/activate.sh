@@ -84,8 +84,15 @@ fi
 if [ -f .incoming/docker-compose.prod.yml ]; then
   mv -f .incoming/docker-compose.prod.yml docker-compose.prod.yml
 fi
-docker build -q -t drawlead-runtime:node20 -f deploy/runtime.Dockerfile deploy >/dev/null
-step "runtime image ready"
+# Rebuilding the image (even from cache) costs ~2s, so only do it when the
+# Dockerfile changed. The image is labelled with the hash of the Dockerfile it came from.
+rt_hash=$(sha256sum deploy/runtime.Dockerfile | cut -c1-16)
+if [ "$(docker image inspect -f '{{ index .Config.Labels "drawlead.dockerfile" }}' drawlead-runtime:node20 2>/dev/null || true)" != "$rt_hash" ]; then
+  docker build -q --label "drawlead.dockerfile=$rt_hash" -t drawlead-runtime:node20 -f deploy/runtime.Dockerfile deploy >/dev/null
+  step "runtime image rebuilt"
+else
+  step "runtime image ready"
+fi
 
 # ── 2. Switch ────────────────────────────────────────────────────────────────
 for app in "${CHANGED[@]}"; do

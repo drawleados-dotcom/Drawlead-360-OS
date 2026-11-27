@@ -68,10 +68,16 @@ build_web() {
     echo "NEXT_PUBLIC_API_URL must be set: it is baked into the browser bundle" >&2
     return 1
   fi
-  DEPLOY_BUILD=1 pnpm --filter @drawlead/web build
+  # Each line is stamped with the seconds since the build started, to show
+  # where the time goes.
+  local t0=$SECONDS line
+  DEPLOY_BUILD=1 pnpm --filter @drawlead/web build | while IFS= read -r line; do
+    printf '[%3ss] %s\n' "$((SECONDS - t0))" "$line"
+  done
 
-  cp -a "$src/.next/standalone" "$dst"
-  cp -a "$src/.next/static" "$dst/apps/web/.next/static"
+  # Move, don't copy: nothing on the runner needs these after the build.
+  mv "$src/.next/standalone" "$dst"
+  mv "$src/.next/static" "$dst/apps/web/.next/static"
   if [ -d "$src/public" ]; then cp -a "$src/public" "$dst/apps/web/public"; fi
 
   echo "$COMMIT" > "$dst/.commit"
