@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 export function CountUp({
   to,
   suffix = "",
-  duration = 1600,
+  duration = 3000,
 }: {
   to: number;
   suffix?: string;
@@ -22,7 +22,7 @@ export function CountUp({
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - t, 3);
+      const eased = 1 - Math.pow(1 - t, 2);
       setValue(Math.round(eased * to));
       if (t < 1) frame = requestAnimationFrame(tick);
     };
