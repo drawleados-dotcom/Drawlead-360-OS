@@ -56,9 +56,6 @@ export default function RegisterPage() {
   return (
     <div>
       <h2 className="text-2xl font-bold text-slate-900">Create your workspace</h2>
-      <p className="mt-1 text-sm text-slate-500">
-        Start managing your business in minutes.
-      </p>
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <div className="grid grid-cols-2 gap-3">
