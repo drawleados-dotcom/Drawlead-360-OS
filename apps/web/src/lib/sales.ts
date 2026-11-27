@@ -34,7 +34,7 @@ export function stageLabel(stage: LeadStage, cfg?: IndustryConfig): string {
 export function formatMoney(value: number | null | undefined, currency = 'INR'): string {
   if (value == null) return '—';
   try {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : undefined, {
       style: 'currency',
       currency,
       maximumFractionDigits: 0,
@@ -54,4 +54,35 @@ export function formatDate(iso: string): string {
 
 export function initials(first?: string, last?: string): string {
   return `${first?.[0] ?? ''}${last?.[0] ?? ''}`.toUpperCase() || '?';
+}
+
+/** Short money for KPI tiles: ₹1.71 Cr / ₹42.5 L in INR, compact notation elsewhere. */
+export function formatMoneyShort(value: number | null | undefined, currency = 'INR'): string {
+  if (value == null) return '—';
+  if (currency === 'INR') {
+    const abs = Math.abs(value);
+    const fmt = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    if (abs >= 1e7) return `₹${fmt(value / 1e7)} Cr`;
+    if (abs >= 1e5) return `₹${fmt(value / 1e5)} L`;
+    return `₹${value.toLocaleString('en-IN')}`;
+  }
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency,
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(value);
+  } catch {
+    return formatMoney(value, currency);
+  }
+}
+
+/** "Today", "Yesterday", "3d ago", else a short date. */
+export function formatRelative(iso: string): string {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }

@@ -279,5 +279,6 @@ export interface SalesOverview {
     conversionRate: number;
   };
   byStage: Record<LeadStage, { count: number; value: number }>;
+  bySource?: { name: string; count: number; value: number }[];
   recent: Lead[];
 }

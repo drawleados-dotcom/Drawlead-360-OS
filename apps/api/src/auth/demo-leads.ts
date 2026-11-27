@@ -12,17 +12,19 @@ interface SampleLead {
   value: number;
   source: string;
   daysAgo: number;
+  /** construction only: what the enquiry is about (prefixed with the sub-industry) */
+  need?: string;
   fields: Record<string, unknown>;
 }
 
 const CONSTRUCTION: SampleLead[] = [
-  { name: 'Mohan Rao', phone: '+91 90000 77777', company: 'Rao Residency', stage: 'NEW', value: 1500000, source: 'Website', daysAgo: 1, fields: { projectType: 'Residential', builtUpArea: 2400, budgetRange: '1Cr–5Cr', siteLocation: 'Saravanampatti', timeline: '1–3 months' } },
-  { name: 'Kavya Iyer', phone: '+91 90000 12121', company: 'Iyer Villa', stage: 'NEW', value: 850000, source: 'WhatsApp', daysAgo: 2, fields: { projectType: 'Interior', builtUpArea: 1800, budgetRange: '50L–1Cr', siteLocation: 'Peelamedu', timeline: 'Immediate' } },
-  { name: 'Lakshmi Textiles', phone: '+91 90000 88888', company: 'Lakshmi Textiles', stage: 'CONTACTED', value: 4200000, source: 'Referral', daysAgo: 4, fields: { projectType: 'Industrial', builtUpArea: 18000, budgetRange: '1Cr–5Cr', siteLocation: 'Tirupur', timeline: 'Immediate' } },
-  { name: 'Arjun Nair', phone: '+91 90000 99999', company: 'Arjun Family Villa', stage: 'QUALIFIED', value: 2500000, source: 'Meta Ads', daysAgo: 7, fields: { projectType: 'Residential', builtUpArea: 3800, budgetRange: '1Cr–5Cr', siteLocation: 'RS Puram', timeline: '3–6 months' } },
-  { name: 'Sterling Logistics', phone: '+91 90001 00000', company: 'Sterling Warehouse', stage: 'PROPOSAL', value: 8000000, source: 'Google Ads', daysAgo: 10, fields: { projectType: 'Commercial', builtUpArea: 42000, budgetRange: '> 5Cr', siteLocation: 'Coimbatore Bypass', timeline: '6+ months' } },
-  { name: 'Green Meadows', phone: '+91 90001 11111', company: 'Green Meadows Apartments', stage: 'WON', value: 12000000, source: 'Referral', daysAgo: 21, fields: { projectType: 'Residential', builtUpArea: 65000, budgetRange: '> 5Cr', siteLocation: 'Vadavalli', timeline: 'Immediate' } },
-  { name: 'Heritage Estates', phone: '+91 90001 22222', company: 'Old Mill Redevelopment', stage: 'LOST', value: 3000000, source: 'Phone', daysAgo: 30, fields: { projectType: 'Renovation', builtUpArea: 9000, budgetRange: '1Cr–5Cr', siteLocation: 'Pollachi', timeline: '6+ months' } },
+  { name: 'Mohan Rao', need: 'enquiry for a new G+2 home, wants a site visit this week', phone: '+91 90000 77777', company: 'Rao Residency', stage: 'NEW', value: 1500000, source: 'Website', daysAgo: 1, fields: { projectType: 'Residential', builtUpArea: 2400, budgetRange: '1Cr–5Cr', siteLocation: 'Saravanampatti', timeline: '1–3 months' } },
+  { name: 'Kavya Iyer', need: 'price check for an apartment fit-out', phone: '+91 90000 12121', company: 'Iyer Villa', stage: 'NEW', value: 850000, source: 'WhatsApp', daysAgo: 2, fields: { projectType: 'Interior', builtUpArea: 1800, budgetRange: '50L–1Cr', siteLocation: 'Peelamedu', timeline: 'Immediate' } },
+  { name: 'Lakshmi Textiles', need: 'factory expansion, called back after the brochure', phone: '+91 90000 88888', company: 'Lakshmi Textiles', stage: 'CONTACTED', value: 4200000, source: 'Referral', daysAgo: 4, fields: { projectType: 'Industrial', builtUpArea: 18000, budgetRange: '1Cr–5Cr', siteLocation: 'Tirupur', timeline: 'Immediate' } },
+  { name: 'Arjun Nair', need: 'villa project, site inspected and scope agreed', phone: '+91 90000 99999', company: 'Arjun Family Villa', stage: 'QUALIFIED', value: 2500000, source: 'Meta Ads', daysAgo: 7, fields: { projectType: 'Residential', builtUpArea: 3800, budgetRange: '1Cr–5Cr', siteLocation: 'RS Puram', timeline: '3–6 months' } },
+  { name: 'Sterling Logistics', need: 'warehouse package, quotation shared', phone: '+91 90001 00000', company: 'Sterling Warehouse', stage: 'PROPOSAL', value: 8000000, source: 'Google Ads', daysAgo: 10, fields: { projectType: 'Commercial', builtUpArea: 42000, budgetRange: '> 5Cr', siteLocation: 'Coimbatore Bypass', timeline: '6+ months' } },
+  { name: 'Green Meadows', need: 'apartment block, order booked with advance', phone: '+91 90001 11111', company: 'Green Meadows Apartments', stage: 'WON', value: 12000000, source: 'Referral', daysAgo: 21, fields: { projectType: 'Residential', builtUpArea: 65000, budgetRange: '> 5Cr', siteLocation: 'Vadavalli', timeline: 'Immediate' } },
+  { name: 'Heritage Estates', need: 'redevelopment, chose a lower bid', phone: '+91 90001 22222', company: 'Old Mill Redevelopment', stage: 'LOST', value: 3000000, source: 'Phone', daysAgo: 30, fields: { projectType: 'Renovation', builtUpArea: 9000, budgetRange: '1Cr–5Cr', siteLocation: 'Pollachi', timeline: '6+ months' } },
 ];
 
 function generic(sub: string): SampleLead[] {
@@ -66,6 +68,7 @@ export async function ensureDemoLeads(
         branchId: branch?.id ?? null,
         name: l.name,
         phone: l.phone,
+        notes: l.need ? `${p.subIndustry}: ${l.need}` : null,
         company: l.company ?? null,
         stage: l.stage,
         value: l.value,
