@@ -183,8 +183,26 @@ export class MarketingService {
     });
     const totalSpent = spend.reduce((n, r) => n + (r._sum.spent ?? 0), 0);
     const totalBudget = spend.reduce((n, r) => n + (r._sum.budget ?? 0), 0);
+    // Campaign results (attributed leads / won value) for the performance list.
+    const campaigns = await this.listCampaigns(tenant);
+    const byStatus = { DRAFT: 0, ACTIVE: 0, PAUSED: 0, COMPLETED: 0 } as Record<CampaignStatus, number>;
+    for (const c of campaigns) byStatus[c.status] += 1;
     return {
       activeCampaigns: active,
+      campaignsByStatus: byStatus,
+      campaigns: campaigns.map((c) => ({
+        id: c.id,
+        name: c.name,
+        channel: c.channel,
+        status: c.status,
+        budget: c.budget,
+        spent: c.spent,
+        notes: c.notes,
+        startDate: c.startDate,
+        endDate: c.endDate,
+        source: c.source,
+        results: c.results,
+      })),
       spend: { spent: totalSpent, budget: totalBudget },
       sources: rows.filter((r) => r.leads > 0 || r.spent > 0).sort((a, b) => b.leads - a.leads),
     };

@@ -32,6 +32,9 @@ import {
   Target,
   Palette,
   UserPlus,
+  CalendarRange,
+  ShoppingCart,
+  ClipboardCheck,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -69,6 +72,9 @@ export const ICONS: Record<string, LucideIcon> = {
   Target,
   Palette,
   UserPlus,
+  CalendarRange,
+  ShoppingCart,
+  ClipboardCheck,
 };
 
 export function iconFor(name: string): LucideIcon {

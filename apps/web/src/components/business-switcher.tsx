@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { Check, ChevronsUpDown, Plus } from 'lucide-react';
+import { Check, ChevronRight, ChevronsUpDown, Plus } from 'lucide-react';
+import { industryByKey } from '@/lib/industries';
 import { cn } from '@/lib/cn';
 import { useSession } from '@/lib/session';
 
@@ -19,22 +20,38 @@ export function BusinessSwitcher() {
     return () => document.removeEventListener('mousedown', onClick);
   }, []);
 
+  const industry = industryByKey(activeBusiness?.industryKey);
+
   return (
     <div className="relative" ref={ref}>
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="flex min-w-[220px] items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white px-3 py-2 text-left hover:bg-slate-50"
-      >
+      <div className="flex min-w-[220px] items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white px-3 py-2 hover:bg-slate-50">
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold text-slate-900">
+          <button
+            onClick={() => setOpen((v) => !v)}
+            className="block max-w-full truncate text-left text-sm font-semibold text-slate-900"
+          >
             {activeBusiness?.name ?? 'Select business'}
-          </div>
-          <div className="truncate text-xs text-slate-500">
-            {activeBusiness?.account?.name ?? activeBusiness?.industryKey ?? '—'}
-          </div>
+          </button>
+          {industry ? (
+            <div className="flex min-w-0 items-center gap-1 text-xs text-slate-500">
+              <a href={`/demoac#${industry.categorySlug}`} className="truncate hover:text-brand-600 hover:underline">
+                {industry.category}
+              </a>
+              <ChevronRight className="h-3 w-3 shrink-0 text-slate-300" />
+              <Link href="/dashboard" className="truncate font-medium text-slate-600 hover:text-brand-600 hover:underline">
+                {industry.subIndustry}
+              </Link>
+            </div>
+          ) : (
+            <div className="truncate text-xs text-slate-500">
+              {activeBusiness?.account?.name ?? activeBusiness?.industryKey ?? '—'}
+            </div>
+          )}
         </div>
-        <ChevronsUpDown className="h-4 w-4 shrink-0 text-slate-400" />
-      </button>
+        <button onClick={() => setOpen((v) => !v)} aria-label="Switch business" className="shrink-0">
+          <ChevronsUpDown className="h-4 w-4 text-slate-400" />
+        </button>
+      </div>
 
       {open && (
         <div className="absolute left-0 z-20 mt-2 w-72 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">

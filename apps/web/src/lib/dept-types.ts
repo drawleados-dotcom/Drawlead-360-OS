@@ -247,6 +247,8 @@ export interface Campaign {
 
 export interface MarketingOverview {
   activeCampaigns: number;
+  campaignsByStatus?: Record<CampaignStatus, number>;
+  campaigns?: Pick<Campaign, 'id' | 'name' | 'channel' | 'status' | 'budget' | 'spent' | 'notes' | 'startDate' | 'endDate' | 'source' | 'results'>[];
   spend: { spent: number; budget: number };
   sources: {
     source: { id: string | null; name: string };

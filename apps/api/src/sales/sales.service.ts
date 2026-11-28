@@ -127,12 +127,35 @@ export class SalesService {
     const recent = await this.prisma.lead.findMany({
       where: { businessId: tenant.businessId, ...this.branchFilter(tenant) },
       orderBy: { createdAt: 'desc' },
-      take: 5,
+      take: 6,
       include: {
         source: { select: { name: true } },
         owner: { select: { firstName: true, lastName: true } },
       },
     });
+
+    // Lead volume and value per source (null source → "Direct").
+    const sourceRows = await this.prisma.lead.groupBy({
+      by: ['sourceId'],
+      where: { businessId: tenant.businessId, ...this.branchFilter(tenant) },
+      _count: { _all: true },
+      _sum: { value: true },
+    });
+    const sourceNames = new Map(
+      (
+        await this.prisma.leadSource.findMany({
+          where: { businessId: tenant.businessId, id: { in: sourceRows.flatMap((r) => (r.sourceId ? [r.sourceId] : [])) } },
+          select: { id: true, name: true },
+        })
+      ).map((s) => [s.id, s.name]),
+    );
+    const bySource = sourceRows
+      .map((r) => ({
+        name: (r.sourceId && sourceNames.get(r.sourceId)) || 'Direct',
+        count: r._count._all,
+        value: r._sum.value ?? 0,
+      }))
+      .sort((a, b) => b.count - a.count || b.value - a.value);
 
     return {
       totals: {
@@ -145,6 +168,7 @@ export class SalesService {
         conversionRate: closed > 0 ? Math.round((won / closed) * 100) : 0,
       },
       byStage,
+      bySource,
       recent,
     };
   }

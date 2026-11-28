@@ -6,6 +6,7 @@ import {
   IsDateString,
   IsEmail,
   IsEnum,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -89,4 +90,11 @@ export class MarkAttendanceDto {
 
 export class MonthQuery {
   @Matches(MONTH, { message: 'month must be YYYY-MM' }) month!: string;
+}
+
+export const CLOCK_ACTIONS = ['IN', 'BREAK_START', 'BREAK_END', 'OUT'] as const;
+export type ClockAction = (typeof CLOCK_ACTIONS)[number];
+
+export class ClockActionDto {
+  @IsIn(CLOCK_ACTIONS as unknown as string[]) action!: ClockAction;
 }

@@ -7,6 +7,8 @@ import { getTerms } from '@/lib/industry-config';
 import { OperationsOverview } from '@/lib/dept-types';
 import { Card } from '@/components/ui';
 import { SectionTitle, Stat, StateCard, StatusBadge, fmtDate, fmtNum, useApiData } from '@/components/kit';
+import { TeamFlow } from '@/components/ops-team-flow';
+import { isConstruction } from '@/lib/products';
 
 export default function OperationsOverviewPage() {
   const { activeBusiness } = useSession();
@@ -17,6 +19,7 @@ export default function OperationsOverviewPage() {
     <StateCard loading={loading} error={error} forbidden={forbidden}>
       {data && (
         <div className="space-y-6">
+          {isConstruction(activeBusiness?.industryKey) && <TeamFlow />}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat icon={HardHat} label={`Active ${terms.projects.toLowerCase()}`} value={data.projects.ACTIVE ?? 0}
               hint={`${data.projects.PLANNING ?? 0} planning · ${data.projects.COMPLETED ?? 0} completed`} href="/operations/projects" />

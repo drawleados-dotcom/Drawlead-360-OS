@@ -112,6 +112,7 @@ model User {
   managedProjects Project[]      @relation("ProjectManager")
   assignedTasks   Task[]         @relation("TaskAssignee")
   employeeRecords Employee[]
+  timeEntries     TimeEntry[]
   portalCustomers Customer[]     @relation("CustomerPortalUser")
   patientRecords  Patient[]      @relation("PatientPortalUser")
   doctorProfiles  Doctor[]       @relation("DoctorUser")
@@ -195,6 +196,10 @@ model Business {
   stockMovements StockMovement[]
   employees      Employee[]
   attendance     Attendance[]
+  timeEntries    TimeEntry[]
+  purchaseOrders PurchaseOrder[]
+  poLines        PurchaseOrderLine[]
+  qcInspections  QcInspection[]
   expenses       Expense[]
   budgetLines    BudgetLine[]
   invoices       Invoice[]
@@ -667,6 +672,8 @@ model Project {
   budgetLines    BudgetLine[]
   invoices       Invoice[]
   payments       Payment[]
+  purchaseOrders PurchaseOrder[]
+  qcInspections  QcInspection[]
   campaign       AdCampaign?     @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   @@unique([businessId, code])
@@ -690,8 +697,9 @@ model Milestone {
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
-  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  qcInspections QcInspection[]
 
   @@index([businessId])
   @@index([projectId])
@@ -713,10 +721,11 @@ model Task {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  project  Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  assignee User?       @relation("TaskAssignee", fields: [assigneeUserId], references: [id], onDelete: SetNull)
-  campaign AdCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project  Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  assignee User?          @relation("TaskAssignee", fields: [assigneeUserId], references: [id], onDelete: SetNull)
+  qcRework QcInspection[]
+  campaign AdCampaign?    @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   @@index([businessId])
   @@index([businessId, status])
@@ -740,8 +749,9 @@ model InventoryItem {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  business  Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  business  Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
   movements StockMovement[]
+  poLines   PurchaseOrderLine[]
 
   @@unique([businessId, sku])
   @@index([businessId])
@@ -771,6 +781,94 @@ model StockMovement {
   @@index([itemId])
   @@index([projectId])
   @@map("stock_movements")
+}
+
+// ── Construction operations: procurement + quality control ─────────────────
+
+enum PurchaseOrderStatus {
+  REQUESTED // raised by the materials / site team
+  APPROVED // approved by procurement
+  ORDERED // sent to the vendor
+  RECEIVED // delivered: stock IN recorded for every line
+  CANCELLED
+}
+
+model PurchaseOrder {
+  id                String              @id @default(uuid()) @db.Uuid
+  businessId        String              @db.Uuid
+  projectId         String?             @db.Uuid // site the material is for
+  number            String // PO-0001
+  vendor            String?
+  status            PurchaseOrderStatus @default(REQUESTED)
+  neededBy          DateTime?           @db.Date
+  total             Int                 @default(0)
+  note              String?
+  requestedByUserId String?             @db.Uuid
+  approvedByUserId  String?             @db.Uuid
+  approvedAt        DateTime?
+  orderedAt         DateTime?
+  receivedAt        DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  business Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project  Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  lines    PurchaseOrderLine[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([projectId])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderLine {
+  id         String @id @default(uuid()) @db.Uuid
+  businessId String @db.Uuid
+  orderId    String @db.Uuid
+  itemId     String @db.Uuid
+  quantity   Float
+  unitCost   Int    @default(0)
+  total      Int    @default(0)
+
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    PurchaseOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  item     InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([itemId])
+  @@map("purchase_order_lines")
+}
+
+enum QcStatus {
+  SCHEDULED
+  PASSED
+  FAILED // a HIGH priority rework task is raised automatically
+}
+
+model QcInspection {
+  id              String    @id @default(uuid()) @db.Uuid
+  businessId      String    @db.Uuid
+  projectId       String    @db.Uuid
+  milestoneId     String?   @db.Uuid
+  title           String
+  area            String? // floor / zone / element inspected
+  status          QcStatus  @default(SCHEDULED)
+  scheduledFor    DateTime? @db.Date
+  inspectedAt     DateTime?
+  inspectorUserId String?   @db.Uuid
+  remarks         String?
+  reworkTaskId    String?   @db.Uuid
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  business   Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  milestone  Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  reworkTask Task?      @relation(fields: [reworkTaskId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, status])
+  @@index([projectId])
+  @@map("qc_inspections")
 }
 
 // ── HR department: employees + attendance ────────────────────────────────────
@@ -848,6 +946,27 @@ model Attendance {
   @@index([businessId, date])
   @@index([projectId])
   @@map("attendance")
+}
+
+/// Self-service clock in / break / clock out: one shift per user per business per day.
+model TimeEntry {
+  id           String    @id @default(uuid()) @db.Uuid
+  businessId   String    @db.Uuid
+  userId       String    @db.Uuid
+  date         DateTime  @db.Date // business-local calendar day
+  clockIn      DateTime
+  clockOut     DateTime?
+  breakStart   DateTime? // set while on break
+  breakSeconds Int       @default(0) // completed breaks
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, userId, date])
+  @@index([businessId, date])
+  @@map("time_entries")
 }
 
 // ── Finance department: budgets, expenses, invoices, payments ────────────────

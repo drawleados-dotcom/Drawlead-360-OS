@@ -1,3 +1,5 @@
+import { CountUp } from "@/components/count-up";
+
 export default function AuthLayout({
   children,
 }: {
@@ -22,15 +24,21 @@ export default function AuthLayout({
           </p>
           <div className="mt-8 grid grid-cols-3 gap-3 text-center text-xs text-slate-400">
             <div className="rounded-lg bg-slate-800 p-3">
-              <div className="text-xl font-bold text-white">6</div>
+              <div className="text-xl font-bold text-white">
+                <CountUp to={6} />
+              </div>
               Departments
             </div>
             <div className="rounded-lg bg-slate-800 p-3">
-              <div className="text-xl font-bold text-white">600+</div>
+              <div className="text-xl font-bold text-white">
+                <CountUp to={600} suffix="+" />
+              </div>
               Industries
             </div>
             <div className="rounded-lg bg-slate-800 p-3">
-              <div className="text-xl font-bold text-white">1</div>
+              <div className="text-xl font-bold text-white">
+                <CountUp to={1} />
+              </div>
               Platform
             </div>
           </div>
