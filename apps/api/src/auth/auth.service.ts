@@ -19,6 +19,7 @@ import { ADVERTISING_KEYS, REAL_ESTATE_KEYS } from '../common/products';
 import { LoginDto, RegisterDto } from './auth.dto';
 import { ensureDemoLeads, ensureDemoMarketing } from './demo-leads';
 import { ensureDemoOperations } from './demo-operations';
+import { ensureDemoBackOffice } from './demo-backoffice';
 
 @Injectable()
 export class AuthService {
@@ -293,6 +294,7 @@ export class AuthService {
     await ensureDemoLeads(tx, p);
     await ensureDemoMarketing(tx, p);
     await ensureDemoOperations(tx, p);
+    await ensureDemoBackOffice(tx, p);
   }
 
   async refresh(refreshToken: string, meta: RequestMeta) {

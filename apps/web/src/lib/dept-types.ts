@@ -158,6 +158,9 @@ export interface HrOverview {
   employees: { active: number; inactive: number };
   today: Record<AttendanceStatus, number> & { notMarked: number };
   byDesignation: { designation: string; count: number }[];
+  trend?: { date: string; present: number; absent: number }[];
+  month?: { presentDays: number; overtimeHours: number; wages: number | null };
+  bySite?: { project: { id: string; code: string; name: string } | null; count: number }[];
 }
 
 export interface InvoiceItem { description: string; quantity: number; rate: number }
@@ -228,6 +231,18 @@ export interface FinanceOverview {
   overdue: { amount: number; count: number };
   expensesByCategory: { category: string; amount: number }[];
   recentPayments: Payment[];
+  trend?: { month: string; invoiced: number; received: number; expenses: number }[];
+  aging?: { current: number; d1_30: number; d31_60: number; d61_90: number; d90: number };
+  openInvoices?: {
+    id: string;
+    number: string;
+    status: InvoiceStatus;
+    dueDate: string | null;
+    balance: number;
+    total: number;
+    customer: { id: string; name: string };
+    project: { id: string; code: string } | null;
+  }[];
 }
 
 export interface Campaign {

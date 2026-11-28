@@ -10,6 +10,7 @@ import { useSession } from '@/lib/session';
 import { ADVERTISING, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE } from '@/lib/products';
 import { iconFor } from './icons';
 import { CONSTRUCTION_OPS_NAV } from '@/lib/ops-teams-nav';
+import { FINANCE_NAV, MANAGEMENT_NAV, hrNav } from '@/lib/dept-nav';
 
 interface NavItem {
   href: string;
@@ -139,7 +140,7 @@ function NavGroup({ item, items, pathname }: { item: NavItem; items: GroupChild[
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { hasPermission, user, hasProduct, isPortalOnly } = useSession();
+  const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness } = useSession();
   const construction = hasProduct(CONSTRUCTION);
   const health = hasProduct(HEALTH);
   const estate = hasProduct(REAL_ESTATE);
@@ -161,6 +162,14 @@ export function Sidebar() {
         : construction
           ? CONSTRUCTION_OPS_NAV.filter(allowed)
           : [];
+
+  // Departments with sub-pages open as a dropdown in the sidebar.
+  const groupChildren: Record<string, GroupChild[]> = {
+    '/operations': operationsChildren,
+    '/finance': FINANCE_NAV.filter(allowed),
+    '/hr': hrNav(activeBusiness?.industryKey).filter(allowed),
+    '/management': MANAGEMENT_NAV.filter(allowed),
+  };
 
   const deptItems: NavItem[] = DEPARTMENTS.map((d) => ({
     href: `/${d.key}`,
@@ -262,12 +271,12 @@ export function Sidebar() {
             Departments
           </p>
           {deptItems.map((item) =>
-            item.href === '/operations' && operationsChildren.length > 0 ? (
+            (groupChildren[item.href]?.length ?? 0) > 0 ? (
               <NavGroup
                 key={item.href}
-                // Clicking Operations opens the first product page they can use (e.g. Patients / Properties).
-                item={{ ...item, href: operationsChildren[0].href }}
-                items={operationsChildren}
+                // Clicking a department opens its first page they can use (e.g. Patients / Properties).
+                item={{ ...item, href: groupChildren[item.href][0].href }}
+                items={groupChildren[item.href]}
                 pathname={pathname}
               />
             ) : (

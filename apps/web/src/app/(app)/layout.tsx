@@ -16,7 +16,7 @@ const DEMO_EMAIL = 'demo@drawlead.os';
  */
 function useDemoData(email: string | undefined, businessId: string | null) {
   const isDemo = email === DEMO_EMAIL;
-  const key = businessId ? `dl_demo_ready_${businessId}` : null;
+  const key = businessId ? `dl_demo_ready_v2_${businessId}` : null;
   const done = () => {
     try {
       return !!key && sessionStorage.getItem(key) === '1';
