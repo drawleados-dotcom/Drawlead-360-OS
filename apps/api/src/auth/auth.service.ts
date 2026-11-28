@@ -18,6 +18,7 @@ import { RequestMeta } from '../common/types';
 import { REAL_ESTATE_KEYS } from '../common/products';
 import { LoginDto, RegisterDto } from './auth.dto';
 import { ensureDemoLeads, ensureDemoMarketing } from './demo-leads';
+import { ensureDemoOperations } from './demo-operations';
 
 @Injectable()
 export class AuthService {
@@ -252,8 +253,14 @@ export class AuthService {
         industryKey: industry.key,
         subIndustry: industry.subIndustry,
       });
+      await ensureDemoOperations(tx, {
+        businessId,
+        ownerUserId: user.id,
+        industryKey: industry.key,
+        subIndustry: industry.subIndustry,
+      });
       return { user, businessId };
-    });
+    }, { timeout: 30_000, maxWait: 10_000 });
 
     const session = await this.issueSession(user, meta);
     return { ...session, defaultBusinessId: businessId };

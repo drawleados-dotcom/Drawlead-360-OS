@@ -78,10 +78,13 @@ export function formatMoneyShort(value: number | null | undefined, currency = 'I
   }
 }
 
-/** "Today", "Yesterday", "3d ago", else a short date. */
+/** "Just now", "5m ago", "3h ago", "Yesterday", "3d ago", else a short date. */
 export function formatRelative(iso: string): string {
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (days <= 0) return 'Today';
+  const ms = Date.now() - new Date(iso).getTime();
+  if (ms < 60_000) return 'Just now';
+  if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m ago`;
+  if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)}h ago`;
+  const days = Math.floor(ms / 86_400_000);
   if (days === 1) return 'Yesterday';
   if (days < 7) return `${days}d ago`;
   return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });

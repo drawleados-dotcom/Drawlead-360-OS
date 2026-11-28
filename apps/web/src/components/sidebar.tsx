@@ -9,6 +9,7 @@ import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
 import { CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE } from '@/lib/products';
 import { iconFor } from './icons';
+import { CONSTRUCTION_OPS_NAV } from '@/lib/ops-teams-nav';
 
 interface NavItem {
   href: string;
@@ -133,11 +134,14 @@ export function Sidebar() {
 
   // Health OS: Operations becomes a dropdown of the Health modules only (the
   // generic Overview / Projects / Tasks / Inventory pages are hidden).
+  // Construction OS: Operations lists its teams (Planning, Procurement, …).
   const operationsChildren: GroupChild[] = health
     ? HEALTH_NAV.filter(allowed)
     : estate
       ? ESTATE_NAV.filter(allowed)
-      : [];
+      : construction
+        ? CONSTRUCTION_OPS_NAV.filter(allowed)
+        : [];
 
   const deptItems: NavItem[] = DEPARTMENTS.map((d) => ({
     href: `/${d.key}`,

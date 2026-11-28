@@ -45,6 +45,82 @@ export function useApiData<T>(path: string | null) {
   return { data, error, loading, reload, forbidden: status === 403, setData };
 }
 
+/**
+ * Like useApiData, but keeps itself fresh: polls every `intervalMs` while the
+ * tab is visible and refetches when the tab regains focus. Background refreshes
+ * don't flash the loading state. `updatedAt` drives the "Live" indicator.
+ */
+export function useLiveData<T>(path: string | null, intervalMs = 15_000) {
+  const { activeBusinessId } = useSession();
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+
+  const fetchNow = useCallback(
+    async (silent: boolean) => {
+      if (!activeBusinessId || !path) {
+        setLoading(false);
+        return;
+      }
+      if (!silent) setLoading(true);
+      try {
+        setData(await api<T>(path));
+        setError(null);
+        setStatus(200);
+        setUpdatedAt(Date.now());
+      } catch (err) {
+        // A failed background refresh keeps the last good data on screen.
+        if (!silent) {
+          setError(err instanceof Error ? err.message : 'Failed to load');
+          setStatus(err instanceof ApiError ? err.status : 500);
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [activeBusinessId, path],
+  );
+
+  useEffect(() => {
+    void fetchNow(false);
+    const tick = () => {
+      if (document.visibilityState === 'visible') void fetchNow(true);
+    };
+    const timer = setInterval(tick, intervalMs);
+    window.addEventListener('focus', tick);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', tick);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [fetchNow, intervalMs]);
+
+  const reload = useCallback(() => fetchNow(true), [fetchNow]);
+  return { data, error, loading, reload, updatedAt, forbidden: status === 403 };
+}
+
+/** Pulsing "Live · updated 12s ago" chip for pages using useLiveData. */
+export function LiveBadge({ updatedAt }: { updatedAt: number | null }) {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => force((n) => n + 1), 5_000);
+    return () => clearInterval(t);
+  }, []);
+  const secs = updatedAt ? Math.max(0, Math.round((Date.now() - updatedAt) / 1000)) : null;
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+      </span>
+      Live{secs != null && <span className="font-normal text-emerald-600">· {secs < 5 ? 'just now' : `${secs}s ago`}</span>}
+    </span>
+  );
+}
+
 /** Wraps a mutation with busy + error state. */
 export function useAction() {
   const [busy, setBusy] = useState(false);
@@ -293,6 +369,15 @@ const TONES: Record<string, string> = {
   ABSENT: 'bg-red-50 text-red-700',
   HALF_DAY: 'bg-amber-50 text-amber-700',
   LEAVE: 'bg-slate-100 text-slate-600',
+  // procurement / QC
+  REQUESTED: 'bg-indigo-50 text-indigo-700',
+  RECEIVED: 'bg-emerald-50 text-emerald-700',
+  PASSED: 'bg-emerald-50 text-emerald-700',
+  FAILED: 'bg-red-50 text-red-700',
+  ON_TRACK: 'bg-emerald-50 text-emerald-700',
+  AT_RISK: 'bg-amber-50 text-amber-700',
+  DELAYED: 'bg-red-50 text-red-700',
+  NOT_STARTED: 'bg-slate-100 text-slate-600',
   // misc
   INACTIVE: 'bg-slate-100 text-slate-500',
   PAUSED: 'bg-amber-50 text-amber-700',
