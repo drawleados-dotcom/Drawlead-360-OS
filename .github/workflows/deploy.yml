@@ -9,6 +9,8 @@ name: Deploy
 #   - rsync copies only changed files into a new release folder
 #   - migrate + RLS + seed run only when their inputs or .env.production change
 #   - a failed health check puts the previous release back automatically
+# To redeploy without a code change: Actions -> Deploy -> Run workflow
+# (tick "full" to also rebuild both apps and re-run migrate + RLS + seed).
 
 on:
   push:
