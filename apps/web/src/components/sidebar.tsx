@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, ChevronDown, HardHat, HeartPulse, Megaphone, Sprout } from 'lucide-react';
+import { Building2, ChevronDown, HardHat, HeartPulse, Megaphone, Sprout, Truck } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE, TRANSPORT } from '@/lib/products';
 import { iconFor } from './icons';
 import { CONSTRUCTION_OPS_NAV } from '@/lib/ops-teams-nav';
 import { FINANCE_NAV, MANAGEMENT_NAV, hrNav } from '@/lib/dept-nav';
@@ -72,6 +72,26 @@ const FARM_NAV: NavItem[] = [
   { href: '/farm/weather', label: 'Weather', icon: 'CloudSun', permission: 'agri.dashboard.view' },
   { href: '/farm/reports', label: 'Reports', icon: 'BarChart3', permission: 'agri.report.read' },
   { href: '/farm/settings', label: 'Farm Settings', icon: 'Settings2', permission: 'agri.settings.manage' },
+];
+
+// Transport & Shipping OS. Drivers get the driver app; everyone else the office views.
+const TRANSPORT_DASHBOARD: NavItem = { href: '/transport', label: 'Transport Dashboard', icon: 'Truck', permission: 'transport.dashboard.view' };
+const TRANSPORT_NAV: NavItem[] = [
+  { href: '/transport/driver', label: 'My Trips', icon: 'Route', permission: 'transport.delivery.update' },
+  { href: '/transport/shipments', label: 'Shipments', icon: 'Package', permission: 'transport.shipment.read' },
+  { href: '/transport/live', label: 'Live Tracking', icon: 'Radar', permission: 'transport.tracking.view' },
+  { href: '/transport/trips', label: 'Trips & Routes', icon: 'Route', permission: 'transport.trip.read' },
+  { href: '/transport/fleet', label: 'Fleet', icon: 'Truck', permission: 'transport.fleet.read' },
+  { href: '/transport/drivers', label: 'Drivers', icon: 'IdCard', permission: 'transport.driver.read' },
+  { href: '/transport/maintenance', label: 'Maintenance', icon: 'Wrench', permission: 'transport.fleet.read' },
+  { href: '/transport/warehouse', label: 'Warehouses', icon: 'Warehouse', permission: 'transport.warehouse.read' },
+  { href: '/transport/freight', label: 'Freight', icon: 'Ship', permission: 'transport.freight.read' },
+  { href: '/transport/customers', label: 'Customers', icon: 'Contact', permission: 'transport.shipment.read' },
+  { href: '/transport/enquiries', label: 'Enquiries', icon: 'MessagesSquare', permission: 'transport.enquiry.read' },
+  { href: '/transport/billing', label: 'Billing', icon: 'Receipt', permission: 'transport.billing.read' },
+  { href: '/transport/documents', label: 'Documents', icon: 'FileBadge', permission: 'transport.document.read' },
+  { href: '/transport/reports', label: 'Reports', icon: 'BarChart3', permission: 'transport.report.read' },
+  { href: '/transport/settings', label: 'Transport Settings', icon: 'Settings2', permission: 'transport.settings.manage' },
 ];
 
 const SETTINGS_NAV: NavItem[] = [
@@ -159,11 +179,14 @@ export function Sidebar() {
   const estate = hasProduct(REAL_ESTATE);
   const agency = hasProduct(ADVERTISING);
   const farm = hasProduct(AGRICULTURE);
+  const transport = hasProduct(TRANSPORT);
   const allowed = (i: NavItem) => !i.permission || hasPermission(i.permission);
   const showHealthDashboard = health && allowed(HEALTH_DASHBOARD);
   const showEstateDashboard = estate && allowed(ESTATE_DASHBOARD);
   const showAgencyDashboard = agency && allowed(AGENCY_DASHBOARD);
   const showFarmDashboard = farm && allowed(FARM_DASHBOARD);
+  // Drivers (no "all data") land on the driver app instead of the office dashboard.
+  const showTransportDashboard = transport && allowed(TRANSPORT_DASHBOARD) && hasPermission('transport.data.all');
 
   // Health OS: Operations becomes a dropdown of the Health modules only (the
   // generic Overview / Projects / Tasks / Inventory pages are hidden).
@@ -176,7 +199,12 @@ export function Sidebar() {
         ? AGENCY_NAV.filter(allowed)
         : farm
           ? FARM_NAV.filter(allowed)
-          : construction
+          : transport
+            ? TRANSPORT_NAV.filter(allowed).filter((i) =>
+                // Drivers: the driver app and their shipments; office staff: everything but the driver app.
+                hasPermission('transport.data.all') ? i.href !== '/transport/driver' : ['/transport/driver', '/transport/shipments'].includes(i.href),
+              )
+            : construction
           ? CONSTRUCTION_OPS_NAV.filter(allowed)
           : [];
 
@@ -235,6 +263,11 @@ export function Sidebar() {
           <Sprout className="h-4 w-4" /> {PRODUCTS.agriculture.name}
         </div>
       )}
+      {transport && (
+        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300">
+          <Truck className="h-4 w-4" /> {PRODUCTS.transport.name}
+        </div>
+      )}
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
         {hasPermission('portal.view') && (
@@ -249,6 +282,8 @@ export function Sidebar() {
                       ? { href: '/portal', label: 'My Campaigns', icon: 'Megaphone' }
                       : farm
                         ? { href: '/portal', label: 'My Purchases', icon: 'Package' }
+                        : transport
+                          ? { href: '/portal', label: 'My Shipments', icon: 'Truck' }
                         : { href: '/portal', label: 'My Projects', icon: 'HardHat' }
               }
               active={pathname.startsWith('/portal')}
@@ -278,6 +313,15 @@ export function Sidebar() {
               Real Estate OS
             </p>
             <NavLink item={ESTATE_DASHBOARD} active={pathname === '/real-estate'} />
+          </div>
+        )}
+
+        {showTransportDashboard && (
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-sky-400/80">
+              Transport &amp; Shipping OS
+            </p>
+            <NavLink item={TRANSPORT_DASHBOARD} active={pathname === '/transport'} />
           </div>
         )}
 

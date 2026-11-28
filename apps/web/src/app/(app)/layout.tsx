@@ -14,7 +14,7 @@ import { Topbar } from '@/components/topbar';
  * Returns true when the page can render.
  */
 function useSampleData(userId: string | undefined, businessId: string | null) {
-  const key = businessId ? `dl_demo_ready_v3_${businessId}` : null;
+  const key = businessId ? `dl_demo_ready_v4_${businessId}` : null;
   const done = () => {
     try {
       return !!key && sessionStorage.getItem(key) === '1';

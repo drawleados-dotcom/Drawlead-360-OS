@@ -15,7 +15,8 @@ export const HEALTH = 'health' as const;
 export const REAL_ESTATE = 'real-estate' as const;
 export const ADVERTISING = 'advertising' as const;
 export const AGRICULTURE = 'agriculture' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE;
+export const TRANSPORT = 'transport' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT;
 
 interface ProductDef {
   key: ProductKey;
@@ -124,6 +125,23 @@ export const PRODUCTS: ProductDef[] = [
     categories: ['agriculture'],
     keys: [],
     roles: ['farm-manager', 'field-supervisor', 'farm-worker', 'storekeeper', 'client'],
+  },
+  {
+    // Transport companies, couriers, freight forwarders, fleet operators,
+    // delivery and moving companies, warehouses / 3PL.
+    key: TRANSPORT,
+    categories: ['transport-and-shipping'],
+    keys: [],
+    roles: [
+      'operations-manager',
+      'fleet-manager',
+      'logistics-manager',
+      'warehouse-manager',
+      'dispatcher',
+      'driver',
+      'customer-support',
+      'client',
+    ],
   },
 ];
 

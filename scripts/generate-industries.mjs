@@ -185,8 +185,10 @@ const CATEGORIES = {
     'Life Coach', 'Management Coach', 'Online Training', 'Sales Training/Coach',
   ],
   'Transport & Shipping': [
-    'Commercial Transportation', 'Courier', 'Freight Service', 'Mailing Service',
-    'Moving Company', 'Shuttle/Limousine Service',
+    'Commercial Transportation', 'Courier', 'Delivery Service', 'Fleet Operator',
+    'Freight Forwarder', 'Freight Service', 'Logistics Provider', 'Mailing Service',
+    'Moving Company', 'Shipping Company', 'Shuttle/Limousine Service',
+    'Trucking/Transport Company', 'Warehouse & Storage',
   ],
   'Travel': ['Ticketing', 'Tours/Tour Guide', 'Travel Agent'],
 };

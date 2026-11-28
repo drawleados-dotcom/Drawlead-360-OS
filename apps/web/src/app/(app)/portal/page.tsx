@@ -2,11 +2,12 @@
 
 import { Check, HardHat, MapPin, Phone } from 'lucide-react';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, HEALTH, REAL_ESTATE } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, HEALTH, REAL_ESTATE, TRANSPORT } from '@/lib/products';
 import { HealthPortal } from '@/components/health-portal';
 import { RealEstatePortal } from '@/components/real-estate/portal';
 import { AgencyPortal } from '@/components/agency/portal';
 import { AgriPortal } from '@/components/agri/portal';
+import { TransportPortal } from '@/components/transport/portal';
 import { PortalView, invoiceDisplayStatus } from '@/lib/dept-types';
 import { Card } from '@/components/ui';
 import { Progress, SectionTitle, StateCard, StatusBadge, Table, Td, fmtDate, useApiData, useMoney } from '@/components/kit';
@@ -126,5 +127,6 @@ export default function PortalPage() {
   if (hasProduct(REAL_ESTATE)) return <RealEstatePortal />;
   if (hasProduct(ADVERTISING)) return <AgencyPortal />;
   if (hasProduct(AGRICULTURE)) return <AgriPortal />;
+  if (hasProduct(TRANSPORT)) return <TransportPortal />;
   return <ConstructionPortal />;
 }

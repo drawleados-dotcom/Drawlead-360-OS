@@ -150,6 +150,32 @@ export const PERMISSIONS: Perm[] = [
   { key: 'agri.report.read', department: 'AGRICULTURE', description: 'View Agriculture OS reports: yield, cost & profit per acre' },
   { key: 'agri.settings.manage', department: 'AGRICULTURE', description: 'Crops, units, labour rates & weather alert settings' },
   { key: 'agri.data.all', department: 'AGRICULTURE', description: 'See every field activity (not just the ones assigned to you)' },
+
+  // Transport & Shipping OS (only reachable for transport businesses - product-gated)
+  { key: 'transport.dashboard.view', department: 'TRANSPORT', description: 'View Transport & Shipping OS dashboard' },
+  { key: 'transport.shipment.read', department: 'TRANSPORT', description: 'View shipments, tracking timeline & proof of delivery' },
+  { key: 'transport.shipment.manage', department: 'TRANSPORT', description: 'Book & edit shipments, update status, assign drivers, handle returns' },
+  { key: 'transport.delivery.update', department: 'TRANSPORT', description: 'Driver app: update assigned pickups & deliveries, capture proof of delivery, share location' },
+  { key: 'transport.tracking.view', department: 'TRANSPORT', description: 'Live vehicle map, ETAs & route deviation alerts' },
+  { key: 'transport.trip.read', department: 'TRANSPORT', description: 'View routes & trips' },
+  { key: 'transport.trip.manage', department: 'TRANSPORT', description: 'Plan routes & trips, assign vehicles & drivers, dispatch' },
+  { key: 'transport.fleet.read', department: 'TRANSPORT', description: 'View vehicles, fuel & maintenance history' },
+  { key: 'transport.fleet.manage', department: 'TRANSPORT', description: 'Register vehicles, schedule maintenance, record fuel & running costs' },
+  { key: 'transport.driver.read', department: 'TRANSPORT', description: 'View drivers, licences & performance' },
+  { key: 'transport.driver.manage', department: 'TRANSPORT', description: 'Add / edit drivers, assign vehicles, mark attendance' },
+  { key: 'transport.warehouse.read', department: 'TRANSPORT', description: 'View warehouses, stock & movements' },
+  { key: 'transport.warehouse.manage', department: 'TRANSPORT', description: 'Receive & dispatch goods and shipments, move & adjust stock' },
+  { key: 'transport.freight.read', department: 'TRANSPORT', description: 'View freight bookings, containers & milestones' },
+  { key: 'transport.freight.manage', department: 'TRANSPORT', description: 'Create freight bookings, containers, schedules & milestones' },
+  { key: 'transport.enquiry.read', department: 'TRANSPORT', description: 'View customer enquiries & communication history' },
+  { key: 'transport.enquiry.manage', department: 'TRANSPORT', description: 'Log & answer customer enquiries, complaints & pickup requests' },
+  { key: 'transport.document.read', department: 'TRANSPORT', description: 'View & download vehicle, driver & shipping documents' },
+  { key: 'transport.document.manage', department: 'TRANSPORT', description: 'Upload & manage documents and expiry dates' },
+  { key: 'transport.billing.read', department: 'TRANSPORT', description: 'View freight charges, driver payments & running costs' },
+  { key: 'transport.billing.manage', department: 'TRANSPORT', description: 'Raise shipment & freight invoices, record driver payments' },
+  { key: 'transport.report.read', department: 'TRANSPORT', description: 'View Transport & Shipping OS reports' },
+  { key: 'transport.settings.manage', department: 'TRANSPORT', description: 'Shipment & vehicle categories, rates, delivery & alert settings' },
+  { key: 'transport.data.all', department: 'TRANSPORT', description: 'See every trip & shipment (not just the ones assigned to you)' },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -184,6 +210,16 @@ const AGRI_OPS_READ = [
   'agri.harvest.read', 'agri.report.read', 'agri.data.all',
 ];
 const AGRI_ALL = ALL.filter((k) => k.startsWith('agri.'));
+
+/** Non-financial Transport & Shipping OS visibility for generic managers. */
+const TRANSPORT_OPS_READ = [
+  'transport.dashboard.view', 'transport.shipment.read', 'transport.tracking.view', 'transport.trip.read',
+  'transport.fleet.read', 'transport.driver.read', 'transport.warehouse.read', 'transport.freight.read',
+  'transport.enquiry.read', 'transport.document.read', 'transport.report.read', 'transport.data.all',
+];
+const TRANSPORT_ALL = ALL.filter((k) => k.startsWith('transport.'));
+/** Staff dashboards for transport roles (no clinical dashboards). */
+const TRANSPORT_DASHBOARDS = ['transport.dashboard.view', 'sales.dashboard.view', 'operations.dashboard.view', 'hr.dashboard.view'];
 /** Everyday agency production work: projects + the task board. */
 const AGENCY_WORK = ['operations.project.read', 'operations.task.read', 'operations.task.manage'];
 
@@ -230,6 +266,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       ...REAL_ESTATE_OPS_READ, 'realestate.visit.manage',
       ...AGENCY_OPS_READ,
       ...AGRI_OPS_READ,
+      ...TRANSPORT_OPS_READ,
     ],
   },
   {
@@ -270,6 +307,9 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'agency.budget.manage', 'agency.team.read', 'agency.report.read', 'agency.data.all',
       'agri.dashboard.view', 'agri.farm.read', 'agri.crop.read', 'agri.activity.read', 'agri.harvest.read',
       'agri.sale.read', 'agri.sale.manage', 'agri.report.read', 'agri.data.all',
+      'transport.dashboard.view', 'transport.shipment.read', 'transport.trip.read', 'transport.fleet.read',
+      'transport.driver.read', 'transport.freight.read', 'transport.document.read',
+      'transport.billing.read', 'transport.billing.manage', 'transport.report.read', 'transport.data.all',
     ],
   },
   {
@@ -278,7 +318,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
       ...READS.filter(
-        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && k !== 'hr.payroll.read',
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && k !== 'hr.payroll.read',
       ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
@@ -483,6 +523,96 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'operations.dashboard.view', 'operations.inventory.read', 'operations.inventory.manage',
     ],
   },
+  // Transport & Shipping OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Operations Manager',
+    slug: 'operations-manager',
+    description: 'Runs transport operations: shipments, trips, fleet, drivers, warehouses, freight, billing and reports.',
+    permissions: [
+      ...TRANSPORT_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+      'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
+      'marketing.campaign.read', 'website.view',
+      'operations.task.read', 'operations.task.manage', 'operations.inventory.read', 'operations.inventory.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.payment.manage',
+      'finance.expense.read', 'finance.expense.manage', 'finance.budget.read',
+      'hr.employee.read', 'hr.employee.manage', 'hr.attendance.read', 'hr.attendance.manage',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Fleet Manager',
+    slug: 'fleet-manager',
+    description: 'Vehicles, maintenance, fuel & running costs, drivers, licences & vehicle papers.',
+    permissions: [
+      ...TRANSPORT_DASHBOARDS,
+      'transport.tracking.view', 'transport.trip.read', 'transport.shipment.read',
+      'transport.fleet.read', 'transport.fleet.manage', 'transport.driver.read', 'transport.driver.manage',
+      'transport.document.read', 'transport.document.manage', 'transport.billing.read',
+      'transport.report.read', 'transport.data.all',
+      'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.attendance.read', 'hr.attendance.manage',
+    ],
+  },
+  {
+    name: 'Logistics Manager',
+    slug: 'logistics-manager',
+    description: 'Shipments, routes & trips, freight bookings, customer enquiries and delivery performance.',
+    permissions: [
+      ...TRANSPORT_DASHBOARDS,
+      'transport.shipment.read', 'transport.shipment.manage', 'transport.tracking.view',
+      'transport.trip.read', 'transport.trip.manage', 'transport.fleet.read', 'transport.driver.read',
+      'transport.warehouse.read', 'transport.freight.read', 'transport.freight.manage',
+      'transport.enquiry.read', 'transport.enquiry.manage', 'transport.document.read', 'transport.document.manage',
+      'transport.billing.read', 'transport.report.read', 'transport.data.all',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+      'finance.invoice.read',
+    ],
+  },
+  {
+    name: 'Warehouse Manager',
+    slug: 'warehouse-manager',
+    description: 'Warehouses: goods & shipments received and dispatched, stock by bin, movements.',
+    permissions: [
+      'transport.dashboard.view', 'operations.dashboard.view',
+      'transport.warehouse.read', 'transport.warehouse.manage', 'transport.shipment.read',
+      'transport.trip.read', 'transport.document.read', 'transport.report.read', 'transport.data.all',
+      'sales.customer.read', 'operations.inventory.read', 'operations.inventory.manage',
+    ],
+  },
+  {
+    name: 'Dispatcher',
+    slug: 'dispatcher',
+    description: 'Books shipments, plans trips, assigns vehicles & drivers and watches the live map.',
+    permissions: [
+      'transport.dashboard.view',
+      'transport.shipment.read', 'transport.shipment.manage', 'transport.tracking.view',
+      'transport.trip.read', 'transport.trip.manage', 'transport.fleet.read', 'transport.driver.read',
+      'transport.warehouse.read', 'transport.enquiry.read', 'transport.document.read', 'transport.data.all',
+      'sales.customer.read', 'sales.customer.manage',
+    ],
+  },
+  {
+    name: 'Driver',
+    slug: 'driver',
+    description: 'Driver app: own trips, pickups & deliveries, proof of delivery, fuel & trip expenses, live location.',
+    permissions: [
+      'transport.dashboard.view', 'transport.trip.read', 'transport.shipment.read', 'transport.delivery.update',
+    ],
+  },
+  {
+    name: 'Customer Support',
+    slug: 'customer-support',
+    description: 'Answers customers: shipment status, enquiries, complaints and pickup requests.',
+    permissions: [
+      'transport.dashboard.view', 'sales.dashboard.view',
+      'transport.shipment.read', 'transport.tracking.view', 'transport.trip.read',
+      'transport.enquiry.read', 'transport.enquiry.manage', 'transport.document.read', 'transport.data.all',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+    ],
+  },
   // Health OS only (see PRODUCT_ONLY_ROLES)
   {
     name: 'Doctor',
@@ -545,7 +675,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     // Construction OS + Real Estate OS + Advertising & Marketing OS + Agriculture OS buyers (see PRODUCT_ONLY_ROLES).
     name: 'Client',
     slug: 'client',
-    description: 'Client portal: sees only their own projects / property deals / produce purchases, shared documents, invoices and payments.',
+    description: 'Client portal: sees only their own projects / property deals / produce purchases / shipments, shared documents, invoices and payments.',
     permissions: ['portal.view'],
   },
 ];

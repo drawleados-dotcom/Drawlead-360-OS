@@ -17,6 +17,7 @@ import { seedHealthDemo } from './seed-health';
 import { seedRealEstateDemo } from './seed-real-estate';
 import { seedAgencyDemo } from './seed-agency';
 import { seedAgricultureDemo } from './seed-agriculture';
+import { seedTransportDemo } from './seed-transport';
 
 
 const prisma = new PrismaClient();
@@ -451,6 +452,39 @@ async function seedAgricultureTenant() {
   });
 }
 
+async function seedTransportTenant() {
+  // Transport & Shipping OS demo — shippers asking for rates and contracts.
+  await seedDemoBusiness({
+    email: 'transport@drawlead.os',
+    firstName: 'Vasanth',
+    accountName: 'Demo Logistics',
+    accountSlug: 'demo-logistics',
+    businessName: 'SwiftLine Logistics',
+    businessSlug: 'swiftline-logistics',
+    industryKey: 'transport-and-shipping.logistics-provider',
+    city: 'Coimbatore',
+    sources: ['Phone', 'Referral', 'Website', 'IndiaMART', 'Walk-in', 'Trade fair'],
+    leads: [
+      { name: 'Arun Exports', phone: '+91 94431 71001', company: 'Arun Knit Exports', stage: 'NEW', value: 960000, sourceIdx: 3, fields: { requirement: 'Logistics Provider – weekly Tiruppur → Chennai port container moves' } },
+      { name: 'Kongu Steels', phone: '+91 94431 71002', company: 'Kongu Steels Pvt Ltd', stage: 'QUALIFIED', value: 2400000, sourceIdx: 1, fields: { requirement: 'Logistics Provider – 32 ft trucks, Erode → Bengaluru, 12 trips a month' } },
+      { name: 'FreshKart', phone: '+91 94431 71003', company: 'FreshKart Online', stage: 'PROPOSAL', value: 1500000, sourceIdx: 2, fields: { requirement: 'Logistics Provider – last-mile vans for Coimbatore city, COD' } },
+      { name: 'Sakthi Motors', phone: '+91 94431 71004', company: 'Sakthi Motors', stage: 'CONTACTED', value: 640000, sourceIdx: 0, fields: { requirement: 'Logistics Provider – spare parts to 14 dealers in Kerala' } },
+      { name: 'Vel Pharma', phone: '+91 94431 71005', company: 'Vel Pharma Distributors', stage: 'WON', value: 1180000, sourceIdx: 5, fields: { requirement: 'Logistics Provider – warehousing + daily distribution' } },
+      { name: 'Hotel Residency', phone: '+91 94431 71006', company: 'The Residency', stage: 'LOST', value: 90000, sourceIdx: 4, fields: { requirement: 'Logistics Provider – one-time furniture move' } },
+    ],
+    siteTagline: 'Road freight, warehousing & freight forwarding across South India',
+    siteAbout:
+      'SwiftLine Logistics moves full and part truck loads, parcels and containers from Coimbatore to Chennai, Bengaluru, Kochi and beyond, with a 42,000 sq ft warehouse in Chennai, live vehicle tracking and sea & air freight forwarding.',
+    posts: [
+      {
+        title: 'Track every consignment live',
+        excerpt: 'Our drivers share location from their phones on every trip.',
+        content: 'Every SwiftLine shipment has a tracking link: see when it was picked up, which hub it is at and, when it is out for delivery, where the vehicle is right now.',
+      },
+    ],
+  });
+}
+
 async function syncTenantRoles() {
   const templates = await prisma.role.findMany({
     where: { isSystem: true, accountId: null, businessId: null },
@@ -514,12 +548,14 @@ async function main() {
     await seedRealEstateTenant();
     await seedAgencyTenant();
     await seedAgricultureTenant();
+    await seedTransportTenant();
     await syncTenantRoles();
     await seedConstructionDemo(prisma);
     await seedHealthDemo(prisma);
     await seedRealEstateDemo(prisma);
     await seedAgencyDemo(prisma);
     await seedAgricultureDemo(prisma);
+    await seedTransportDemo(prisma);
   } else {
     console.log('• SEED_DEMO=false — skipping demo tenant');
     await syncTenantRoles();

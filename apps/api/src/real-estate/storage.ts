@@ -176,6 +176,11 @@ export function signedCreativePath(fileId: string, download = false): string {
   return signedPath('/agency/files', 'creative-file', fileId, download);
 }
 
+/** Signed URL for a Transport & Shipping OS document / proof-of-delivery photo. */
+export function signedTransportPath(fileId: string, download = false): string {
+  return signedPath('/transport/documents', 'transport-doc', fileId, download);
+}
+
 export function verifySignature(fileId: string, exp: number, sig: string, scope = 'estate-file'): boolean {
   if (!Number.isFinite(exp) || exp < Date.now() / 1000) return false;
   const expected = Buffer.from(signature(fileId, exp, scope));

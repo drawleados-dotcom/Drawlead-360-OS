@@ -54,6 +54,7 @@ enum Department {
   REAL_ESTATE // Real Estate OS modules
   AGENCY // Advertising & Marketing OS modules
   AGRICULTURE // Agriculture OS modules
+  TRANSPORT // Transport & Shipping OS modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -251,6 +252,26 @@ model Business {
   farmActivities FarmActivity[]
   harvests       Harvest[]
   produceSales   ProduceSale[]
+
+  transportHubs      TransportHub[]
+  vehicles           Vehicle[]
+  drivers            Driver[]
+  shipments          Shipment[]
+  shipmentEvents     ShipmentEvent[]
+  transportRoutes    TransportRoute[]
+  trips              Trip[]
+  tripStops          TripStop[]
+  vehicleLocations   VehicleLocation[]
+  vehicleExpenses    VehicleExpense[]
+  vehicleMaintenance VehicleMaintenance[]
+  driverPayments     DriverPayment[]
+  warehouseItems     WarehouseItem[]
+  warehouseMovements WarehouseMovement[]
+  freightBookings    FreightBooking[]
+  freightContainers  FreightContainer[]
+  freightMilestones  FreightMilestone[]
+  transportDocuments TransportDocument[]
+  transportEnquiries TransportEnquiry[]
 
   @@unique([accountId, slug])
   @@index([accountId])
@@ -490,18 +511,22 @@ model Customer {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  portalUser   User?         @relation("CustomerPortalUser", fields: [userId], references: [id], onDelete: SetNull)
-  leads        Lead[]
-  projects     Project[]
-  invoices     Invoice[]
-  payments     Payment[]
-  patient      Patient?
-  siteVisits   SiteVisit[]
-  deals        Deal[]
-  files        EstateFile[]
-  agencyClient AgencyClient?
-  produceSales ProduceSale[]
+  business           Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  portalUser         User?              @relation("CustomerPortalUser", fields: [userId], references: [id], onDelete: SetNull)
+  leads              Lead[]
+  projects           Project[]
+  invoices           Invoice[]
+  payments           Payment[]
+  patient            Patient?
+  siteVisits         SiteVisit[]
+  deals              Deal[]
+  files              EstateFile[]
+  agencyClient       AgencyClient?
+  produceSales       ProduceSale[]
+  shipments          Shipment[]
+  freightBookings    FreightBooking[]
+  warehouseItems     WarehouseItem[]
+  transportEnquiries TransportEnquiry[]
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -1060,6 +1085,8 @@ model Invoice {
   payments        Payment[]
   dealInstallment DealInstallment?
   produceSale     ProduceSale?
+  shipments       Shipment[]
+  freightBooking  FreightBooking?
 
   @@unique([businessId, number])
   @@index([businessId, status])
@@ -2616,4 +2643,752 @@ model ProduceSale {
   @@index([customerId])
   @@index([seasonId])
   @@map("produce_sales")
+}
+
+// ══ Transport & Shipping OS ══════════════════════════════════════════════════
+// Product-gated (common/products.ts → transport). Shipments, fleet, drivers,
+// trips with live phone GPS, warehouses, freight bookings and documents.
+// Customers, invoices, payments and expenses are the generic Sales / Finance
+// records; driver attendance is HR attendance (Driver.employeeId).
+
+enum TransportHubType {
+  BRANCH
+  WAREHOUSE
+  DEPOT
+  HUB
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  ON_TRIP
+  MAINTENANCE
+  INACTIVE
+}
+
+enum DriverStatus {
+  AVAILABLE
+  ON_TRIP
+  OFF_DUTY
+  ON_LEAVE
+  INACTIVE
+}
+
+enum ShipmentStatus {
+  BOOKED
+  PICKUP_SCHEDULED
+  PICKED_UP
+  IN_TRANSIT
+  AT_HUB
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  RETURNED
+  CANCELLED
+}
+
+enum ShipmentMode {
+  ROAD
+  AIR
+  SEA
+  RAIL
+}
+
+enum TripStatus {
+  PLANNED
+  DISPATCHED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum TripStopType {
+  PICKUP
+  DELIVERY
+  HUB
+  WAYPOINT
+}
+
+enum TripStopStatus {
+  PENDING
+  ARRIVED
+  DONE
+  FAILED
+  SKIPPED
+}
+
+enum MaintenanceStatus {
+  SCHEDULED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum FreightStatus {
+  ENQUIRY
+  BOOKED
+  CARGO_RECEIVED
+  DEPARTED
+  IN_TRANSIT
+  ARRIVED
+  CUSTOMS_CLEARED
+  DELIVERED
+  CANCELLED
+}
+
+enum WarehouseMoveType {
+  IN
+  OUT
+  TRANSFER
+  ADJUST
+}
+
+enum TransportEnquiryStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+/// Branches, warehouses, depots and sorting hubs.
+model TransportHub {
+  id            String           @id @default(uuid()) @db.Uuid
+  businessId    String           @db.Uuid
+  branchId      String?          @db.Uuid // optional link to the platform branch
+  code          String // HUB-0001
+  name          String
+  type          TransportHubType @default(BRANCH)
+  address       String?
+  city          String?
+  state         String?
+  pincode       String?
+  latitude      Float?
+  longitude     Float?
+  phone         String?
+  managerUserId String?          @db.Uuid
+  capacitySqft  Int?
+  isActive      Boolean          @default(true)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  business         Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  vehicles         Vehicle[]
+  drivers          Driver[]
+  items            WarehouseItem[]
+  movements        WarehouseMovement[]
+  originShipments  Shipment[]          @relation("ShipmentOrigin")
+  destShipments    Shipment[]          @relation("ShipmentDestination")
+  currentShipments Shipment[]          @relation("ShipmentCurrentHub")
+
+  @@unique([businessId, code])
+  @@index([businessId])
+  @@map("transport_hubs")
+}
+
+model Vehicle {
+  id                 String        @id @default(uuid()) @db.Uuid
+  businessId         String        @db.Uuid
+  hubId              String?       @db.Uuid
+  registrationNo     String // TN38AB1234 (upper-case, no spaces)
+  type               String // Truck, Mini truck, Van, Bike…
+  make               String?
+  model              String?
+  year               Int?
+  capacityKg         Float         @default(0)
+  capacityCbm        Float?
+  fuelType           String        @default("Diesel")
+  ownership          String        @default("OWNED") // OWNED | LEASED | ATTACHED
+  status             VehicleStatus @default(AVAILABLE)
+  odometerKm         Int           @default(0)
+  expectedKmpl       Float?
+  registrationExpiry DateTime?     @db.Date
+  insurancePolicy    String?
+  insuranceExpiry    DateTime?     @db.Date
+  permitExpiry       DateTime?     @db.Date
+  fitnessExpiry      DateTime?     @db.Date
+  pollutionExpiry    DateTime?     @db.Date
+  serviceIntervalKm  Int           @default(10000)
+  lastLat            Float?
+  lastLng            Float?
+  lastSpeedKmh       Float?
+  lastSeenAt         DateTime?
+  notes              String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  business    Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  hub         TransportHub?        @relation(fields: [hubId], references: [id], onDelete: SetNull)
+  drivers     Driver[]             @relation("DriverVehicle")
+  trips       Trip[]
+  expenses    VehicleExpense[]
+  maintenance VehicleMaintenance[]
+  locations   VehicleLocation[]
+
+  @@unique([businessId, registrationNo])
+  @@index([businessId, status])
+  @@map("vehicles")
+}
+
+model Driver {
+  id               String       @id @default(uuid()) @db.Uuid
+  businessId       String       @db.Uuid
+  hubId            String?      @db.Uuid
+  userId           String?      @db.Uuid // driver app login
+  employeeId       String?      @db.Uuid // HR record: attendance & payroll
+  code             String // DRV-0001
+  name             String
+  phone            String
+  email            String?
+  address          String?
+  licenceNo        String?
+  licenceType      String? // LMV, HMV, HGMV, Transport
+  licenceExpiry    DateTime?    @db.Date
+  joinDate         DateTime?    @db.Date
+  emergencyContact String?
+  status           DriverStatus @default(AVAILABLE)
+  vehicleId        String?      @db.Uuid // regular vehicle
+  payType          String       @default("MONTHLY") // MONTHLY | PER_TRIP | PER_KM
+  payRate          Int          @default(0)
+  notes            String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  business  Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  hub       TransportHub?    @relation(fields: [hubId], references: [id], onDelete: SetNull)
+  vehicle   Vehicle?         @relation("DriverVehicle", fields: [vehicleId], references: [id], onDelete: SetNull)
+  trips     Trip[]
+  shipments Shipment[]       @relation("ShipmentDriver")
+  payments  DriverPayment[]
+  expenses  VehicleExpense[]
+
+  @@unique([businessId, code])
+  @@unique([businessId, userId])
+  @@index([businessId, status])
+  @@map("drivers")
+}
+
+model Shipment {
+  id               String         @id @default(uuid()) @db.Uuid
+  businessId       String         @db.Uuid
+  number           String // SHP-00001
+  trackingCode     String         @unique // secret for the public tracking link
+  customerId       String?        @db.Uuid // bill-to customer
+  senderName       String
+  senderPhone      String?
+  senderAddress    String
+  senderCity       String?
+  senderPincode    String?
+  pickupLat        Float?
+  pickupLng        Float?
+  receiverName     String
+  receiverPhone    String?
+  receiverAddress  String
+  receiverCity     String?
+  receiverPincode  String?
+  deliveryLat      Float?
+  deliveryLng      Float?
+  type             String         @default("Parcel")
+  service          String         @default("Standard")
+  mode             ShipmentMode   @default(ROAD)
+  international    Boolean        @default(false)
+  packages         Int            @default(1)
+  weightKg         Float          @default(0)
+  lengthCm         Float?
+  widthCm          Float?
+  heightCm         Float?
+  chargeableKg     Float          @default(0) // max(actual, volumetric)
+  contents         String?
+  declaredValue    Int            @default(0)
+  codAmount        Int            @default(0)
+  codCollectedAt   DateTime?
+  instructions     String?
+  status           ShipmentStatus @default(BOOKED)
+  pickupDate       DateTime?
+  expectedDelivery DateTime?
+  pickedUpAt       DateTime?
+  deliveredAt      DateTime?
+  attempts         Int            @default(0)
+  failReason       String?
+  originHubId      String?        @db.Uuid
+  destHubId        String?        @db.Uuid
+  currentHubId     String?        @db.Uuid
+  tripId           String?        @db.Uuid // current trip
+  driverId         String?        @db.Uuid // assigned driver
+  freightBookingId String?        @db.Uuid
+  distanceKm       Float?
+  freightCharge    Int            @default(0)
+  fuelSurcharge    Int            @default(0)
+  otherCharges     Int            @default(0)
+  taxRate          Float          @default(0)
+  taxAmount        Int            @default(0)
+  totalCharge      Int            @default(0)
+  invoiceId        String?        @db.Uuid // one invoice can bill many shipments
+  podName          String?
+  podSignature     String? // PNG data URL drawn on the driver's phone
+  podPhotoId       String?        @db.Uuid // TransportDocument
+  podNote          String?
+  podAt            DateTime?
+  podLat           Float?
+  podLng           Float?
+  createdByUserId  String?        @db.Uuid
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  business   Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer   Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  originHub  TransportHub?       @relation("ShipmentOrigin", fields: [originHubId], references: [id], onDelete: SetNull)
+  destHub    TransportHub?       @relation("ShipmentDestination", fields: [destHubId], references: [id], onDelete: SetNull)
+  currentHub TransportHub?       @relation("ShipmentCurrentHub", fields: [currentHubId], references: [id], onDelete: SetNull)
+  trip       Trip?               @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  driver     Driver?             @relation("ShipmentDriver", fields: [driverId], references: [id], onDelete: SetNull)
+  booking    FreightBooking?     @relation(fields: [freightBookingId], references: [id], onDelete: SetNull)
+  invoice    Invoice?            @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  events     ShipmentEvent[]
+  stops      TripStop[]
+  moves      WarehouseMovement[]
+  enquiries  TransportEnquiry[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([customerId])
+  @@index([tripId])
+  @@index([driverId])
+  @@index([invoiceId])
+  @@map("shipments")
+}
+
+/// Tracking timeline. Public events show on the tracking link.
+model ShipmentEvent {
+  id         String          @id @default(uuid()) @db.Uuid
+  businessId String          @db.Uuid
+  shipmentId String          @db.Uuid
+  status     ShipmentStatus?
+  title      String
+  note       String?
+  location   String?
+  lat        Float?
+  lng        Float?
+  isPublic   Boolean         @default(true)
+  at         DateTime        @default(now())
+  byUserId   String?         @db.Uuid
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId, at])
+  @@index([businessId, at])
+  @@map("shipment_events")
+}
+
+/// A standard lane (origin → stops → destination) with road distance.
+model TransportRoute {
+  id             String   @id @default(uuid()) @db.Uuid
+  businessId     String   @db.Uuid
+  code           String // RT-0001
+  name           String
+  originName     String
+  originLat      Float?
+  originLng      Float?
+  destName       String
+  destLat        Float?
+  destLng        Float?
+  stops          Json     @default("[]") // [{ name, lat, lng }]
+  distanceKm     Float?
+  durationMin    Int?
+  geometry       Json? // [[lat, lng], …] road path
+  distanceSource String? // osrm | estimate | manual
+  standardRate   Int      @default(0) // per trip
+  isActive       Boolean  @default(true)
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  trips    Trip[]
+
+  @@unique([businessId, code])
+  @@index([businessId])
+  @@map("transport_routes")
+}
+
+model Trip {
+  id                 String     @id @default(uuid()) @db.Uuid
+  businessId         String     @db.Uuid
+  number             String // TRP-0001
+  routeId            String?    @db.Uuid
+  vehicleId          String?    @db.Uuid
+  driverId           String?    @db.Uuid
+  status             TripStatus @default(PLANNED)
+  plannedStart       DateTime?
+  plannedEnd         DateTime?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  startOdometer      Int?
+  endOdometer        Int?
+  plannedDistanceKm  Float?
+  plannedDurationMin Int?
+  actualDistanceKm   Float? // GPS track or odometer
+  geometry           Json? // planned road path [[lat, lng], …]
+  eta                DateTime?
+  lastLat            Float?
+  lastLng            Float?
+  lastPingAt         DateTime?
+  offRoute           Boolean    @default(false)
+  offRouteKm         Float?
+  loadKg             Float      @default(0)
+  freightAmount      Int        @default(0) // revenue billed per trip (FTL)
+  notes              String?
+  createdByUserId    String?    @db.Uuid
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  business  Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  route     TransportRoute?   @relation(fields: [routeId], references: [id], onDelete: SetNull)
+  vehicle   Vehicle?          @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  driver    Driver?           @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  stops     TripStop[]
+  shipments Shipment[]
+  expenses  VehicleExpense[]
+  locations VehicleLocation[]
+  payments  DriverPayment[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([driverId])
+  @@index([vehicleId])
+  @@map("trips")
+}
+
+model TripStop {
+  id          String         @id @default(uuid()) @db.Uuid
+  businessId  String         @db.Uuid
+  tripId      String         @db.Uuid
+  seq         Int
+  type        TripStopType
+  shipmentId  String?        @db.Uuid
+  name        String
+  address     String?
+  lat         Float?
+  lng         Float?
+  plannedAt   DateTime?
+  status      TripStopStatus @default(PENDING)
+  arrivedAt   DateTime?
+  completedAt DateTime?
+  note        String?
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  trip     Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  shipment Shipment? @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
+
+  @@index([tripId, seq])
+  @@index([shipmentId])
+  @@map("trip_stops")
+}
+
+/// GPS pings from the driver's phone while a trip is in progress.
+model VehicleLocation {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  vehicleId  String?  @db.Uuid
+  tripId     String?  @db.Uuid
+  lat        Float
+  lng        Float
+  speedKmh   Float?
+  heading    Float?
+  accuracyM  Float?
+  at         DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  vehicle  Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  trip     Trip?    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, at])
+  @@index([vehicleId, at])
+  @@index([businessId, at])
+  @@map("vehicle_locations")
+}
+
+/// Fuel, tolls and other running costs (mirrored to Finance expenses).
+model VehicleExpense {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessId      String   @db.Uuid
+  vehicleId       String?  @db.Uuid
+  tripId          String?  @db.Uuid
+  driverId        String?  @db.Uuid
+  type            String // FUEL | TOLL | PARKING | LOADING | FOOD | REPAIR | PERMIT | FINE | OTHER
+  amount          Int
+  litres          Float?
+  odometerKm      Int?
+  date            DateTime @db.Date
+  vendor          String?
+  note            String?
+  paymentMethod   String?
+  expenseId       String?  @db.Uuid // Finance expense
+  createdByUserId String?  @db.Uuid
+  createdAt       DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  vehicle  Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  trip     Trip?    @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  driver   Driver?  @relation(fields: [driverId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, date])
+  @@index([vehicleId])
+  @@index([tripId])
+  @@map("vehicle_expenses")
+}
+
+model VehicleMaintenance {
+  id              String            @id @default(uuid()) @db.Uuid
+  businessId      String            @db.Uuid
+  vehicleId       String            @db.Uuid
+  type            String // SERVICE | REPAIR | TYRES | BATTERY | INSPECTION | BODYWORK | OTHER
+  title           String
+  status          MaintenanceStatus @default(SCHEDULED)
+  dueDate         DateTime?         @db.Date
+  dueOdometerKm   Int?
+  completedDate   DateTime?         @db.Date
+  odometerKm      Int?
+  cost            Int               @default(0)
+  vendor          String?
+  notes           String?
+  expenseId       String?           @db.Uuid
+  createdByUserId String?           @db.Uuid
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  vehicle  Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+  @@index([vehicleId])
+  @@map("vehicle_maintenance")
+}
+
+model DriverPayment {
+  id              String    @id @default(uuid()) @db.Uuid
+  businessId      String    @db.Uuid
+  driverId        String    @db.Uuid
+  tripId          String?   @db.Uuid
+  type            String // SALARY | TRIP_ALLOWANCE | BATTA | ADVANCE | BONUS
+  amount          Int
+  date            DateTime  @db.Date
+  periodFrom      DateTime? @db.Date
+  periodTo        DateTime? @db.Date
+  method          String?
+  reference       String?
+  note            String?
+  expenseId       String?   @db.Uuid
+  createdByUserId String?   @db.Uuid
+  createdAt       DateTime  @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  driver   Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  trip     Trip?    @relation(fields: [tripId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, date])
+  @@index([driverId])
+  @@map("driver_payments")
+}
+
+/// Goods stored in a warehouse (own stock or a client's, for 3PL).
+model WarehouseItem {
+  id           String   @id @default(uuid()) @db.Uuid
+  businessId   String   @db.Uuid
+  hubId        String   @db.Uuid
+  customerId   String?  @db.Uuid // goods owner
+  sku          String
+  name         String
+  unit         String   @default("pcs")
+  quantity     Float    @default(0)
+  location     String? // bin / rack, e.g. A-03-2
+  reorderLevel Float    @default(0)
+  weightKg     Float?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  business  Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  hub       TransportHub        @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  customer  Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  movements WarehouseMovement[]
+
+  @@unique([hubId, sku])
+  @@index([businessId])
+  @@map("warehouse_items")
+}
+
+model WarehouseMovement {
+  id           String            @id @default(uuid()) @db.Uuid
+  businessId   String            @db.Uuid
+  hubId        String            @db.Uuid
+  itemId       String?           @db.Uuid
+  shipmentId   String?           @db.Uuid
+  type         WarehouseMoveType
+  quantity     Float
+  fromLocation String?
+  toLocation   String?
+  reference    String?
+  note         String?
+  date         DateTime          @default(now())
+  byUserId     String?           @db.Uuid
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  hub      TransportHub   @relation(fields: [hubId], references: [id], onDelete: Cascade)
+  item     WarehouseItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  shipment Shipment?      @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, date])
+  @@index([hubId, date])
+  @@index([itemId])
+  @@map("warehouse_movements")
+}
+
+/// Freight forwarding: sea / air / rail / road bookings, domestic or international.
+model FreightBooking {
+  id               String        @id @default(uuid()) @db.Uuid
+  businessId       String        @db.Uuid
+  number           String // FRT-0001
+  customerId       String?       @db.Uuid
+  mode             ShipmentMode  @default(SEA)
+  direction        String        @default("EXPORT") // EXPORT | IMPORT | DOMESTIC
+  incoterm         String?
+  carrier          String?
+  vesselFlight     String?
+  voyageNo         String?
+  blAwbNo          String?
+  originPort       String
+  destinationPort  String
+  pickupAddress    String?
+  deliveryAddress  String?
+  cutoffDate       DateTime?
+  etd              DateTime?
+  eta              DateTime?
+  atd              DateTime?
+  ata              DateTime?
+  status           FreightStatus @default(BOOKED)
+  commodity        String?
+  cargoDescription String?
+  hsCode           String?
+  packages         Int           @default(0)
+  grossWeightKg    Float         @default(0)
+  volumeCbm        Float         @default(0)
+  hazardous        Boolean       @default(false)
+  freightCharge    Int           @default(0)
+  otherCharges     Int           @default(0)
+  costAmount       Int           @default(0) // paid to the carrier
+  taxRate          Float         @default(18)
+  invoiceId        String?       @unique @db.Uuid
+  notes            String?
+  createdByUserId  String?       @db.Uuid
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  business   Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer   Customer?          @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  invoice    Invoice?           @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  containers FreightContainer[]
+  milestones FreightMilestone[]
+  shipments  Shipment[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([customerId])
+  @@map("freight_bookings")
+}
+
+model FreightContainer {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  bookingId  String   @db.Uuid
+  number     String // MSCU1234567
+  type       String   @default("40HC") // 20GP | 40GP | 40HC | 20RF | 40RF | LCL
+  sealNo     String?
+  tareKg     Float?
+  grossKg    Float?
+  packages   Int?
+  status     String   @default("PLANNED") // PLANNED | STUFFED | GATED_IN | LOADED | DISCHARGED | DELIVERED | RETURNED
+  createdAt  DateTime @default(now())
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  booking  FreightBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@index([businessId])
+  @@map("freight_containers")
+}
+
+model FreightMilestone {
+  id         String    @id @default(uuid()) @db.Uuid
+  businessId String    @db.Uuid
+  bookingId  String    @db.Uuid
+  seq        Int
+  title      String
+  location   String?
+  plannedAt  DateTime?
+  actualAt   DateTime?
+  note       String?
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  booking  FreightBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, seq])
+  @@index([businessId])
+  @@map("freight_milestones")
+}
+
+/// Vehicle / driver papers, shipping documents and proof-of-delivery photos.
+model TransportDocument {
+  id               String    @id @default(uuid()) @db.Uuid
+  businessId       String    @db.Uuid
+  entityType       String // VEHICLE | DRIVER | SHIPMENT | FREIGHT | TRIP
+  entityId         String    @db.Uuid
+  docType          String // RC | INSURANCE | PERMIT | FITNESS | PUC | LICENCE | ID_PROOF | POD_PHOTO | BL | AWB | COMMERCIAL_INVOICE | PACKING_LIST | COO | EWAY_BILL | CUSTOMS | OTHER
+  name             String
+  number           String?
+  expiresOn        DateTime? @db.Date
+  mimeType         String?
+  size             Int       @default(0)
+  storageKey       String? // null: details only, no file uploaded
+  sharedWithClient Boolean   @default(false)
+  uploadedByUserId String?   @db.Uuid
+  createdAt        DateTime  @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, entityType, entityId])
+  @@index([businessId, expiresOn])
+  @@map("transport_documents")
+}
+
+/// Customer enquiries: quotes, tracking questions, complaints, pickup requests.
+model TransportEnquiry {
+  id              String                 @id @default(uuid()) @db.Uuid
+  businessId      String                 @db.Uuid
+  number          String // ENQ-0001
+  customerId      String?                @db.Uuid
+  shipmentId      String?                @db.Uuid
+  name            String
+  phone           String?
+  email           String?
+  channel         String                 @default("PHONE") // PHONE | EMAIL | WHATSAPP | WALK_IN | PORTAL | WEBSITE
+  type            String                 @default("QUOTE") // QUOTE | TRACKING | PICKUP_REQUEST | COMPLAINT | CLAIM | OTHER
+  subject         String
+  message         String?
+  status          TransportEnquiryStatus @default(OPEN)
+  priority        String                 @default("NORMAL") // LOW | NORMAL | HIGH
+  assignedUserId  String?                @db.Uuid
+  log             Json                   @default("[]") // [{ at, byUserId, by, channel, text }]
+  resolvedAt      DateTime?
+  createdByUserId String?                @db.Uuid
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  shipment Shipment? @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([customerId])
+  @@map("transport_enquiries")
 }

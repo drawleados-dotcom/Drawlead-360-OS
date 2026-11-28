@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, CONSTRUCTION, HEALTH, productsForIndustry, REAL_ESTATE } from '../common/products';
+import { ADVERTISING, AGRICULTURE, CONSTRUCTION, HEALTH, productsForIndustry, REAL_ESTATE, TRANSPORT } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -8,6 +8,7 @@ import { fillAgencySample } from './agency';
 import { fillHealthSample } from './health';
 import { fillRealEstateSample } from './real-estate';
 import { fillAgricultureSample } from './agriculture';
+import { fillTransportSample } from './transport';
 import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
 
 /**
@@ -15,7 +16,7 @@ import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, Genera
  * an older version get the new (still empty) sections topped up next time
  * they are opened.
  */
-export const SAMPLE_DATA_VERSION = 3;
+export const SAMPLE_DATA_VERSION = 4;
 
 const logger = new Logger('SampleData');
 
@@ -64,6 +65,13 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
     steps.push(['agriculture', async (tx) => {
       if (await tx.farm.count({ where })) return;
       await fillAgricultureSample(tx, ctx);
+    }]);
+  } else if (products.includes(TRANSPORT)) {
+    steps.push(['transport', async (tx) => {
+      // Codes (HUB-001, SHP-00001…) are unique per business: only fill a transport workspace nobody has started.
+      const used = await Promise.all([tx.vehicle.count({ where }), tx.shipment.count({ where }), tx.transportHub.count({ where }), tx.driver.count({ where }), tx.trip.count({ where }), tx.transportRoute.count({ where }), tx.freightBooking.count({ where }), tx.transportEnquiry.count({ where })]);
+      if (used.some((n) => n > 0)) return;
+      await fillTransportSample(tx, ctx);
     }]);
   } else if (products.includes(REAL_ESTATE)) {
     steps.push(['real-estate', async (tx) => {

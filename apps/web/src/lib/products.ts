@@ -6,7 +6,8 @@ export const HEALTH = 'health' as const;
 export const REAL_ESTATE = 'real-estate' as const;
 export const ADVERTISING = 'advertising' as const;
 export const AGRICULTURE = 'agriculture' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE;
+export const TRANSPORT = 'transport' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT;
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -32,6 +33,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: REAL_ESTATE, categories: [], keys: REAL_ESTATE_KEYS },
   { key: ADVERTISING, categories: [], keys: ADVERTISING_KEYS },
   { key: AGRICULTURE, categories: ['agriculture'], keys: [] },
+  { key: TRANSPORT, categories: ['transport-and-shipping'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -58,6 +60,10 @@ export function isAdvertising(industryKey?: string | null): boolean {
 
 export function isAgriculture(industryKey?: string | null): boolean {
   return productsForIndustry(industryKey).includes(AGRICULTURE);
+}
+
+export function isTransport(industryKey?: string | null): boolean {
+  return productsForIndustry(industryKey).includes(TRANSPORT);
 }
 
 export interface ProductInfo {
@@ -138,6 +144,20 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
       '7-day weather with spray and irrigation advice',
     ],
     roles: ['Admin', 'Farm Manager', 'Field Supervisor', 'Farm Worker', 'Storekeeper', 'Accountant', 'Buyer (portal)'],
+  },
+  transport: {
+    key: 'transport',
+    name: 'Transport & Shipping OS',
+    tagline: 'Shipments, fleet, drivers, trips, warehouses and freight: one workspace for your logistics business.',
+    features: [
+      'Shipment booking with tracking timeline and public tracking link',
+      'Fleet & driver management with document expiry alerts',
+      'Trips and routes with live GPS from the driver’s phone',
+      'Proof of delivery: signature, photo and location',
+      'Warehouses: goods received, dispatched and stock by bin',
+      'Freight bookings with containers, documents and milestones',
+    ],
+    roles: ['Admin', 'Operations Manager', 'Fleet Manager', 'Logistics Manager', 'Warehouse Manager', 'Dispatcher', 'Driver', 'Accountant', 'Customer Support', 'Client (portal)'],
   },
 };
 

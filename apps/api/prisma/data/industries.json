@@ -3164,66 +3164,115 @@
     "sortOrder": 451
   },
   {
+    "key": "transport-and-shipping.delivery-service",
+    "category": "Transport & Shipping",
+    "subIndustry": "Delivery Service",
+    "label": "Transport & Shipping (Delivery Service)",
+    "sortOrder": 452
+  },
+  {
+    "key": "transport-and-shipping.fleet-operator",
+    "category": "Transport & Shipping",
+    "subIndustry": "Fleet Operator",
+    "label": "Transport & Shipping (Fleet Operator)",
+    "sortOrder": 453
+  },
+  {
+    "key": "transport-and-shipping.freight-forwarder",
+    "category": "Transport & Shipping",
+    "subIndustry": "Freight Forwarder",
+    "label": "Transport & Shipping (Freight Forwarder)",
+    "sortOrder": 454
+  },
+  {
     "key": "transport-and-shipping.freight-service",
     "category": "Transport & Shipping",
     "subIndustry": "Freight Service",
     "label": "Transport & Shipping (Freight Service)",
-    "sortOrder": 452
+    "sortOrder": 455
+  },
+  {
+    "key": "transport-and-shipping.logistics-provider",
+    "category": "Transport & Shipping",
+    "subIndustry": "Logistics Provider",
+    "label": "Transport & Shipping (Logistics Provider)",
+    "sortOrder": 456
   },
   {
     "key": "transport-and-shipping.mailing-service",
     "category": "Transport & Shipping",
     "subIndustry": "Mailing Service",
     "label": "Transport & Shipping (Mailing Service)",
-    "sortOrder": 453
+    "sortOrder": 457
   },
   {
     "key": "transport-and-shipping.moving-company",
     "category": "Transport & Shipping",
     "subIndustry": "Moving Company",
     "label": "Transport & Shipping (Moving Company)",
-    "sortOrder": 454
+    "sortOrder": 458
+  },
+  {
+    "key": "transport-and-shipping.shipping-company",
+    "category": "Transport & Shipping",
+    "subIndustry": "Shipping Company",
+    "label": "Transport & Shipping (Shipping Company)",
+    "sortOrder": 459
   },
   {
     "key": "transport-and-shipping.shuttle-limousine-service",
     "category": "Transport & Shipping",
     "subIndustry": "Shuttle/Limousine Service",
     "label": "Transport & Shipping (Shuttle/Limousine Service)",
-    "sortOrder": 455
+    "sortOrder": 460
+  },
+  {
+    "key": "transport-and-shipping.trucking-transport-company",
+    "category": "Transport & Shipping",
+    "subIndustry": "Trucking/Transport Company",
+    "label": "Transport & Shipping (Trucking/Transport Company)",
+    "sortOrder": 461
+  },
+  {
+    "key": "transport-and-shipping.warehouse-and-storage",
+    "category": "Transport & Shipping",
+    "subIndustry": "Warehouse & Storage",
+    "label": "Transport & Shipping (Warehouse & Storage)",
+    "sortOrder": 462
   },
   {
     "key": "transport-and-shipping.other",
     "category": "Transport & Shipping",
     "subIndustry": "Other",
     "label": "Transport & Shipping (Other)",
-    "sortOrder": 456
+    "sortOrder": 463
   },
   {
     "key": "travel.ticketing",
     "category": "Travel",
     "subIndustry": "Ticketing",
     "label": "Travel (Ticketing)",
-    "sortOrder": 457
+    "sortOrder": 464
   },
   {
     "key": "travel.tours-tour-guide",
     "category": "Travel",
     "subIndustry": "Tours/Tour Guide",
     "label": "Travel (Tours/Tour Guide)",
-    "sortOrder": 458
+    "sortOrder": 465
   },
   {
     "key": "travel.travel-agent",
     "category": "Travel",
     "subIndustry": "Travel Agent",
     "label": "Travel (Travel Agent)",
-    "sortOrder": 459
+    "sortOrder": 466
   },
   {
     "key": "travel.other",
     "category": "Travel",
     "subIndustry": "Other",
     "label": "Travel (Other)",
-    "sortOrder": 460
+    "sortOrder": 467
   }
 ]
