@@ -149,7 +149,6 @@ export default function SalesOverviewPage() {
           <SectionTitle
             title="Pipeline by stage"
             sub={`${totals.total} ${plural} · ${formatMoney(totals.openValue, currency)} open`}
-            className="rounded-t-xl border-brand-100/70 bg-gradient-to-r from-brand-50 via-indigo-50/60 to-white"
             action={
               <Link
                 href="/sales/pipeline"
@@ -215,7 +214,6 @@ export default function SalesOverviewPage() {
           <SectionTitle
             title={`Recent ${plural}`}
             sub="Latest enquiries first"
-            className="rounded-t-xl border-brand-100/70 bg-gradient-to-r from-brand-50 via-indigo-50/60 to-white"
             action={
               <Link
                 href={leadsHref}

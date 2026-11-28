@@ -60,7 +60,12 @@ export function SectionTitle({
   className?: string;
 }) {
   return (
-    <div className={cn('flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4', className)}>
+    <div
+      className={cn(
+        'flex items-start justify-between gap-3 rounded-t-xl border-b border-brand-100/70 bg-gradient-to-r from-brand-50 via-indigo-50/60 to-white px-5 py-4',
+        className,
+      )}
+    >
       <div>
         <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
         {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
