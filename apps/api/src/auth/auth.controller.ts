@@ -8,8 +8,13 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { DemoLoginDto, LoginDto, RefreshDto, RegisterDto } from './auth.dto';
-import { Public } from '../common/decorators';
-import { RequestWithUser, requestMeta } from '../common/types';
+import { CurrentUser, Public } from '../common/decorators';
+import { AuthUser, RequestWithUser, requestMeta } from '../common/types';
+import { IsUUID } from 'class-validator';
+
+class EnsureDemoDto {
+  @IsUUID() businessId!: string;
+}
 
 @ApiTags('auth')
 @Controller('auth')
@@ -35,6 +40,13 @@ export class AuthController {
   @HttpCode(200)
   demo(@Body() dto: DemoLoginDto, @Req() req: RequestWithUser) {
     return this.auth.demoLogin(dto.industryKey, requestMeta(req));
+  }
+
+  /** Fills an empty demo business with sample data (demo user only). */
+  @Post('demo/ensure')
+  @HttpCode(200)
+  ensureDemo(@CurrentUser() user: AuthUser, @Body() dto: EnsureDemoDto) {
+    return this.auth.ensureDemoData(user.id, dto.businessId);
   }
 
   @Public()
