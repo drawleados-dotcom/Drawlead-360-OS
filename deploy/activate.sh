@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# Runs ON THE VPS as VPS_USER. Puts releases that the deploy runner built and
-# rsynced to releases/<app>/<id>/ live. Nothing is built here.
+# Runs ON THE VPS. Puts releases that GitHub Actions built and rsynced to
+# releases/<app>/<id>/ live. Nothing is built here.
 #
 #   bash deploy/activate.sh <app-dir> <api-release|-> <web-release|-> [full]
 #

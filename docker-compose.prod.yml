@@ -1,7 +1,7 @@
 # Production stack for a Hostinger VPS (Docker).
 #
-# No Docker image builds for the apps. The deploy runner on the VPS builds each
-# app (deploy/build.sh), rsyncs it to releases/<app>/<id>/ and deploy/activate.sh points
+# Nothing is built on the VPS. GitHub Actions builds each app (deploy/build.sh),
+# rsyncs it to releases/<app>/<id>/ and deploy/activate.sh points
 # releases/<app>/current at it and recreates that container. The api and web
 # containers run the small runtime image (deploy/runtime.Dockerfile) with the
 # release mounted at /app.
