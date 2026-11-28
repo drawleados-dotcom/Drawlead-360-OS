@@ -24,7 +24,7 @@ import { MembershipsService } from '../memberships/memberships.service';
 import { TenantGuard, PermissionsGuard } from '../common/guards';
 import { CurrentUser, RequirePermissions, RequireProduct, Tenant } from '../common/decorators';
 import { AuthUser, RequestWithUser, TenantContext, requestMeta } from '../common/types';
-import { CONSTRUCTION, REAL_ESTATE, hasProduct } from '../common/products';
+import { ADVERTISING, CONSTRUCTION, REAL_ESTATE, hasProduct } from '../common/products';
 import { installmentState, scheduleSummary } from '../real-estate/deals.service';
 import { dealValue } from '../real-estate/re-common';
 import { signedFilePath } from '../real-estate/storage';
@@ -211,7 +211,7 @@ export class PortalService {
     };
   }
 
-  /** Gives a customer a client-portal login ("Client" role: Construction OS / Real Estate OS). */
+  /** Gives a customer a client-portal login ("Client" role: Construction OS / Real Estate OS / Advertising & Marketing OS). */
   async invite(
     tenant: TenantContext,
     actor: AuthUser,
@@ -223,8 +223,8 @@ export class PortalService {
       where: { id: tenant.businessId },
       select: { industryKey: true },
     });
-    if (!hasProduct(business?.industryKey, CONSTRUCTION) && !hasProduct(business?.industryKey, REAL_ESTATE)) {
-      throw new BadRequestException('The client portal is part of Construction OS and Real Estate OS');
+    if (![CONSTRUCTION, REAL_ESTATE, ADVERTISING].some((p) => hasProduct(business?.industryKey, p))) {
+      throw new BadRequestException('The client portal is part of Construction OS, Real Estate OS and Advertising & Marketing OS');
     }
     const customer = await this.prisma.customer.findFirst({
       where: { id: customerId, businessId: tenant.businessId },

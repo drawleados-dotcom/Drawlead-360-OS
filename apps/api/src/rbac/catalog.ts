@@ -113,6 +113,26 @@ export const PERMISSIONS: Perm[] = [
   { key: 'realestate.report.read', department: 'REAL_ESTATE', description: 'View Real Estate OS reports & analytics' },
   { key: 'realestate.settings.manage', department: 'REAL_ESTATE', description: 'Property types, amenities, commission & reminder settings' },
   { key: 'realestate.data.all', department: 'REAL_ESTATE', description: "See every agent's visits, deals & commissions (not just own)" },
+
+  // Advertising & Marketing OS (only reachable for agency businesses - product-gated)
+  { key: 'agency.dashboard.view', department: 'AGENCY', description: 'View Advertising & Marketing OS dashboard' },
+  { key: 'agency.client.read', department: 'AGENCY', description: 'View client profiles, brand guidelines & communication history' },
+  { key: 'agency.client.manage', department: 'AGENCY', description: 'Add / edit clients, assign account managers, log communication' },
+  { key: 'agency.campaign.read', department: 'AGENCY', description: 'View campaigns, teams & performance' },
+  { key: 'agency.campaign.manage', department: 'AGENCY', description: 'Create campaigns, set budgets & teams, record performance' },
+  { key: 'agency.social.read', department: 'AGENCY', description: 'View social accounts, content calendar & engagement' },
+  { key: 'agency.social.write', department: 'AGENCY', description: 'Draft posts and submit them for review' },
+  { key: 'agency.social.manage', department: 'AGENCY', description: 'Manage social accounts, schedule & publish posts, record engagement' },
+  { key: 'agency.creative.read', department: 'AGENCY', description: 'View & download creative assets' },
+  { key: 'agency.creative.manage', department: 'AGENCY', description: 'Upload creatives & new versions, submit for review' },
+  { key: 'agency.creative.approve', department: 'AGENCY', description: 'Approve creatives & posts or request changes' },
+  { key: 'agency.budget.read', department: 'AGENCY', description: 'View campaign budgets, spend & financial summaries' },
+  { key: 'agency.budget.manage', department: 'AGENCY', description: 'Record campaign & agency expenses, raise retainer invoices' },
+  { key: 'agency.team.read', department: 'AGENCY', description: 'View team, availability & performance' },
+  { key: 'agency.team.manage', department: 'AGENCY', description: 'Manage team profiles, specialties & availability' },
+  { key: 'agency.report.read', department: 'AGENCY', description: 'View Advertising & Marketing OS reports & ROI' },
+  { key: 'agency.settings.manage', department: 'AGENCY', description: 'Channels, categories, alerts & approval settings' },
+  { key: 'agency.data.all', department: 'AGENCY', description: 'See every client and campaign (not just the ones you work on)' },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -133,6 +153,15 @@ const REAL_ESTATE_OPS_READ = [
   'realestate.data.all',
 ];
 const REAL_ESTATE_ALL = ALL.filter((k) => k.startsWith('realestate.'));
+
+/** Non-financial Advertising & Marketing OS visibility for generic managers. */
+const AGENCY_OPS_READ = [
+  'agency.dashboard.view', 'agency.client.read', 'agency.campaign.read', 'agency.social.read',
+  'agency.creative.read', 'agency.team.read', 'agency.report.read', 'agency.data.all',
+];
+const AGENCY_ALL = ALL.filter((k) => k.startsWith('agency.'));
+/** Everyday agency production work: projects + the task board. */
+const AGENCY_WORK = ['operations.project.read', 'operations.task.read', 'operations.task.manage'];
 
 export interface RoleTemplate {
   name: string;
@@ -175,6 +204,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'management.report.read',
       ...HEALTH_OPS_READ, 'health.appointment.manage',
       ...REAL_ESTATE_OPS_READ, 'realestate.visit.manage',
+      ...AGENCY_OPS_READ,
     ],
   },
   {
@@ -211,6 +241,8 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'realestate.dashboard.view', 'realestate.property.read', 'realestate.deal.read', 'realestate.client.read',
       'realestate.agent.read', 'realestate.commission.read', 'realestate.commission.manage',
       'realestate.document.read', 'realestate.report.read', 'realestate.data.all',
+      'agency.dashboard.view', 'agency.client.read', 'agency.campaign.read', 'agency.budget.read',
+      'agency.budget.manage', 'agency.team.read', 'agency.report.read', 'agency.data.all',
     ],
   },
   {
@@ -219,7 +251,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
       ...READS.filter(
-        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && k !== 'hr.payroll.read',
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && k !== 'hr.payroll.read',
       ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
@@ -283,6 +315,97 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'sales.customer.read', 'sales.customer.manage',
     ],
   },
+  // Advertising & Marketing OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Agency Manager',
+    slug: 'agency-manager',
+    description: 'Runs the agency: clients, campaigns, team, budgets, approvals, leads and reports.',
+    permissions: [
+      ...AGENCY_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.') && !k.startsWith('realestate.')),
+      'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.lead.delete',
+      'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
+      'operations.project.read', 'operations.project.manage', 'operations.task.read', 'operations.task.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.payment.manage',
+      'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.attendance.read',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Account Manager',
+    slug: 'account-manager',
+    description: 'Owns client relationships: own clients, their campaigns, approvals, projects and communication.',
+    permissions: [
+      'agency.dashboard.view', 'agency.client.read', 'agency.client.manage',
+      'agency.campaign.read', 'agency.campaign.manage', 'agency.social.read', 'agency.social.write',
+      'agency.creative.read', 'agency.creative.approve', 'agency.budget.read', 'agency.team.read', 'agency.report.read',
+      ...AGENCY_WORK, 'operations.project.manage',
+      'sales.dashboard.view', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+      'sales.customer.read', 'sales.customer.manage',
+      'finance.invoice.read',
+    ],
+  },
+  {
+    name: 'Marketing Manager',
+    slug: 'marketing-manager',
+    description: 'Plans and runs every campaign: strategy, budgets, teams, performance, content and approvals.',
+    permissions: [
+      'agency.dashboard.view', 'agency.client.read', 'agency.campaign.read', 'agency.campaign.manage',
+      'agency.social.read', 'agency.social.write', 'agency.social.manage',
+      'agency.creative.read', 'agency.creative.manage', 'agency.creative.approve',
+      'agency.budget.read', 'agency.budget.manage', 'agency.team.read', 'agency.report.read', 'agency.data.all',
+      ...AGENCY_WORK, 'operations.project.manage',
+      'sales.lead.read', 'finance.expense.read',
+    ],
+  },
+  {
+    name: 'Social Media Manager',
+    slug: 'social-media-manager',
+    description: 'Runs client social accounts: content calendar, scheduling, publishing and engagement.',
+    permissions: [
+      'agency.dashboard.view', 'agency.client.read', 'agency.campaign.read',
+      'agency.social.read', 'agency.social.write', 'agency.social.manage',
+      'agency.creative.read', 'agency.creative.manage', 'agency.team.read',
+      // Runs every client's accounts; no budget / campaign-management permissions.
+      'agency.data.all',
+      ...AGENCY_WORK,
+    ],
+  },
+  {
+    name: 'Graphic Designer',
+    slug: 'graphic-designer',
+    description: 'Creates and uploads creatives, works assigned tasks on own campaigns.',
+    permissions: [
+      'agency.dashboard.view', 'agency.client.read', 'agency.campaign.read', 'agency.social.read',
+      'agency.creative.read', 'agency.creative.manage', 'agency.team.read',
+      ...AGENCY_WORK,
+    ],
+  },
+  {
+    name: 'Content Writer',
+    slug: 'content-writer',
+    description: 'Writes copy and post captions, drafts social posts, works assigned tasks.',
+    permissions: [
+      'agency.dashboard.view', 'agency.client.read', 'agency.campaign.read',
+      'agency.social.read', 'agency.social.write',
+      'agency.creative.read', 'agency.creative.manage', 'agency.team.read',
+      ...AGENCY_WORK,
+    ],
+  },
+  {
+    name: 'Sales Executive',
+    slug: 'sales-executive',
+    description: 'Wins new business: captures and follows up leads, converts them into clients.',
+    permissions: [
+      // data.all only widens client visibility here: no campaign / money permissions.
+      'agency.dashboard.view', 'agency.client.read', 'agency.data.all',
+      'sales.dashboard.view', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+      'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
+      'operations.task.read', 'operations.task.manage',
+    ],
+  },
   // Health OS only (see PRODUCT_ONLY_ROLES)
   {
     name: 'Doctor',
@@ -342,7 +465,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: ['portal.view'],
   },
   {
-    // Construction OS + Real Estate OS (see PRODUCT_ONLY_ROLES).
+    // Construction OS + Real Estate OS + Advertising & Marketing OS (see PRODUCT_ONLY_ROLES).
     name: 'Client',
     slug: 'client',
     description: 'Client portal: sees only their own projects / property deals, shared documents, invoices and payments.',

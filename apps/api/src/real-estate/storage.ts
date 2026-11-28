@@ -1,5 +1,6 @@
 /**
- * File storage for Real Estate OS photos and documents.
+ * File storage for Real Estate OS photos & documents and Advertising &
+ * Marketing OS creatives (images, video, audio, documents).
  *
  * Bytes never sit in the database. The default driver writes to the API
  * server's disk under FILE_STORAGE_DIR (default: apps/api/storage), one folder
@@ -70,6 +71,8 @@ interface Allowed {
   image: boolean;
   /** Leading bytes the content must start with (checked, not trusted from the client). */
   magic: number[][];
+  /** Where the signature starts (MP4 / MOV carry "ftyp" at byte 4). */
+  offset?: number;
 }
 
 const ZIP = [[0x50, 0x4b, 0x03, 0x04]];
@@ -92,6 +95,8 @@ export interface UploadedFile {
   buffer: Buffer;
 }
 
+const matches = (rule: Allowed, buf: Buffer) => rule.magic.some((sig) => sig.every((b, i) => buf[(rule.offset ?? 0) + i] === b));
+
 /** Validates type (by declared MIME *and* magic bytes) and size. */
 export function validateUpload(file: UploadedFile | undefined, imagesOnly = false): Allowed {
   if (!file?.buffer?.length) throw new BadRequestException('Choose a file to upload');
@@ -99,8 +104,39 @@ export function validateUpload(file: UploadedFile | undefined, imagesOnly = fals
   const rule = ALLOWED[file.mimetype];
   if (!rule) throw new BadRequestException('Allowed: JPG, PNG, WEBP, PDF, Word or Excel files');
   if (imagesOnly && !rule.image) throw new BadRequestException('Photos must be JPG, PNG or WEBP');
-  const ok = rule.magic.some((sig) => sig.every((b, i) => file.buffer[i] === b));
-  if (!ok) throw new BadRequestException('The file content does not match its type');
+  if (!matches(rule, file.buffer)) throw new BadRequestException('The file content does not match its type');
+  return rule;
+}
+
+// ── Creative uploads (Advertising & Marketing OS) ─────────────────────────────
+export const MAX_CREATIVE_BYTES = 50 * 1024 * 1024;
+export type CreativeFileKind = 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT' | 'OTHER';
+
+const FTYP = [[0x66, 0x74, 0x79, 0x70]];
+const MEDIA: Record<string, Allowed & { kind: CreativeFileKind }> = {
+  'image/gif': { ext: '.gif', image: true, magic: [[0x47, 0x49, 0x46, 0x38]], kind: 'IMAGE' },
+  'video/mp4': { ext: '.mp4', image: false, magic: FTYP, offset: 4, kind: 'VIDEO' },
+  'video/quicktime': { ext: '.mov', image: false, magic: FTYP, offset: 4, kind: 'VIDEO' },
+  'video/webm': { ext: '.webm', image: false, magic: [[0x1a, 0x45, 0xdf, 0xa3]], kind: 'VIDEO' },
+  'audio/mpeg': { ext: '.mp3', image: false, magic: [[0x49, 0x44, 0x33], [0xff, 0xfb], [0xff, 0xf3], [0xff, 0xf2]], kind: 'AUDIO' },
+  'audio/wav': { ext: '.wav', image: false, magic: [[0x52, 0x49, 0x46, 0x46]], kind: 'AUDIO' },
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': { ext: '.pptx', image: false, magic: ZIP, kind: 'DOCUMENT' },
+  'application/zip': { ext: '.zip', image: false, magic: ZIP, kind: 'OTHER' },
+  'application/x-zip-compressed': { ext: '.zip', image: false, magic: ZIP, kind: 'OTHER' },
+};
+
+/**
+ * Creatives: images (incl. GIF), MP4 / MOV / WEBM video, MP3 / WAV audio,
+ * PDF / Office documents and ZIP packages, up to 50 MB. SVG and HTML are
+ * refused (they can carry scripts).
+ */
+export function validateCreative(file: UploadedFile | undefined): Allowed & { kind: CreativeFileKind } {
+  if (!file?.buffer?.length) throw new BadRequestException('Choose a file to upload');
+  if (file.size > MAX_CREATIVE_BYTES) throw new BadRequestException('File is larger than 50 MB');
+  const base = ALLOWED[file.mimetype];
+  const rule = MEDIA[file.mimetype] ?? (base ? { ...base, kind: base.image ? ('IMAGE' as const) : ('DOCUMENT' as const) } : null);
+  if (!rule) throw new BadRequestException('Allowed: JPG, PNG, WEBP, GIF, MP4, MOV, WEBM, MP3, WAV, PDF, Word, Excel, PowerPoint or ZIP');
+  if (!matches(rule, file.buffer)) throw new BadRequestException('The file content does not match its type');
   return rule;
 }
 
@@ -119,20 +155,30 @@ function signingKey(): string {
   return key;
 }
 
-function signature(fileId: string, exp: number): string {
-  return createHmac('sha256', signingKey()).update(`estate-file:${fileId}:${exp}`).digest('base64url');
+/** scope keeps a signature for one file table from opening another table's file. */
+function signature(fileId: string, exp: number, scope = 'estate-file'): string {
+  return createHmac('sha256', signingKey()).update(`${scope}:${fileId}:${exp}`).digest('base64url');
+}
+
+function signedPath(base: string, scope: string, fileId: string, download: boolean): string {
+  // Rounded expiry keeps URLs stable for a while so browsers can cache images.
+  const exp = Math.ceil(Date.now() / 1000 / 600) * 600 + URL_TTL_SECONDS;
+  return `${base}/${fileId}/raw?exp=${exp}&sig=${signature(fileId, exp, scope)}${download ? '&dl=1' : ''}`;
 }
 
 /** Relative signed URL (the web app prefixes the API base). */
 export function signedFilePath(fileId: string, download = false): string {
-  // Rounded expiry keeps URLs stable for a while so browsers can cache images.
-  const exp = Math.ceil(Date.now() / 1000 / 600) * 600 + URL_TTL_SECONDS;
-  return `/real-estate/files/${fileId}/raw?exp=${exp}&sig=${signature(fileId, exp)}${download ? '&dl=1' : ''}`;
+  return signedPath('/real-estate/files', 'estate-file', fileId, download);
 }
 
-export function verifySignature(fileId: string, exp: number, sig: string): boolean {
+/** Signed URL for an Advertising & Marketing OS creative file. */
+export function signedCreativePath(fileId: string, download = false): string {
+  return signedPath('/agency/files', 'creative-file', fileId, download);
+}
+
+export function verifySignature(fileId: string, exp: number, sig: string, scope = 'estate-file'): boolean {
   if (!Number.isFinite(exp) || exp < Date.now() / 1000) return false;
-  const expected = Buffer.from(signature(fileId, exp));
+  const expected = Buffer.from(signature(fileId, exp, scope));
   const given = Buffer.from(sig ?? '');
   return expected.length === given.length && timingSafeEqual(expected, given);
 }

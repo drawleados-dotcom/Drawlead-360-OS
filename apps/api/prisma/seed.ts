@@ -15,6 +15,7 @@ import { roleAppliesToIndustry } from '../src/common/products';
 import { seedConstructionDemo } from './seed-construction';
 import { seedHealthDemo } from './seed-health';
 import { seedRealEstateDemo } from './seed-real-estate';
+import { seedAgencyDemo } from './seed-agency';
 
 
 const prisma = new PrismaClient();
@@ -382,6 +383,40 @@ async function seedRealEstateTenant() {
  *     new permissions reach businesses created before they existed.
  * System roles are not customer-editable, so re-syncing them is safe.
  */
+async function seedAgencyTenant() {
+  // Advertising & Marketing OS demo — new-business pipeline for a digital agency.
+  await seedDemoBusiness({
+    email: 'agency@drawlead.os',
+    firstName: 'Aditi',
+    accountName: 'Demo Agency',
+    accountSlug: 'demo-agency',
+    businessName: 'BrightWave Digital',
+    businessSlug: 'brightwave-digital',
+    industryKey: 'advertising-and-marketing.digital-marketing',
+    city: 'Mumbai',
+    sources: ['Website', 'Referral', 'LinkedIn', 'Clutch', 'Cold outreach', 'Event'],
+    leads: [
+      { name: 'Kavita Rao', phone: '+91 98200 41001', company: 'Saffron Spice Kitchens', stage: 'PROPOSAL', value: 960000, sourceIdx: 1 },
+      { name: 'Arvind Pillai', phone: '+91 98200 41002', company: 'NovaLearn EdTech', stage: 'QUALIFIED', value: 1800000, sourceIdx: 2 },
+      { name: 'Farah Khan', phone: '+91 98200 41003', company: 'Lumina Skin Clinic', stage: 'CONTACTED', value: 540000, sourceIdx: 0 },
+      { name: 'Rohit Bansal', phone: '+91 98200 41004', company: 'Bansal Motors', stage: 'NEW', value: 720000, sourceIdx: 4 },
+      { name: 'Meghna Shah', phone: '+91 98200 41005', company: 'Urban Threads', stage: 'WON', value: 1440000, sourceIdx: 3 },
+      { name: 'Joseph Mathew', phone: '+91 98200 41006', company: 'Coastline Resorts', stage: 'LOST', value: 1200000, sourceIdx: 5 },
+      { name: 'Sana Qureshi', phone: '+91 98200 41007', company: 'FitFuel Foods', stage: 'NEW', value: 480000, sourceIdx: 0 },
+    ],
+    siteTagline: 'Performance marketing, social & brand for growing Indian brands',
+    siteAbout:
+      'BrightWave Digital is a Mumbai agency running paid media, social media, SEO and content for D2C, retail and services brands, with weekly reporting and one accountable team per client.',
+    posts: [
+      {
+        title: 'Five Meta Ads mistakes that burn D2C budgets',
+        excerpt: 'Audience overlap, thin creatives and more.',
+        content: 'Most wasted spend comes from overlapping audiences, too few creative variants and optimising for the wrong event. Start with one conversion event, three to five creatives per ad set, and a weekly creative refresh.',
+      },
+    ],
+  });
+}
+
 async function syncTenantRoles() {
   const templates = await prisma.role.findMany({
     where: { isSystem: true, accountId: null, businessId: null },
@@ -443,10 +478,12 @@ async function main() {
   if (process.env.SEED_DEMO !== 'false') {
     await seedDemoTenant();
     await seedRealEstateTenant();
+    await seedAgencyTenant();
     await syncTenantRoles();
     await seedConstructionDemo(prisma);
     await seedHealthDemo(prisma);
     await seedRealEstateDemo(prisma);
+    await seedAgencyDemo(prisma);
   } else {
     console.log('• SEED_DEMO=false — skipping demo tenant');
     await syncTenantRoles();

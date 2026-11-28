@@ -15,7 +15,7 @@ import { ProvisioningService } from '../rbac/provisioning.service';
 import { AuditService } from '../audit/audit.service';
 import { slugify } from '../common/slug';
 import { RequestMeta } from '../common/types';
-import { REAL_ESTATE_KEYS } from '../common/products';
+import { ADVERTISING_KEYS, REAL_ESTATE_KEYS } from '../common/products';
 import { LoginDto, RegisterDto } from './auth.dto';
 
 @Injectable()
@@ -366,10 +366,11 @@ const SEEDED_DEMOS: Record<string, string> = {
   construction: 'construction@drawlead.os',
 };
 
-/** Exact industry key → seeded demo (Real Estate OS covers only part of its category). */
-const SEEDED_DEMOS_BY_KEY: Record<string, string> = Object.fromEntries(
-  REAL_ESTATE_KEYS.map((k) => [k, 'realestate@drawlead.os']),
-);
+/** Exact industry key → seeded demo (these products cover only part of their category). */
+const SEEDED_DEMOS_BY_KEY: Record<string, string> = Object.fromEntries([
+  ...REAL_ESTATE_KEYS.map((k) => [k, 'realestate@drawlead.os']),
+  ...ADVERTISING_KEYS.map((k) => [k, 'agency@drawlead.os']),
+]);
 
 /** Parses "15m" | "24h" | "30d" | "3600s" to milliseconds. */
 function parseDurationMs(input: string): number {

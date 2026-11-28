@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, ChevronDown, HardHat, HeartPulse } from 'lucide-react';
+import { Building2, ChevronDown, HardHat, HeartPulse, Megaphone } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE } from '@/lib/products';
+import { ADVERTISING, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE } from '@/lib/products';
 import { iconFor } from './icons';
 
 interface NavItem {
@@ -42,6 +42,21 @@ const ESTATE_NAV: NavItem[] = [
   { href: '/real-estate/documents', label: 'Documents', icon: 'FileText', permission: 'realestate.document.read' },
   { href: '/real-estate/reports', label: 'Reports', icon: 'BarChart3', permission: 'realestate.report.read' },
   { href: '/real-estate/settings', label: 'Real Estate Settings', icon: 'Settings2', permission: 'realestate.settings.manage' },
+];
+
+// Advertising & Marketing OS: same pattern.
+const AGENCY_DASHBOARD: NavItem = { href: '/agency', label: 'Agency Dashboard', icon: 'Megaphone', permission: 'agency.dashboard.view' };
+const AGENCY_NAV: NavItem[] = [
+  { href: '/agency/clients', label: 'Clients', icon: 'Contact', permission: 'agency.client.read' },
+  { href: '/agency/campaigns', label: 'Campaigns', icon: 'Target', permission: 'agency.campaign.read' },
+  { href: '/agency/social', label: 'Social Media', icon: 'CalendarDays', permission: 'agency.social.read' },
+  { href: '/agency/creative', label: 'Creative Library', icon: 'Palette', permission: 'agency.creative.read' },
+  { href: '/agency/projects', label: 'Projects & Tasks', icon: 'FolderKanban', permission: 'operations.task.read' },
+  { href: '/agency/leads', label: 'Leads', icon: 'UserPlus', permission: 'sales.lead.read' },
+  { href: '/agency/budget', label: 'Budget & Expenses', icon: 'Wallet', permission: 'agency.budget.read' },
+  { href: '/agency/team', label: 'Team', icon: 'UsersRound', permission: 'agency.team.read' },
+  { href: '/agency/reports', label: 'Reports', icon: 'BarChart3', permission: 'agency.report.read' },
+  { href: '/agency/settings', label: 'Agency Settings', icon: 'Settings2', permission: 'agency.settings.manage' },
 ];
 
 const SETTINGS_NAV: NavItem[] = [
@@ -127,9 +142,11 @@ export function Sidebar() {
   const construction = hasProduct(CONSTRUCTION);
   const health = hasProduct(HEALTH);
   const estate = hasProduct(REAL_ESTATE);
+  const agency = hasProduct(ADVERTISING);
   const allowed = (i: NavItem) => !i.permission || hasPermission(i.permission);
   const showHealthDashboard = health && allowed(HEALTH_DASHBOARD);
   const showEstateDashboard = estate && allowed(ESTATE_DASHBOARD);
+  const showAgencyDashboard = agency && allowed(AGENCY_DASHBOARD);
 
   // Health OS: Operations becomes a dropdown of the Health modules only (the
   // generic Overview / Projects / Tasks / Inventory pages are hidden).
@@ -137,7 +154,9 @@ export function Sidebar() {
     ? HEALTH_NAV.filter(allowed)
     : estate
       ? ESTATE_NAV.filter(allowed)
-      : [];
+      : agency
+        ? AGENCY_NAV.filter(allowed)
+        : [];
 
   const deptItems: NavItem[] = DEPARTMENTS.map((d) => ({
     href: `/${d.key}`,
@@ -176,6 +195,11 @@ export function Sidebar() {
           <Building2 className="h-4 w-4" /> {PRODUCTS['real-estate'].name}
         </div>
       )}
+      {agency && (
+        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-pink-500/15 px-3 py-2 text-xs font-semibold text-pink-300">
+          <Megaphone className="h-4 w-4" /> {PRODUCTS.advertising.name}
+        </div>
+      )}
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
         {hasPermission('portal.view') && (
@@ -186,7 +210,9 @@ export function Sidebar() {
                   ? { href: '/portal', label: 'My Health', icon: 'HeartPulse' }
                   : estate
                     ? { href: '/portal', label: 'My Property', icon: 'Home' }
-                    : { href: '/portal', label: 'My Projects', icon: 'HardHat' }
+                    : agency
+                      ? { href: '/portal', label: 'My Campaigns', icon: 'Megaphone' }
+                      : { href: '/portal', label: 'My Projects', icon: 'HardHat' }
               }
               active={pathname.startsWith('/portal')}
             />
@@ -215,6 +241,15 @@ export function Sidebar() {
               Real Estate OS
             </p>
             <NavLink item={ESTATE_DASHBOARD} active={pathname === '/real-estate'} />
+          </div>
+        )}
+
+        {showAgencyDashboard && (
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-pink-400/80">
+              Advertising & Marketing OS
+            </p>
+            <NavLink item={AGENCY_DASHBOARD} active={pathname === '/agency'} />
           </div>
         )}
 

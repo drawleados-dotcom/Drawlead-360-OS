@@ -52,6 +52,7 @@ enum Department {
   MANAGEMENT
   HEALTH // Health OS clinical modules
   REAL_ESTATE // Real Estate OS modules
+  AGENCY // Advertising & Marketing OS modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -115,6 +116,7 @@ model User {
   patientRecords  Patient[]      @relation("PatientPortalUser")
   doctorProfiles  Doctor[]       @relation("DoctorUser")
   agentProfiles   Agent[]        @relation("AgentUser")
+  agencyMembers   AgencyMember[] @relation("AgencyMemberUser")
   notifications   Notification[]
 
   @@index([status])
@@ -224,6 +226,18 @@ model Business {
   dealInstallments DealInstallment[]
   commissions      Commission[]
   estateFiles      EstateFile[]
+
+  agencyMembers      AgencyMember[]
+  agencyClients      AgencyClient[]
+  clientInteractions ClientInteraction[]
+  adCampaigns        AdCampaign[]
+  adCampaignMembers  AdCampaignMember[]
+  campaignMetrics    CampaignMetric[]
+  socialAccounts     SocialAccount[]
+  socialPosts        SocialPost[]
+  creativeAssets     CreativeAsset[]
+  creativeFiles      CreativeFile[]
+  creativeReviews    CreativeReview[]
 
   @@unique([accountId, slug])
   @@index([accountId])
@@ -427,6 +441,7 @@ model Lead {
   lostReason   String?
   customerId   String?   @db.Uuid
   convertedAt  DateTime?
+  followUpAt   DateTime? // next follow-up (reminder sent by the product schedulers)
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -462,16 +477,17 @@ model Customer {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  business   Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  portalUser User?        @relation("CustomerPortalUser", fields: [userId], references: [id], onDelete: SetNull)
-  leads      Lead[]
-  projects   Project[]
-  invoices   Invoice[]
-  payments   Payment[]
-  patient    Patient?
-  siteVisits SiteVisit[]
-  deals      Deal[]
-  files      EstateFile[]
+  business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  portalUser   User?         @relation("CustomerPortalUser", fields: [userId], references: [id], onDelete: SetNull)
+  leads        Lead[]
+  projects     Project[]
+  invoices     Invoice[]
+  payments     Payment[]
+  patient      Patient?
+  siteVisits   SiteVisit[]
+  deals        Deal[]
+  files        EstateFile[]
+  agencyClient AgencyClient?
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -633,6 +649,8 @@ model Project {
   location      String?
   progress      Int           @default(0) // 0-100
   customFields  Json?
+  priority      TaskPriority  @default(MEDIUM)
+  campaignId    String?       @db.Uuid // Advertising & Marketing OS: the campaign this project delivers
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -649,11 +667,13 @@ model Project {
   budgetLines    BudgetLine[]
   invoices       Invoice[]
   payments       Payment[]
+  campaign       AdCampaign?     @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   @@unique([businessId, code])
   @@index([businessId])
   @@index([businessId, status])
   @@index([customerId])
+  @@index([campaignId])
   @@map("projects")
 }
 
@@ -689,17 +709,20 @@ model Task {
   assigneeUserId String?      @db.Uuid
   dueDate        DateTime?
   completedAt    DateTime?
+  campaignId     String?      @db.Uuid // Advertising & Marketing OS
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  project  Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  assignee User?    @relation("TaskAssignee", fields: [assigneeUserId], references: [id], onDelete: SetNull)
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project  Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  assignee User?       @relation("TaskAssignee", fields: [assigneeUserId], references: [id], onDelete: SetNull)
+  campaign AdCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
 
   @@index([businessId])
   @@index([businessId, status])
   @@index([projectId])
   @@index([assigneeUserId])
+  @@index([campaignId])
   @@map("tasks")
 }
 
@@ -789,12 +812,13 @@ model Employee {
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
-  business   Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  branch     Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  user       User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
-  project    Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  attendance Attendance[]
-  agents     Agent[]
+  business      Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch        Branch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  project       Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  attendance    Attendance[]
+  agents        Agent[]
+  agencyMembers AgencyMember[]
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -863,16 +887,19 @@ model Expense {
   vendor          String?
   description     String?
   paymentMethod   String?
+  campaignId      String?  @db.Uuid // Advertising & Marketing OS: spend against a campaign budget
   createdByUserId String?  @db.Uuid
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
   business   Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
   project    Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  campaign   AdCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   commission Commission?
 
   @@index([businessId, date])
   @@index([projectId])
+  @@index([campaignId])
   @@map("expenses")
 }
 
@@ -1782,4 +1809,445 @@ model Notification {
   @@index([userId, readAt])
   @@index([businessId])
   @@map("notifications")
+}
+
+// ── Advertising & Marketing OS (industry product) ────────────────────────────
+// For advertising, digital, branding, social-media and PR agencies. Clients are
+// generic Customers with an AgencyClient profile; invoices, payments and
+// expenses live in Finance (Expense.campaignId tracks spend against a campaign
+// budget); projects & tasks are the generic Operations tables linked to
+// campaigns; leads are the generic Sales leads. RLS policies: prisma/rls.sql.
+
+enum AgencySpecialty {
+  ACCOUNT_MANAGER
+  MARKETING_MANAGER
+  SOCIAL_MEDIA_MANAGER
+  GRAPHIC_DESIGNER
+  CONTENT_WRITER
+  VIDEO_EDITOR
+  PERFORMANCE_MARKETER
+  SEO_SPECIALIST
+  SALES_EXECUTIVE
+  STRATEGIST
+  OTHER
+}
+
+enum MemberAvailability {
+  AVAILABLE
+  BUSY
+  ON_LEAVE
+}
+
+enum AgencyClientStatus {
+  PROSPECT
+  ACTIVE
+  ON_HOLD
+  CHURNED
+}
+
+enum InteractionType {
+  CALL
+  EMAIL
+  MEETING
+  WHATSAPP
+  NOTE
+}
+
+enum CampaignObjective {
+  AWARENESS
+  TRAFFIC
+  ENGAGEMENT
+  LEADS
+  SALES
+  APP_INSTALLS
+  VIDEO_VIEWS
+}
+
+enum AdCampaignStatus {
+  PLANNING
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum SocialPlatform {
+  INSTAGRAM
+  FACEBOOK
+  LINKEDIN
+  X
+  YOUTUBE
+  PINTEREST
+  THREADS
+  GOOGLE_BUSINESS
+}
+
+enum SocialPostStatus {
+  DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  CANCELLED
+}
+
+enum CreativeKind {
+  IMAGE
+  VIDEO
+  DOCUMENT
+  AUDIO
+  OTHER
+}
+
+enum ApprovalStatus {
+  DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+}
+
+enum ReviewDecision {
+  SUBMITTED
+  COMMENT
+  CHANGES_REQUESTED
+  APPROVED
+}
+
+/**
+ * Agency staff profile: designers, writers, account / social managers…
+ */
+model AgencyMember {
+  id             String             @id @default(uuid()) @db.Uuid
+  businessId     String             @db.Uuid
+  userId         String?            @db.Uuid // login, needed for "my" views and task assignment
+  employeeId     String?            @db.Uuid // HR record when on payroll
+  name           String
+  email          String?
+  phone          String?
+  specialty      AgencySpecialty    @default(OTHER)
+  title          String? // job title shown on cards
+  color          String             @default("#db2777")
+  availability   MemberAvailability @default(AVAILABLE)
+  availableFrom  DateTime?          @db.Date // back from leave on
+  weeklyCapacity Int                @default(40) // hours
+  skills         Json? // string[]
+  isActive       Boolean            @default(true)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  business         Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user             User?              @relation("AgencyMemberUser", fields: [userId], references: [id], onDelete: SetNull)
+  employee         Employee?          @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  managedClients   AgencyClient[]     @relation("AccountManager")
+  managedCampaigns AdCampaign[]       @relation("CampaignManager")
+  campaignSeats    AdCampaignMember[]
+  posts            SocialPost[]
+  assets           CreativeAsset[]
+
+  @@unique([businessId, userId])
+  @@index([businessId])
+  @@map("agency_members")
+}
+
+/**
+ * Agency profile over a generic Customer (the billing party).
+ */
+model AgencyClient {
+  id               String             @id @default(uuid()) @db.Uuid
+  businessId       String             @db.Uuid
+  customerId       String             @unique @db.Uuid
+  code             String // CL-0001
+  status           AgencyClientStatus @default(ACTIVE)
+  industry         String?
+  website          String?
+  contactPerson    String?
+  contactRole      String?
+  accountManagerId String?            @db.Uuid
+  retainerFee      Int                @default(0) // monthly, whole currency units
+  contractStart    DateTime?          @db.Date
+  contractEnd      DateTime?          @db.Date
+  tags             Json? // string[]
+  // Brand guidelines
+  brandColors      Json? // [{ name, hex }]
+  brandFonts       String?
+  brandVoice       String?
+  brandDos         String?
+  brandDonts       String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  business       Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer       Customer            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  accountManager AgencyMember?       @relation("AccountManager", fields: [accountManagerId], references: [id], onDelete: SetNull)
+  interactions   ClientInteraction[]
+  campaigns      AdCampaign[]
+  socialAccounts SocialAccount[]
+  assets         CreativeAsset[]
+
+  @@unique([businessId, code])
+  @@index([businessId, status])
+  @@index([accountManagerId])
+  @@map("agency_clients")
+}
+
+/**
+ * Client communication history: calls, emails, meetings…
+ */
+model ClientInteraction {
+  id          String          @id @default(uuid()) @db.Uuid
+  businessId  String          @db.Uuid
+  clientId    String          @db.Uuid
+  type        InteractionType @default(NOTE)
+  subject     String
+  notes       String?
+  occurredAt  DateTime
+  followUpAt  DateTime?
+  actorUserId String?         @db.Uuid
+  createdAt   DateTime        @default(now())
+
+  business Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  client   AgencyClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([clientId, occurredAt])
+  @@map("client_interactions")
+}
+
+model AdCampaign {
+  id             String            @id @default(uuid()) @db.Uuid
+  businessId     String            @db.Uuid
+  code           String // CMP-0001
+  name           String
+  clientId       String            @db.Uuid
+  objective      CampaignObjective @default(AWARENESS)
+  status         AdCampaignStatus  @default(PLANNING)
+  channels       Json // string[]: Meta Ads, Google Ads, Instagram, SEO…
+  startDate      DateTime?         @db.Date
+  endDate        DateTime?         @db.Date
+  budget         Int               @default(0) // media + production budget
+  managerId      String?           @db.Uuid
+  progress       Int               @default(0) // 0-100
+  description    String?
+  targetAudience String?
+  // KPI targets { impressions, clicks, leads, conversions, revenue }
+  targets        Json?
+  completedAt    DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  business Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  client   AgencyClient       @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  manager  AgencyMember?      @relation("CampaignManager", fields: [managerId], references: [id], onDelete: SetNull)
+  members  AdCampaignMember[]
+  metrics  CampaignMetric[]
+  posts    SocialPost[]
+  assets   CreativeAsset[]
+  expenses Expense[]
+  projects Project[]
+  tasks    Task[]
+
+  @@unique([businessId, code])
+  @@index([businessId, status])
+  @@index([clientId])
+  @@index([managerId])
+  @@map("ad_campaigns")
+}
+
+model AdCampaignMember {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  campaignId String   @db.Uuid
+  memberId   String   @db.Uuid
+  role       String? // e.g. Lead designer, Copy
+  createdAt  DateTime @default(now())
+
+  business Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  campaign AdCampaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  member   AgencyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, memberId])
+  @@index([businessId])
+  @@index([memberId])
+  @@map("ad_campaign_members")
+}
+
+/**
+ * Daily performance per channel (entered or imported from the ad platforms).
+ */
+model CampaignMetric {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessId      String   @db.Uuid
+  campaignId      String   @db.Uuid
+  date            DateTime @db.Date
+  channel         String
+  impressions     Int      @default(0)
+  reach           Int      @default(0)
+  clicks          Int      @default(0)
+  leads           Int      @default(0)
+  conversions     Int      @default(0)
+  revenue         Int      @default(0) // attributed conversion value
+  createdByUserId String?  @db.Uuid
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  business Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  campaign AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, date, channel])
+  @@index([businessId, date])
+  @@map("campaign_metrics")
+}
+
+model SocialAccount {
+  id         String         @id @default(uuid()) @db.Uuid
+  businessId String         @db.Uuid
+  clientId   String         @db.Uuid
+  platform   SocialPlatform
+  handle     String
+  profileUrl String?
+  followers  Int            @default(0)
+  isActive   Boolean        @default(true)
+  notes      String?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  business Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  client   AgencyClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  posts    SocialPost[]
+
+  @@unique([businessId, platform, handle])
+  @@index([clientId])
+  @@map("social_accounts")
+}
+
+model SocialPost {
+  id               String           @id @default(uuid()) @db.Uuid
+  businessId       String           @db.Uuid
+  accountId        String           @db.Uuid
+  campaignId       String?          @db.Uuid
+  assetId          String?          @db.Uuid // the creative used
+  ownerId          String?          @db.Uuid // AgencyMember responsible
+  postType         String           @default("Post") // Post, Reel, Story, Carousel, Video, Article
+  title            String?
+  caption          String
+  hashtags         String?
+  scheduledAt      DateTime?
+  status           SocialPostStatus @default(DRAFT)
+  needsClientOk    Boolean          @default(false)
+  approvedAt       DateTime?
+  approvedByUserId String?          @db.Uuid
+  publishedAt      DateTime?
+  postUrl          String?
+  impressions      Int              @default(0)
+  reach            Int              @default(0)
+  likes            Int              @default(0)
+  comments         Int              @default(0)
+  shares           Int              @default(0)
+  saves            Int              @default(0)
+  clicks           Int              @default(0)
+  metricsAt        DateTime?
+  createdByUserId  String?          @db.Uuid
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  account  SocialAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  campaign AdCampaign?      @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  asset    CreativeAsset?   @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  owner    AgencyMember?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  reviews  CreativeReview[]
+
+  @@index([businessId, scheduledAt])
+  @@index([businessId, status])
+  @@index([accountId])
+  @@index([campaignId])
+  @@map("social_posts")
+}
+
+/**
+ * A creative (graphic, video, copy, brand file) with versioned uploads and an approval flow.
+ */
+model CreativeAsset {
+  id            String         @id @default(uuid()) @db.Uuid
+  businessId    String         @db.Uuid
+  code          String // AST-0001
+  title         String
+  kind          CreativeKind   @default(IMAGE)
+  category      String // Social creative, Banner, Video, Logo, Brand guideline, Copy, Print, Presentation, Other
+  clientId      String?        @db.Uuid
+  campaignId    String?        @db.Uuid
+  ownerId       String?        @db.Uuid
+  status        ApprovalStatus @default(DRAFT)
+  version       Int            @default(0) // latest uploaded version
+  currentFileId String?        @db.Uuid
+  needsClientOk Boolean        @default(false)
+  isBrandAsset  Boolean        @default(false) // part of the client's brand kit
+  dueDate       DateTime?      @db.Date
+  description   String?
+  tags          Json? // string[]
+  approvedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  client   AgencyClient?    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  campaign AdCampaign?      @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  owner    AgencyMember?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  files    CreativeFile[]
+  reviews  CreativeReview[]
+  posts    SocialPost[]
+
+  @@unique([businessId, code])
+  @@index([businessId, status])
+  @@index([clientId])
+  @@index([campaignId])
+  @@map("creative_assets")
+}
+
+model CreativeFile {
+  id               String   @id @default(uuid()) @db.Uuid
+  businessId       String   @db.Uuid
+  assetId          String   @db.Uuid
+  version          Int
+  name             String
+  mimeType         String
+  size             Int
+  storageKey       String   @unique
+  note             String? // what changed in this version
+  uploadedByUserId String?  @db.Uuid
+  createdAt        DateTime @default(now())
+
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  asset    CreativeAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([assetId, version])
+  @@map("creative_files")
+}
+
+/**
+ * Approval trail for creatives and social posts (team and client decisions).
+ */
+model CreativeReview {
+  id         String         @id @default(uuid()) @db.Uuid
+  businessId String         @db.Uuid
+  assetId    String?        @db.Uuid
+  postId     String?        @db.Uuid
+  decision   ReviewDecision
+  comment    String?
+  version    Int?
+  byUserId   String?        @db.Uuid
+  byName     String?
+  byClient   Boolean        @default(false)
+  createdAt  DateTime       @default(now())
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  asset    CreativeAsset? @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  post     SocialPost?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([assetId])
+  @@index([postId])
+  @@map("creative_reviews")
 }

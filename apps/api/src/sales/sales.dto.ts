@@ -1,6 +1,7 @@
 import { ActivityType, LeadStage } from '@prisma/client';
 import {
   IsBoolean,
+  IsDateString,
   IsEmail,
   IsEnum,
   IsIn,
@@ -13,6 +14,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateLeadDto {
@@ -65,6 +67,11 @@ export class CreateLeadDto {
   @IsOptional()
   @IsObject()
   customFields?: Record<string, unknown>;
+
+  /** Next follow-up (ISO date-time); the owner gets a reminder. */
+  @IsOptional()
+  @IsDateString()
+  followUpAt?: string;
 }
 
 export class UpdateLeadDto {
@@ -105,6 +112,12 @@ export class UpdateLeadDto {
   @IsOptional()
   @IsObject()
   customFields?: Record<string, unknown>;
+
+  /** Next follow-up (ISO date-time); null clears it. */
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsDateString()
+  followUpAt?: string | null;
 }
 
 export class ChangeStageDto {

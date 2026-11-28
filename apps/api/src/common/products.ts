@@ -13,7 +13,8 @@
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
 export const REAL_ESTATE = 'real-estate' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE;
+export const ADVERTISING = 'advertising' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING;
 
 interface ProductDef {
   key: ProductKey;
@@ -58,6 +59,29 @@ export const REAL_ESTATE_KEYS = [
   'real-estate-development',
 ].map((k) => `real-estate-services.${k}`);
 
+/**
+ * Agencies that run campaigns for clients. Printers, sign makers, embroidery,
+ * photographers and web developers keep the generic workspace.
+ */
+export const ADVERTISING_KEYS = [
+  'advertising-agency',
+  'branding',
+  'digital-marketing',
+  'online-marketing',
+  'social-media',
+  'search-engine-optimisation',
+  'public-relation',
+  'marketing-consultant',
+  'media-services',
+  'lead-generation',
+  'copywriter-writer',
+  'relationship-marketing',
+  'sales-promotion',
+  'print-advertising',
+  'radio-advertising',
+  'television-advertising',
+].map((k) => `advertising-and-marketing.${k}`);
+
 export const PRODUCTS: ProductDef[] = [
   {
     key: CONSTRUCTION,
@@ -77,6 +101,21 @@ export const PRODUCTS: ProductDef[] = [
     keys: REAL_ESTATE_KEYS,
     roles: ['real-estate-manager', 'property-manager', 'sales-agent', 'client'],
   },
+  {
+    key: ADVERTISING,
+    categories: [],
+    keys: ADVERTISING_KEYS,
+    roles: [
+      'agency-manager',
+      'account-manager',
+      'marketing-manager',
+      'social-media-manager',
+      'graphic-designer',
+      'content-writer',
+      'sales-executive',
+      'client',
+    ],
+  },
 ];
 
 /** Products activated for an industry key (e.g. "construction.carpenter"). */
@@ -94,7 +133,7 @@ export function hasProduct(industryKey: string | null | undefined, product: Prod
 
 /**
  * Role slug → the products it belongs to (roles not listed apply to everyone).
- * A role can be shared, e.g. "client" exists in Construction OS and Real Estate OS.
+ * A role can be shared, e.g. "client" exists in Construction OS, Real Estate OS and Advertising & Marketing OS.
  */
 export const PRODUCT_ONLY_ROLES: Record<string, ProductKey[]> = PRODUCTS.reduce<Record<string, ProductKey[]>>(
   (acc, p) => {

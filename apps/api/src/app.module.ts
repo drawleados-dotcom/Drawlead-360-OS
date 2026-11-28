@@ -21,6 +21,7 @@ import { PortalModule } from './portal/portal.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { HealthOsModule } from './health-os/health-os.module';
 import { RealEstateOsModule } from './real-estate/real-estate.module';
+import { AdvertisingOsModule } from './agency/agency.module';
 import { HealthController } from './health/health.controller';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 
@@ -51,6 +52,7 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard';
     NotificationsModule,
     HealthOsModule,
     RealEstateOsModule,
+    AdvertisingOsModule,
   ],
   controllers: [HealthController],
   providers: [

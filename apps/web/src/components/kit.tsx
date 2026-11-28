@@ -340,6 +340,14 @@ const TONES: Record<string, string> = {
   SALE: 'bg-indigo-50 text-indigo-700',
   RENT: 'bg-teal-50 text-teal-700',
   RENTAL: 'bg-teal-50 text-teal-700',
+  // Advertising & Marketing OS
+  PROSPECT: 'bg-sky-50 text-sky-700',
+  CHURNED: 'bg-slate-200 text-slate-500',
+  IN_REVIEW: 'bg-violet-50 text-violet-700',
+  CHANGES_REQUESTED: 'bg-orange-50 text-orange-700',
+  PUBLISHED: 'bg-emerald-50 text-emerald-700',
+  BUSY: 'bg-amber-50 text-amber-700',
+  ON_LEAVE: 'bg-slate-200 text-slate-600',
 };
 
 export function Pagination({

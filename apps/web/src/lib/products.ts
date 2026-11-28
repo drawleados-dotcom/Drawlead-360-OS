@@ -4,7 +4,8 @@
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
 export const REAL_ESTATE = 'real-estate' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE;
+export const ADVERTISING = 'advertising' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING;
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -18,10 +19,17 @@ const REAL_ESTATE_KEYS = [
   'real-estate-investments', 'real-estate-development',
 ].map((k) => `real-estate-services.${k}`);
 
+const ADVERTISING_KEYS = [
+  'advertising-agency', 'branding', 'digital-marketing', 'online-marketing', 'social-media', 'search-engine-optimisation',
+  'public-relation', 'marketing-consultant', 'media-services', 'lead-generation', 'copywriter-writer', 'relationship-marketing',
+  'sales-promotion', 'print-advertising', 'radio-advertising', 'television-advertising',
+].map((k) => `advertising-and-marketing.${k}`);
+
 const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: CONSTRUCTION, categories: ['construction'], keys: [] },
   { key: HEALTH, categories: [], keys: HEALTH_KEYS },
   { key: REAL_ESTATE, categories: [], keys: REAL_ESTATE_KEYS },
+  { key: ADVERTISING, categories: [], keys: ADVERTISING_KEYS },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -40,6 +48,10 @@ export function isHealth(industryKey?: string | null): boolean {
 
 export function isRealEstate(industryKey?: string | null): boolean {
   return productsForIndustry(industryKey).includes(REAL_ESTATE);
+}
+
+export function isAdvertising(industryKey?: string | null): boolean {
+  return productsForIndustry(industryKey).includes(ADVERTISING);
 }
 
 export interface ProductInfo {
@@ -92,6 +104,20 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
       'Client portal for buyers and tenants',
     ],
     roles: ['Admin', 'Real Estate Manager', 'Property Manager', 'Sales Agent', 'Accountant', 'Employee', 'Client'],
+  },
+  advertising: {
+    key: 'advertising',
+    name: 'Advertising & Marketing OS',
+    tagline: 'Clients, campaigns, social calendar, creatives and approvals, budgets and ROI: one workspace for your agency.',
+    features: [
+      'Client CRM with brand guidelines & communication history',
+      'Campaigns with budgets, teams, daily results & ROI',
+      'Social media content calendar with approvals',
+      'Creative library with versions & client sign-off',
+      'Projects, task board & team workload',
+      'Client portal for approvals, results & invoices',
+    ],
+    roles: ['Admin', 'Agency Manager', 'Account Manager', 'Marketing Manager', 'Social Media Manager', 'Graphic Designer', 'Content Writer', 'Sales Executive', 'Accountant', 'Client'],
   },
 };
 

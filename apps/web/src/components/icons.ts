@@ -29,6 +29,9 @@ import {
   FileText,
   BadgeIndianRupee,
   Settings2,
+  Target,
+  Palette,
+  UserPlus,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -63,6 +66,9 @@ export const ICONS: Record<string, LucideIcon> = {
   FileText,
   BadgeIndianRupee,
   Settings2,
+  Target,
+  Palette,
+  UserPlus,
 };
 
 export function iconFor(name: string): LucideIcon {

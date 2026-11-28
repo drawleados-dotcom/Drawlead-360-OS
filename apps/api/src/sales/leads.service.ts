@@ -10,7 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ProjectsService } from '../operations/projects.service';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.module';
-import { REAL_ESTATE } from '../common/products';
+import { ADVERTISING, REAL_ESTATE } from '../common/products';
 import { AuthUser, TenantContext, RequestMeta } from '../common/types';
 import {
   AddActivityDto,
@@ -35,13 +35,15 @@ export class LeadsService {
   ) {}
 
   /**
-   * New-enquiry alert. Real Estate OS: managers + the assigned agent hear about
+   * New-enquiry alert. Real Estate OS / Advertising & Marketing OS: managers + the assigned owner hear about
    * every enquiry; elsewhere only the assigned owner is told.
    */
   private async notifyNewLead(tenant: TenantContext, actor: AuthUser, lead: { id: string; name: string; ownerUserId: string | null; phone: string | null }) {
     const managers = tenant.products.includes(REAL_ESTATE)
       ? await this.notifications.usersWithRole(tenant.businessId, ['owner', 'admin', 'real-estate-manager'])
-      : [];
+      : tenant.products.includes(ADVERTISING)
+        ? await this.notifications.usersWithRole(tenant.businessId, ['owner', 'admin', 'agency-manager'])
+        : [];
     await this.notifications.notify({
       businessId: tenant.businessId,
       userIds: [...managers, lead.ownerUserId].filter((u) => u !== actor.id),
@@ -126,6 +128,7 @@ export class LeadsService {
         value: dto.value ?? null,
         stage: dto.stage ?? 'NEW',
         notes: dto.notes ?? null,
+        followUpAt: dto.followUpAt ? new Date(dto.followUpAt) : null,
         customFields: dto.customFields
           ? (dto.customFields as Prisma.InputJsonValue)
           : Prisma.JsonNull,
@@ -176,6 +179,7 @@ export class LeadsService {
         sourceId: dto.sourceId,
         value: dto.value,
         notes: dto.notes,
+        followUpAt: dto.followUpAt === undefined ? undefined : dto.followUpAt ? new Date(dto.followUpAt) : null,
         customFields: dto.customFields
           ? (dto.customFields as Prisma.InputJsonValue)
           : undefined,
