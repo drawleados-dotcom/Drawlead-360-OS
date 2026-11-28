@@ -1,10 +1,12 @@
 name: Deploy
 
-# Build once here, ship only what changed, swap it in on the VPS.
-# The VPS never builds anything (see deploy/build.sh and deploy/activate.sh):
+# Builds and deploys on the GitHub Actions runner installed on the VPS itself
+# (deploy/setup-runner.sh, DEPLOY.md step 6). Nothing builds on GitHub's machines.
+# The runner's checkout keeps node_modules and the Next.js .next/cache between
+# deploys, so a push only recompiles what changed:
 #   - an app whose files didn't change since its live release is not rebuilt
 #     or restarted (an API-only change leaves the website running untouched)
-#   - rsync sends only changed files into a new release folder
+#   - rsync copies only changed files into a new release folder
 #   - migrate + RLS + seed run only when their inputs or .env.production change
 #   - a failed health check puts the previous release back automatically
 
@@ -13,7 +15,6 @@ on:
     branches: [main]
     paths-ignore:
       - '**/*.md'
-      - 'docs/**'
   workflow_dispatch:
     inputs:
       full:
@@ -32,22 +33,25 @@ permissions:
 jobs:
   deploy:
     name: Build & deploy
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, drawlead-vps]
     timeout-minutes: 20
     defaults:
       run:
         shell: bash
     # Repository secrets (Settings -> Secrets and variables -> Actions):
     #   VPS_HOST, VPS_USER, VPS_SSH_KEY, (optional) VPS_PORT, VPS_APP_DIR
+    # The runner is an unprivileged user; it activates releases over SSH as
+    # VPS_USER, the same way the GitHub-hosted runner did.
     env:
       APP_DIR: ${{ secrets.VPS_APP_DIR || '/opt/drawlead-os' }}
       FULL: ${{ inputs.full && 'true' || 'false' }}
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
     steps:
       # Fail early with a readable message when a secret is empty.
       - name: Check deploy secrets
         env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
         run: |
           missing=""
@@ -61,38 +65,23 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          # Full history (the repo is small) so we can diff against what is live.
+          # Full history (fetched incrementally after the first run) so we can
+          # diff against what is live.
           fetch-depth: 0
-
-      # One SSH connection, reused by every ssh/rsync call below.
-      - name: Connect to the VPS
-        env:
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          cat > ~/.ssh/config <<EOF
-          Host vps
-            HostName $VPS_HOST
-            Port $VPS_PORT
-            User $VPS_USER
-            IdentityFile ~/.ssh/deploy_key
-            IdentitiesOnly yes
-            StrictHostKeyChecking accept-new
-            ControlMaster auto
-            ControlPath ~/.ssh/cm-%C
-            ControlPersist 15m
-            ServerAliveInterval 20
-          EOF
-          ssh vps true
+          # Keep node_modules, .next/cache and other ignored files between deploys.
+          clean: false
+          # Nothing pushes; don't leave the token in the persistent checkout.
+          persist-credentials: false
 
       - name: Read what is live
         id: live
-        run: ssh vps "bash -s -- $(printf '%q' "$APP_DIR")" < deploy/remote-state.sh | tee -a "$GITHUB_OUTPUT"
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          bash deploy/ci-ssh.sh open
+          ssh vps "bash -s -- $(printf '%q' "$APP_DIR")" < deploy/remote-state.sh | tee -a "$GITHUB_OUTPUT"
+          # Disconnect (and drop the key) before third-party install/build scripts run.
+          bash deploy/ci-ssh.sh close
 
       - name: Decide what to build
         id: plan
@@ -126,60 +115,18 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "API: build=$build_api (live ${API_COMMIT:0:7}) · Web: build=$build_web (live ${WEB_COMMIT:0:7})"
 
-      - uses: pnpm/action-setup@v4
-        if: steps.plan.outputs.build_any == 'true'
-        with:
-          version: 9.15.0
-      # Node 24 is preinstalled on the runner, so nothing is downloaded. The VPS
-      # still runs the built apps on Node 20; neither app has native addons.
-      - uses: actions/setup-node@v4
-        if: steps.plan.outputs.build_any == 'true'
-        with:
-          node-version: 24
-      # The API bundle is made with `pnpm deploy`, which needs the full pnpm
-      # store. Node's version is in the key because pnpm keeps postinstall
-      # results (Prisma engines) per Node version; without it they re-run (~8s).
-      - name: Restore pnpm store
-        if: steps.plan.outputs.build_api == 'true'
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.PNPM_HOME }}/store/v3
-          key: pnpm-store-${{ runner.os }}-node24-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            pnpm-store-${{ runner.os }}-node24-
-            node-cache-${{ runner.os }}-x64-pnpm-
-      # Website-only deploys: restore the web app's installed node_modules
-      # (a fraction of the full store) and skip `pnpm install` entirely.
-      - name: Restore web dependencies
-        id: web-deps
-        if: steps.plan.outputs.build_web == 'true' && steps.plan.outputs.build_api != 'true'
-        uses: actions/cache@v4
-        with:
-          path: |
-            node_modules
-            apps/web/node_modules
-          key: web-deps-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      # node_modules stay in the runner's checkout. Reinstall only when the
+      # lockfile, a package.json or the runner's Node version changed.
       - name: Install dependencies
-        if: steps.plan.outputs.build_any == 'true' && steps.web-deps.outputs.cache-hit != 'true'
-        env:
-          BUILD_API: ${{ steps.plan.outputs.build_api }}
+        if: steps.plan.outputs.build_any == 'true'
         run: |
-          if [ "$BUILD_API" = true ]; then
-            pnpm install --frozen-lockfile
+          want=$({ node --version; cat pnpm-lock.yaml pnpm-workspace.yaml package.json apps/*/package.json; } | sha256sum | cut -c1-16)
+          if [ "$(cat node_modules/.deploy-installed 2>/dev/null || true)" = "$want" ]; then
+            echo "node_modules up to date ($want)"
           else
-            pnpm install --frozen-lockfile --filter @drawlead/web
+            pnpm install --frozen-lockfile --prefer-offline
+            echo "$want" > node_modules/.deploy-installed
           fi
-
-      # Next.js reuses compiled modules from its cache; saved after the deploy.
-      - name: Restore Next.js build cache
-        id: next-cache
-        if: steps.plan.outputs.build_web == 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: apps/web/.next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**', 'apps/web/*.mjs', 'apps/web/*.ts', 'apps/web/*.json') }}
-          restore-keys: |
-            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       - name: Build
         if: steps.plan.outputs.build_any == 'true'
@@ -187,30 +134,35 @@ jobs:
           BUILD_API: ${{ steps.plan.outputs.build_api }}
           BUILD_WEB: ${{ steps.plan.outputs.build_web }}
           NEXT_PUBLIC_API_URL: ${{ steps.live.outputs.api_url }}
-        run: bash deploy/build.sh
+        run: |
+          # Reuse the API's production node_modules until its dependencies change.
+          export DEPLOY_CACHE="$HOME/.cache/drawlead-deploy"
+          bash deploy/build.sh
 
       - name: Upload
         id: upload
         env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           BUILD_API: ${{ steps.plan.outputs.build_api }}
           BUILD_WEB: ${{ steps.plan.outputs.build_web }}
           API_LIVE: ${{ steps.live.outputs.api_live }}
           WEB_LIVE: ${{ steps.live.outputs.web_live }}
         run: |
+          bash deploy/ci-ssh.sh open
           rel="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
-          mkdir -p out/logs
-          # Every upload runs at the same time over the shared SSH connection;
-          # each one is mostly round trips to the VPS, not bytes.
+          mkdir -p out/logs && rm -f out/logs/upload-*.txt
+          # Same machine, so no compression. The copies run at the same time
+          # over the shared SSH connection.
           pids=()
           # Deploy scripts + compose file (small).
-          rsync -rlz --delete deploy/ "vps:$APP_DIR/deploy/" & pids+=($!)
-          rsync -lz docker-compose.prod.yml "vps:$APP_DIR/.incoming/docker-compose.prod.yml" & pids+=($!)
+          rsync -rl --delete deploy/ "vps:$APP_DIR/deploy/" & pids+=($!)
+          rsync -l docker-compose.prod.yml "vps:$APP_DIR/.incoming/docker-compose.prod.yml" & pids+=($!)
           upload() {  # <app> <has live release>
-            # Unchanged files are hard-linked from the live release, not sent.
+            # Unchanged files are hard-linked from the live release, not copied.
             local link=()
             [ "$2" = true ] && link=(--link-dest="$APP_DIR/releases/$1/current/")
-            rsync -rlpz --checksum --delete --stats "${link[@]}" "out/$1/" "vps:$APP_DIR/releases/$1/$rel/" \
-              | sed -n -e "s/^Number of regular files transferred/$1: files sent/p" -e "s/^Total bytes sent/$1: bytes sent/p" \
+            rsync -rlp --checksum --delete --stats "${link[@]}" "out/$1/" "vps:$APP_DIR/releases/$1/$rel/" \
+              | sed -n -e "s/^Number of regular files transferred/$1: files copied/p" -e "s/^Total bytes sent/$1: bytes sent/p" \
               > "out/logs/upload-$1.txt"
           }
           api_rel=- web_rel=-
@@ -229,15 +181,25 @@ jobs:
           ssh vps "bash $(printf '%q ' "$APP_DIR/deploy/activate.sh" "$APP_DIR" "$API_REL" "$WEB_REL" "$FULL")"
           echo "Deployed ${GITHUB_SHA::7} — api: ${API_REL}, web: ${WEB_REL} (- = unchanged)" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Save Next.js build cache
-        if: steps.plan.outputs.build_web == 'true' && steps.next-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: apps/web/.next/cache
-          key: ${{ steps.next-cache.outputs.cache-primary-key }}
-
       - name: Close SSH connection
         if: always()
+        run: bash deploy/ci-ssh.sh close
+
+      # Through the public URL (DNS, TLS, nginx, api): every 5s for up to 2 minutes.
+      - name: Health check
+        env:
+          API_URL: ${{ steps.live.outputs.api_url }}
         run: |
-          ssh -O exit vps 2>/dev/null || true
-          rm -f ~/.ssh/deploy_key
+          url="${API_URL%/}/health"
+          deadline=$((SECONDS + 120))
+          while :; do
+            if body=$(curl -fsS --max-time 5 "$url" 2>&1); then
+              echo "✓ $url answered after ${SECONDS}s: $body"
+              exit 0
+            fi
+            [ $((SECONDS + 5)) -le "$deadline" ] || break
+            echo "[${SECONDS}s] no answer yet ($body), retrying in 5s"
+            sleep 5
+          done
+          echo "::error::$url did not answer for 2 minutes: $body"
+          exit 1

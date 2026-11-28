@@ -14,38 +14,41 @@ sites. The api/web containers publish their ports on `127.0.0.1` only.
 
 > **Important:** this needs a **Hostinger VPS** (KVM plan, 2 GB+ RAM), not
 > Hostinger *shared* hosting. Shared hosting cannot run Node services, Docker, or
-> Postgres. Nothing is compiled on the VPS, so it doesn't need spare build memory.
+> Postgres. Deploys also build on the VPS (step 6), so give it 4 GB+ RAM.
 
 **How CI/CD works**
 
 | Event                 | Workflow                        | What happens                                                                 |
 | --------------------- | ------------------------------- | ---------------------------------------------------------------------------- |
-| Push / merge → `main` | `.github/workflows/deploy.yml`  | Build on GitHub, rsync the result to the VPS, swap it in, verify health (details below). |
+| Push / merge → `main` | `.github/workflows/deploy.yml`  | Build on the runner on the VPS, swap the result in, verify health (details below). |
 | Manual                | Actions → Deploy → Run workflow | Redeploy the current `main`. Tick **full** to rebuild both apps and re-run migrate + RLS + seed. |
 
-**What a deploy does** (`deploy/build.sh` on GitHub, `deploy/activate.sh` on the VPS):
+**What a deploy does** (`deploy/build.sh` on the runner, then `deploy/activate.sh`):
 
 1. Compares each app (`apps/api`, `apps/web`) with the commit that is live for it.
    An app with no changes is not rebuilt or restarted: an API-only change leaves
-   the website running untouched. Pushes that only touch `*.md` or `docs/` don't
+   the website running untouched. Pushes that only touch `*.md` files don't
    deploy at all.
-2. Builds what changed on the GitHub runner: the API with production-only
-   `node_modules`, the web app as a Next.js standalone server. This step only
+2. Builds what changed on the GitHub Actions runner installed on the VPS
+   (step 6). It keeps `node_modules` and the Next.js build cache between
+   deploys, so only changed code is recompiled. The API gets production-only
+   `node_modules`, the web app a Next.js standalone server. This step only
    compiles: there is no type-check or lint gate, so check types locally
    (`pnpm build`, or your editor) before pushing. A release that crashes on
    start is caught by the health check in step 4.
-3. rsyncs it to `releases/<app>/<timestamp>-<sha>/` on the VPS. Files that didn't
-   change are hard-linked from the live release, so usually only a few MB travel.
+3. rsyncs it to `releases/<app>/<timestamp>-<sha>/`. Files that didn't change
+   are hard-linked from the live release, so usually only a few MB are copied.
 4. Points `releases/<app>/current` at the new release. Runs migrate + RLS + seed
    only if the schema, migrations, seed/RLS code or `.env.production` changed.
    Recreates only the changed container and checks `/api/health` and the web root.
 5. If anything fails, it points `current` back at the previous release and
    restarts it. The site stays on the last good version.
+6. Finally checks `NEXT_PUBLIC_API_URL/health` through the public URL every 5s
+   for up to 2 minutes; the run fails if it never answers.
 
 The api/web containers run a small runtime image (`deploy/runtime.Dockerfile`,
-Node 20 + OpenSSL) with the release folder mounted at `/app`. The VPS needs no
-GitHub credentials, and deploys are queued (never two at once). The last 5
-releases per app are kept.
+Node 20 + OpenSSL) with the release folder mounted at `/app`. Deploys are queued
+(never two at once). The last 5 releases per app are kept.
 
 ---
 
@@ -168,10 +171,37 @@ gh secret set VPS_USER --body "root"
 gh secret set VPS_SSH_KEY < path/to/github_deploy
 ```
 
-## 6. First deploy
+## 6. Install the deploy runner on the VPS
+
+Deploys run on a GitHub Actions runner on the VPS (label `drawlead-vps`), not on
+GitHub's machines. `deploy/setup-runner.sh` installs it as the unprivileged user
+`ghrunner`, with Node 24 + pnpm, as a systemd service at low CPU/disk priority.
+The runner never gets root: releases are activated over SSH with `VPS_SSH_KEY`,
+which is only on disk while the job is connected (not during `pnpm install` or
+the build).
+
+1. A **repo admin**: GitHub → repo **Settings → Actions → Runners → New
+   self-hosted runner** → Linux. Copy the token from the
+   `./config.sh --url … --token <TOKEN>` line (it expires after 1 hour).
+2. From your machine, in the project folder:
+
+   ```bash
+   scp deploy/setup-runner.sh root@YOUR_VPS_IP:/root/
+   ssh -t root@YOUR_VPS_IP "bash /root/setup-runner.sh"   # paste the token when asked
+   ```
+
+   It ends with `✓ runner 'drawlead-vps' is running`, and the runner shows as
+   **Idle** under Settings → Actions → Runners.
+
+Run the same two commands again (with a new token) to repair or reinstall it.
+Status: `systemctl status 'actions.runner.*'`. Remove it:
+`cd /opt/actions-runner && ./svc.sh stop && ./svc.sh uninstall`, then delete the
+runner under **Settings → Actions → Runners**.
+
+## 7. First deploy
 
 GitHub → **Actions → Deploy → Run workflow** (or just push to `main`). The first run
-takes longest (it uploads both apps in full, about 100 MB). When it's green, visit
+takes longest (fresh `node_modules`, no build cache, both apps copied in full). When it's green, visit
 `https://app.yourdomain.com` (or `http://YOUR_VPS_IP`). API health: `/api/health`.
 
 From then on: **every push to `main` deploys automatically.** There is no separate
@@ -250,6 +280,10 @@ keeping `DIRECT_DATABASE_URL` on the owner for migrations. See
 
 ## Troubleshooting
 
+- **Deploy job stays "Waiting for a runner to pick up this job"** → the VPS runner
+  is offline. On the VPS: `systemctl status 'actions.runner.*'`, then
+  `systemctl restart 'actions.runner.*'`, or reinstall it (step 6). The queued
+  deploy starts as soon as the runner is back.
 - **Deploy job: `.env.production is missing`** → do step 3, then re-run the workflow.
 - **Deploy job: `missing server host` / "Missing repository secret(s)"** → the
   secrets from step 5 aren't set as **repository secrets**. Check they're on the
