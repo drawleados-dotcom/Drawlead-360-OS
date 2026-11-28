@@ -1,4 +1,0 @@
-# Changing this file and pushing to main starts a deploy without a code change
-# (any non-Markdown change does; Markdown is ignored by the Deploy workflow).
-# You can also run it by hand: GitHub -> Actions -> Deploy -> Run workflow.
-last-requested: 2026-11-28
