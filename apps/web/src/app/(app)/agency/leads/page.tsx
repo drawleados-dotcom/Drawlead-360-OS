@@ -80,13 +80,14 @@ export default function AgencyLeadsPage() {
         </Select>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_300px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <StateCard loading={loading && !data} error={error} forbidden={forbidden}>
-          <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-3 2xl:grid-cols-6">
+          {/* One column per stage, each at least 210px; scrolls sideways instead of overlapping. */}
+          <div className="grid auto-cols-[minmax(210px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-2">
             {STAGES.map((s) => {
               const list = leads.filter((l) => l.stage === s.stage);
               return (
-                <div key={s.stage} className="min-w-[200px] rounded-xl bg-slate-100/70 p-2.5">
+                <div key={s.stage} className="min-w-0 rounded-xl bg-slate-100/70 p-2.5">
                   <div className="mb-2 flex items-center justify-between px-1 text-xs font-semibold text-slate-600">
                     <span className="flex items-center gap-1.5"><span className={cn('h-2 w-2 rounded-full', s.tint)} />{s.label} <span className="text-slate-400">{list.length}</span></span>
                     <span className="text-slate-400">{inrShort(list.reduce((n, l) => n + (l.value ?? 0), 0))}</span>

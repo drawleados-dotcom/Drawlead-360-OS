@@ -1,0 +1,98 @@
+import { Logger } from '@nestjs/common';
+import { Prisma, PrismaClient } from '@prisma/client';
+import { ADVERTISING, CONSTRUCTION, HEALTH, productsForIndustry, REAL_ESTATE } from '../common/products';
+import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
+import { ensureDemoOperations } from '../auth/demo-operations';
+import { ensureDemoBackOffice } from '../auth/demo-backoffice';
+import { fillAgencySample } from './agency';
+import { fillHealthSample } from './health';
+import { fillRealEstateSample } from './real-estate';
+import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
+
+/**
+ * Bump when new sample sections are added: customers' businesses marked with
+ * an older version get the new (still empty) sections topped up next time
+ * they are opened.
+ */
+export const SAMPLE_DATA_VERSION = 2;
+
+const logger = new Logger('SampleData');
+
+export interface SampleTarget {
+  businessId: string;
+  accountId: string;
+  ownerUserId: string;
+  industryKey: string | null;
+  subIndustry: string;
+}
+
+/**
+ * Fills every section of a business that is still empty with sample data:
+ * Sales & Marketing, the industry product (agency, clinic, real estate,
+ * construction) or the generic Operations, then Finance and HR. Each section
+ * runs in its own transaction so one failure doesn't block the rest; returns
+ * the names of the sections that failed.
+ */
+export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget): Promise<string[]> {
+  const products = productsForIndustry(t.industryKey);
+  const industryKey = t.industryKey ?? '';
+  const ctx: GeneralCtx = { businessId: t.businessId, accountId: t.accountId, ownerUserId: t.ownerUserId, logins: false, subIndustry: t.subIndustry };
+  const p = { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey, subIndustry: t.subIndustry };
+  const where = { businessId: t.businessId };
+
+  const steps: [string, (tx: Prisma.TransactionClient) => Promise<void>][] = [
+    ['sales', (tx) => ensureDemoLeads(tx, p)],
+    ['marketing', (tx) => ensureDemoMarketing(tx, p)],
+  ];
+  if (products.includes(CONSTRUCTION)) {
+    steps.push(['construction', async (tx) => {
+      await ensureDemoOperations(tx, p);
+      await ensureDemoBackOffice(tx, p);
+    }]);
+  } else if (products.includes(ADVERTISING)) {
+    steps.push(['agency', async (tx) => {
+      if ((await tx.agencyClient.count({ where })) || (await tx.adCampaign.count({ where }))) return;
+      await fillAgencySample(tx, ctx);
+    }]);
+  } else if (products.includes(HEALTH)) {
+    steps.push(['health', async (tx) => {
+      if ((await tx.patient.count({ where })) || (await tx.doctor.count({ where }))) return;
+      await fillHealthSample(tx, ctx);
+    }]);
+  } else if (products.includes(REAL_ESTATE)) {
+    steps.push(['real-estate', async (tx) => {
+      if ((await tx.property.count({ where })) || (await tx.agent.count({ where }))) return;
+      await fillRealEstateSample(tx, ctx);
+    }]);
+  } else {
+    steps.push(
+      ['customers', (tx) => fillCustomers(tx, ctx)],
+      ['projects', (tx) => fillProjects(tx, ctx)],
+      ['inventory', (tx) => fillInventory(tx, ctx)],
+    );
+  }
+  // Finance and HR for everyone (each only fills what is still empty).
+  steps.push(
+    ['finance', (tx) => fillFinance(tx, ctx)],
+    ['hr', (tx) => fillHr(tx, { ...ctx, staff: products.includes(HEALTH) ? 'health' : 'general' })],
+  );
+
+  const failed: string[] = [];
+  for (const [name, run] of steps) {
+    try {
+      await prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, `drawlead-sample-${t.businessId}`);
+          await tx.$executeRawUnsafe(`SELECT set_config('app.current_account_id', $1, true)`, t.accountId);
+          await tx.$executeRawUnsafe(`SELECT set_config('app.current_business_id', $1, true)`, t.businessId);
+          await run(tx);
+        },
+        { timeout: 120_000, maxWait: 20_000 },
+      );
+    } catch (err) {
+      failed.push(name);
+      logger.error(`Sample data "${name}" failed for business ${t.businessId}: ${(err as Error).message}`);
+    }
+  }
+  return failed;
+}

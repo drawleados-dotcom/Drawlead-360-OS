@@ -18,9 +18,7 @@ import { AuthUser, RequestMeta } from '../common/types';
 import { AccessService } from '../rbac/access.service';
 import { ADVERTISING_KEYS, REAL_ESTATE_KEYS } from '../common/products';
 import { LoginDto, RegisterDto } from './auth.dto';
-import { ensureDemoLeads, ensureDemoMarketing } from './demo-leads';
-import { ensureDemoOperations } from './demo-operations';
-import { ensureDemoBackOffice } from './demo-backoffice';
+import { fillBusinessSample, SAMPLE_DATA_VERSION } from '../sample-data';
 
 @Injectable()
 export class AuthService {
@@ -243,9 +241,7 @@ export class AuthService {
             industryKey: industry.key,
           })
         ).business.id;
-      // Sample leads, campaigns and (construction) operations data, so the
-      // demo isn't empty; also back-fills businesses created before these existed.
-      await this.seedDemoBusiness(tx, businessId, user.id, industry);
+      // Sample data is filled when the app opens the business (ensureDemoData).
       return { user, businessId };
     }, { timeout: 30_000, maxWait: 10_000 });
 
@@ -254,14 +250,15 @@ export class AuthService {
   }
 
   /**
-   * Fills the active business with sample leads, campaigns and (construction)
-   * operations data when it is opened, for every user with access to it.
-   * Each module is only filled while it is still empty.
+   * Fills every section of the active business that is still empty with
+   * sample data when it is opened, for every user with access to it (see
+   * src/sample-data). Sample records belong to the account owner.
    *
    * Demo logins (@drawlead.os) are re-checked on every visit so their sample
-   * data is always back-filled. Real businesses are filled once: the time is
-   * stored in business.settings.sampleDataSeededAt, so samples the customer
-   * deletes don't come back. Super-admins looking at a tenant never seed it.
+   * data is always back-filled. Real businesses are filled once per
+   * SAMPLE_DATA_VERSION (stored in business.settings.sampleDataVersion), so
+   * samples the customer deletes don't come back. Super-admins looking at a
+   * tenant never seed it.
    */
   async ensureDemoData(authUser: AuthUser, businessId: string) {
     if (authUser.isSuperAdmin) return { seeded: false };
@@ -269,48 +266,40 @@ export class AuthService {
     const { accountId } = await this.access.resolveContext(authUser, businessId);
     const isDemoLogin = authUser.email.toLowerCase().endsWith(DEMO_DOMAIN);
 
-    const seeded = await this.prisma.$transaction(
-      async (tx) => {
-        await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, `drawlead-demo-${businessId}`);
-        await tx.$executeRawUnsafe(`SELECT set_config('app.current_account_id', $1, true)`, accountId);
-        const biz = await tx.business.findFirst({
-          where: { id: businessId, accountId },
-          select: { industryKey: true, settings: true, account: { select: { ownerUserId: true } } },
-        });
-        if (!biz?.industryKey) return false;
-        const settings = isPlainObject(biz.settings) ? biz.settings : {};
-        if (!isDemoLogin && settings.sampleDataSeededAt) return false;
-        const industry = await tx.industry.findUnique({
-          where: { key: biz.industryKey },
-          select: { key: true, subIndustry: true },
-        });
-        if (!industry) return false;
-        // Sample records belong to the account owner, whoever opened the business.
-        await this.seedDemoBusiness(tx, businessId, biz.account.ownerUserId, industry);
-        if (!isDemoLogin) {
-          await tx.business.update({
-            where: { id: businessId },
-            data: { settings: { ...settings, sampleDataSeededAt: new Date().toISOString() } },
-          });
-        }
-        return true;
-      },
-      { timeout: 30_000, maxWait: 10_000 },
+    const biz = await this.prisma.withTenant({ accountId }, (tx) =>
+      tx.business.findFirst({
+        where: { id: businessId, accountId },
+        select: { industryKey: true, settings: true, account: { select: { ownerUserId: true } } },
+      }),
     );
-    return { seeded };
-  }
+    if (!biz) return { seeded: false };
+    const version = isPlainObject(biz.settings) ? Number(biz.settings.sampleDataVersion ?? 0) : 0;
+    if (!isDemoLogin && version >= SAMPLE_DATA_VERSION) return { seeded: false };
 
-  private async seedDemoBusiness(
-    tx: Prisma.TransactionClient,
-    businessId: string,
-    ownerUserId: string,
-    industry: { key: string; subIndustry: string },
-  ) {
-    const p = { businessId, ownerUserId, industryKey: industry.key, subIndustry: industry.subIndustry };
-    await ensureDemoLeads(tx, p);
-    await ensureDemoMarketing(tx, p);
-    await ensureDemoOperations(tx, p);
-    await ensureDemoBackOffice(tx, p);
+    const industry = biz.industryKey
+      ? await this.prisma.industry.findUnique({ where: { key: biz.industryKey }, select: { subIndustry: true } })
+      : null;
+    const failed = await fillBusinessSample(this.prisma, {
+      businessId,
+      accountId,
+      ownerUserId: biz.account.ownerUserId,
+      industryKey: biz.industryKey,
+      subIndustry: industry?.subIndustry ?? 'General',
+    });
+
+    // Mark real businesses as done only when every section went in, so a
+    // failed section is retried next time.
+    if (!isDemoLogin && failed.length === 0) {
+      await this.prisma.withTenant({ accountId, businessId }, async (tx) => {
+        const fresh = await tx.business.findUnique({ where: { id: businessId }, select: { settings: true } });
+        const settings = isPlainObject(fresh?.settings) ? fresh.settings : {};
+        await tx.business.update({
+          where: { id: businessId },
+          data: { settings: { ...settings, sampleDataVersion: SAMPLE_DATA_VERSION } as Prisma.InputJsonValue },
+        });
+      });
+    }
+    return { seeded: true, failed };
   }
 
   async refresh(refreshToken: string, meta: RequestMeta) {
