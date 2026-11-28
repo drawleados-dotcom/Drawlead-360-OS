@@ -176,6 +176,37 @@ export const PERMISSIONS: Perm[] = [
   { key: 'transport.report.read', department: 'TRANSPORT', description: 'View Transport & Shipping OS reports' },
   { key: 'transport.settings.manage', department: 'TRANSPORT', description: 'Shipment & vehicle categories, rates, delivery & alert settings' },
   { key: 'transport.data.all', department: 'TRANSPORT', description: 'See every trip & shipment (not just the ones assigned to you)' },
+
+  // Retail OS (only reachable for retail businesses - product-gated)
+  { key: 'retail.dashboard.view', department: 'RETAIL', description: 'View Retail OS dashboard' },
+  { key: 'retail.product.read', department: 'RETAIL', description: 'View products, variants, prices & images' },
+  { key: 'retail.product.manage', department: 'RETAIL', description: 'Add / edit products, variants, prices, images, categories & brands; bulk import' },
+  { key: 'retail.inventory.read', department: 'RETAIL', description: 'View stock by store & warehouse, batches, serial numbers & movements' },
+  { key: 'retail.inventory.manage', department: 'RETAIL', description: 'Adjust stock, transfer between locations, record batches & serial numbers' },
+  { key: 'retail.order.read', department: 'RETAIL', description: 'View orders from every sales channel' },
+  { key: 'retail.order.manage', department: 'RETAIL', description: 'Create & edit orders, change status, take payments, raise return requests' },
+  { key: 'retail.pos.use', department: 'RETAIL', description: 'Use the POS: bill customers, open & close the cash register' },
+  { key: 'retail.whatsapp.read', department: 'RETAIL', description: 'View WhatsApp conversations' },
+  { key: 'retail.whatsapp.reply', department: 'RETAIL', description: 'Reply on WhatsApp, assign chats and turn them into orders' },
+  { key: 'retail.whatsapp.manage', department: 'RETAIL', description: 'Connect the WhatsApp Business number, sync templates, automatic messages' },
+  { key: 'retail.customer.read', department: 'RETAIL', description: 'View customers, purchase history & loyalty' },
+  { key: 'retail.customer.manage', department: 'RETAIL', description: 'Add / edit customers, addresses, segments, consent, loyalty & feedback' },
+  { key: 'retail.supplier.read', department: 'RETAIL', description: 'View suppliers, purchase orders, goods received & balances' },
+  { key: 'retail.supplier.manage', department: 'RETAIL', description: 'Add suppliers, raise purchase orders, record purchase bills & supplier payments' },
+  { key: 'retail.purchase.receive', department: 'RETAIL', description: 'Receive goods into stock (goods received note)' },
+  { key: 'retail.location.manage', department: 'RETAIL', description: 'Create & edit stores and warehouses, assign managers' },
+  { key: 'retail.delivery.read', department: 'RETAIL', description: 'View deliveries & proof of delivery' },
+  { key: 'retail.delivery.manage', department: 'RETAIL', description: 'Create deliveries, assign delivery staff, handle failed deliveries' },
+  { key: 'retail.delivery.update', department: 'RETAIL', description: 'Delivery app: update own deliveries, collect cash, capture proof of delivery' },
+  { key: 'retail.return.read', department: 'RETAIL', description: 'View returns & refunds' },
+  { key: 'retail.return.manage', department: 'RETAIL', description: 'Approve / reject returns, restock, refund & replace' },
+  { key: 'retail.finance.read', department: 'RETAIL', description: 'View retail sales, collections, expenses, tax summary & profit and loss' },
+  { key: 'retail.finance.manage', department: 'RETAIL', description: 'Record operating expenses and collect outstanding payments' },
+  { key: 'retail.promotion.read', department: 'RETAIL', description: 'View promotions, coupons, loyalty & campaigns' },
+  { key: 'retail.promotion.manage', department: 'RETAIL', description: 'Create promotions & coupons, send WhatsApp campaigns' },
+  { key: 'retail.report.read', department: 'RETAIL', description: 'View Retail OS reports & export them' },
+  { key: 'retail.settings.manage', department: 'RETAIL', description: 'Store settings: tax, units, order & stock rules, loyalty, payments, notifications' },
+  { key: 'retail.data.all', department: 'RETAIL', description: 'See every order & WhatsApp chat (not just the ones assigned to you)' },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -220,6 +251,20 @@ const TRANSPORT_OPS_READ = [
 const TRANSPORT_ALL = ALL.filter((k) => k.startsWith('transport.'));
 /** Staff dashboards for transport roles (no clinical dashboards). */
 const TRANSPORT_DASHBOARDS = ['transport.dashboard.view', 'sales.dashboard.view', 'operations.dashboard.view', 'hr.dashboard.view'];
+
+/** Non-financial Retail OS visibility for generic managers. */
+const RETAIL_OPS_READ = [
+  'retail.dashboard.view', 'retail.product.read', 'retail.inventory.read', 'retail.order.read', 'retail.whatsapp.read',
+  'retail.customer.read', 'retail.supplier.read', 'retail.delivery.read', 'retail.return.read', 'retail.promotion.read',
+  'retail.report.read', 'retail.data.all',
+];
+const RETAIL_ALL = ALL.filter((k) => k.startsWith('retail.'));
+/** Counter work: billing, orders, WhatsApp chats and customers. */
+const RETAIL_COUNTER = [
+  'retail.dashboard.view', 'retail.product.read', 'retail.inventory.read', 'retail.order.read', 'retail.order.manage',
+  'retail.pos.use', 'retail.whatsapp.read', 'retail.whatsapp.reply', 'retail.customer.read', 'retail.customer.manage',
+  'retail.delivery.read', 'retail.return.read', 'retail.promotion.read', 'retail.data.all',
+];
 /** Everyday agency production work: projects + the task board. */
 const AGENCY_WORK = ['operations.project.read', 'operations.task.read', 'operations.task.manage'];
 
@@ -267,6 +312,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       ...AGENCY_OPS_READ,
       ...AGRI_OPS_READ,
       ...TRANSPORT_OPS_READ,
+      ...RETAIL_OPS_READ,
     ],
   },
   {
@@ -310,6 +356,8 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'transport.dashboard.view', 'transport.shipment.read', 'transport.trip.read', 'transport.fleet.read',
       'transport.driver.read', 'transport.freight.read', 'transport.document.read',
       'transport.billing.read', 'transport.billing.manage', 'transport.report.read', 'transport.data.all',
+      'retail.dashboard.view', 'retail.order.read', 'retail.customer.read', 'retail.supplier.read', 'retail.delivery.read',
+      'retail.return.read', 'retail.finance.read', 'retail.finance.manage', 'retail.report.read', 'retail.data.all',
     ],
   },
   {
@@ -318,7 +366,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
       ...READS.filter(
-        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && k !== 'hr.payroll.read',
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && k !== 'hr.payroll.read',
       ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
@@ -464,10 +512,12 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
   {
     name: 'Sales Executive',
     slug: 'sales-executive',
-    description: 'Wins new business: captures and follows up leads, converts them into clients.',
+    description: 'Wins new business and serves customers: leads, clients; in Retail OS the counter, POS, orders and WhatsApp chats.',
     permissions: [
       // data.all only widens client visibility here: no campaign / money permissions.
       'agency.dashboard.view', 'agency.client.read', 'agency.data.all',
+      // Retail OS: counter staff see every order & chat of their branch (branch-scoped logins see only their branch).
+      ...RETAIL_COUNTER,
       'sales.dashboard.view', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
       'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
       'operations.task.read', 'operations.task.manage',
@@ -613,6 +663,61 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
     ],
   },
+  // Retail OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Store Manager',
+    slug: 'store-manager',
+    description: 'Runs the stores: products, stock, POS, orders from every channel, WhatsApp, purchases, deliveries, returns, finance, promotions and reports.',
+    permissions: [
+      ...RETAIL_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
+      'marketing.campaign.read', 'website.view',
+      'operations.task.read', 'operations.task.manage',
+      'finance.invoice.read', 'finance.payment.read', 'finance.expense.read', 'finance.expense.manage', 'finance.budget.read',
+      'hr.employee.read', 'hr.employee.manage', 'hr.attendance.read', 'hr.attendance.manage',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Branch Manager',
+    slug: 'branch-manager',
+    description: 'Runs one store: counter, orders, stock & transfers, goods received, deliveries, returns and staff attendance. Give a branch-scoped login to limit it to that branch.',
+    permissions: [
+      ...RETAIL_COUNTER,
+      'retail.inventory.manage', 'retail.purchase.receive', 'retail.supplier.read',
+      'retail.delivery.manage', 'retail.return.manage', 'retail.finance.read', 'retail.report.read',
+      'sales.dashboard.view', 'hr.dashboard.view', 'sales.customer.read', 'sales.customer.manage',
+      'hr.employee.read', 'hr.attendance.read', 'hr.attendance.manage',
+    ],
+  },
+  {
+    name: 'Inventory Manager',
+    slug: 'inventory-manager',
+    description: 'Products, prices, stock in every store & warehouse, transfers, adjustments, batches, serial numbers and goods received.',
+    permissions: [
+      'retail.dashboard.view', 'retail.product.read', 'retail.product.manage', 'retail.inventory.read', 'retail.inventory.manage',
+      'retail.purchase.receive', 'retail.supplier.read', 'retail.order.read', 'retail.return.read', 'retail.report.read', 'retail.data.all',
+      'operations.dashboard.view',
+    ],
+  },
+  {
+    name: 'Purchase Manager',
+    slug: 'purchase-manager',
+    description: 'Suppliers, purchase orders, goods received, purchase bills and supplier payments.',
+    permissions: [
+      'retail.dashboard.view', 'retail.product.read', 'retail.inventory.read', 'retail.supplier.read', 'retail.supplier.manage',
+      'retail.purchase.receive', 'retail.report.read', 'retail.data.all',
+      'finance.expense.read',
+    ],
+  },
+  {
+    name: 'Delivery Person',
+    slug: 'delivery-person',
+    description: 'Delivery app: own deliveries, call & navigate, collect cash on delivery, proof of delivery.',
+    permissions: ['retail.delivery.update'],
+  },
   // Health OS only (see PRODUCT_ONLY_ROLES)
   {
     name: 'Doctor',
@@ -675,7 +780,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     // Construction OS + Real Estate OS + Advertising & Marketing OS + Agriculture OS buyers (see PRODUCT_ONLY_ROLES).
     name: 'Client',
     slug: 'client',
-    description: 'Client portal: sees only their own projects / property deals / produce purchases / shipments, shared documents, invoices and payments.',
+    description: 'Client / customer portal: sees only their own projects / property deals / produce purchases / shipments / store orders, shared documents, invoices and payments.',
     permissions: ['portal.view'],
   },
 ];

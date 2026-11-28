@@ -55,6 +55,7 @@ enum Department {
   AGENCY // Advertising & Marketing OS modules
   AGRICULTURE // Agriculture OS modules
   TRANSPORT // Transport & Shipping OS modules
+  RETAIL // Retail OS modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -273,6 +274,45 @@ model Business {
   transportDocuments TransportDocument[]
   transportEnquiries TransportEnquiry[]
 
+  retailLocations        RetailLocation[]
+  retailCategories       RetailCategory[]
+  retailBrands           RetailBrand[]
+  retailProducts         RetailProduct[]
+  retailVariants         RetailVariant[]
+  retailProductImages    RetailProductImage[]
+  retailStock            RetailStock[]
+  retailBatches          RetailBatch[]
+  retailSerials          RetailSerial[]
+  retailStockMovements   RetailStockMovement[]
+  retailTransfers        RetailStockTransfer[]
+  retailTransferItems    RetailStockTransferItem[]
+  retailCustomers        RetailCustomer[]
+  retailAddresses        RetailCustomerAddress[]
+  retailLoyalty          RetailLoyaltyEntry[]
+  retailFeedback         RetailFeedback[]
+  retailSuppliers        RetailSupplier[]
+  retailPurchaseOrders   RetailPurchaseOrder[]
+  retailPoItems          RetailPurchaseOrderItem[]
+  retailReceipts         RetailGoodsReceipt[]
+  retailReceiptItems     RetailGoodsReceiptItem[]
+  retailSupplierPayments RetailSupplierPayment[]
+  retailOrders           RetailOrder[]
+  retailOrderItems       RetailOrderItem[]
+  retailOrderPayments    RetailOrderPayment[]
+  retailOrderEvents      RetailOrderEvent[]
+  retailRegisters        RetailRegisterSession[]
+  retailCashEntries      RetailCashEntry[]
+  retailDeliveries       RetailDelivery[]
+  retailReturns          RetailReturn[]
+  retailReturnItems      RetailReturnItem[]
+  retailRefunds          RetailRefund[]
+  retailPromotions       RetailPromotion[]
+  retailWaConnection     RetailWaConnection?
+  retailWaTemplates      RetailWaTemplate[]
+  retailConversations    RetailWaConversation[]
+  retailWaMessages       RetailWaMessage[]
+  retailCampaigns        RetailCampaign[]
+
   @@unique([accountId, slug])
   @@index([accountId])
   @@index([industryKey])
@@ -294,13 +334,14 @@ model Branch {
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 
-  business    Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  memberships Membership[]
-  leads       Lead[]
-  projects    Project[]
-  employees   Employee[]
-  agents      Agent[]
-  properties  Property[]
+  business        Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  memberships     Membership[]
+  leads           Lead[]
+  projects        Project[]
+  employees       Employee[]
+  agents          Agent[]
+  properties      Property[]
+  retailLocations RetailLocation[]
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -511,22 +552,28 @@ model Customer {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  business           Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  portalUser         User?              @relation("CustomerPortalUser", fields: [userId], references: [id], onDelete: SetNull)
-  leads              Lead[]
-  projects           Project[]
-  invoices           Invoice[]
-  payments           Payment[]
-  patient            Patient?
-  siteVisits         SiteVisit[]
-  deals              Deal[]
-  files              EstateFile[]
-  agencyClient       AgencyClient?
-  produceSales       ProduceSale[]
-  shipments          Shipment[]
-  freightBookings    FreightBooking[]
-  warehouseItems     WarehouseItem[]
-  transportEnquiries TransportEnquiry[]
+  business            Business                @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  portalUser          User?                   @relation("CustomerPortalUser", fields: [userId], references: [id], onDelete: SetNull)
+  leads               Lead[]
+  projects            Project[]
+  invoices            Invoice[]
+  payments            Payment[]
+  patient             Patient?
+  siteVisits          SiteVisit[]
+  deals               Deal[]
+  files               EstateFile[]
+  agencyClient        AgencyClient?
+  produceSales        ProduceSale[]
+  shipments           Shipment[]
+  freightBookings     FreightBooking[]
+  warehouseItems      WarehouseItem[]
+  transportEnquiries  TransportEnquiry[]
+  retailProfile       RetailCustomer?
+  retailAddresses     RetailCustomerAddress[]
+  retailLoyalty       RetailLoyaltyEntry[]
+  retailFeedback      RetailFeedback[]
+  retailOrders        RetailOrder[]
+  retailConversations RetailWaConversation[]
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -1087,6 +1134,7 @@ model Invoice {
   produceSale     ProduceSale?
   shipments       Shipment[]
   freightBooking  FreightBooking?
+  retailOrder     RetailOrder?
 
   @@unique([businessId, number])
   @@index([businessId, status])
@@ -3391,4 +3439,1198 @@ model TransportEnquiry {
   @@index([businessId, status])
   @@index([customerId])
   @@map("transport_enquiries")
+}
+
+// ── Retail OS (industry product) ─────────────────────────────────────────────
+// For every retail business (the whole Retail category): stores, branches and
+// warehouses, a product catalogue with variants, batch / serial tracked stock
+// per location with reservations, one order book for every sales channel
+// (store POS, WhatsApp, website, Instagram, Facebook, marketplaces, wholesale),
+// official WhatsApp Business Cloud API inbox, suppliers and purchases,
+// deliveries, returns and refunds, promotions and loyalty.
+// Customers are the generic Sales customers (RetailCustomer adds the retail
+// profile); order invoices and payments are mirrored to Finance, operating
+// expenses are Finance expenses. Money and quantities are exact decimals.
+// RLS policies: prisma/rls.sql.
+
+enum RetailLocationType {
+  STORE
+  WAREHOUSE
+}
+
+enum RetailProductType {
+  GROCERY
+  FASHION
+  JEWELLERY
+  ELECTRONICS
+  FURNITURE
+  BEAUTY
+  PHARMACY
+  GENERAL
+}
+
+enum RetailProductStatus {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+enum RetailMoveType {
+  OPENING
+  PURCHASE
+  SALE
+  RETURN
+  TRANSFER_OUT
+  TRANSFER_IN
+  ADJUSTMENT
+  DAMAGE
+}
+
+enum RetailSerialStatus {
+  IN_STOCK
+  RESERVED
+  SOLD
+  RETURNED
+  DEFECTIVE
+}
+
+enum RetailTransferStatus {
+  IN_TRANSIT
+  RECEIVED
+  CANCELLED
+}
+
+enum RetailChannel {
+  STORE
+  WHATSAPP
+  WEBSITE
+  INSTAGRAM
+  FACEBOOK
+  MARKETPLACE
+  WHOLESALE
+}
+
+enum RetailOrderStatus {
+  DRAFT
+  PENDING_CONFIRMATION
+  CONFIRMED
+  PROCESSING
+  PACKED
+  READY_FOR_PICKUP
+  OUT_FOR_DELIVERY
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  RETURNED
+}
+
+enum RetailFulfilment {
+  IN_STORE
+  PICKUP
+  DELIVERY
+}
+
+enum RetailPaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+/// What the order has done to stock so far (so every transition is applied exactly once).
+enum RetailStockState {
+  NONE
+  RESERVED
+  DEDUCTED
+  RESTOCKED
+}
+
+enum RetailPayMethod {
+  CASH
+  CARD
+  UPI
+  BANK_TRANSFER
+  WALLET
+  STORE_CREDIT
+  COD
+  OTHER
+}
+
+enum RetailRegisterStatus {
+  OPEN
+  CLOSED
+}
+
+enum RetailPoStatus {
+  DRAFT
+  ORDERED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum RetailDeliveryStatus {
+  PENDING
+  ASSIGNED
+  PICKED_UP
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  RETURNED
+  CANCELLED
+}
+
+enum RetailReturnStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum RetailReturnResolution {
+  REFUND
+  REPLACEMENT
+  STORE_CREDIT
+}
+
+enum RetailPromoType {
+  PERCENT
+  FLAT
+}
+
+enum RetailPromoScope {
+  ORDER
+  CATEGORY
+  PRODUCT
+}
+
+enum RetailWaConnStatus {
+  CONNECTED
+  ERROR
+  DISCONNECTED
+}
+
+enum RetailConvStatus {
+  NEW_ENQUIRY
+  OPEN
+  CLOSED
+}
+
+enum RetailMsgDirection {
+  IN
+  OUT
+}
+
+enum RetailMsgStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  RECEIVED
+}
+
+enum RetailCampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  CANCELLED
+}
+
+/// Stores and warehouses. A store can be linked to a platform Branch (branch-scoped staff see only its stock and orders).
+model RetailLocation {
+  id            String             @id @default(uuid()) @db.Uuid
+  businessId    String             @db.Uuid
+  branchId      String?            @db.Uuid
+  code          String // ST-01, WH-01
+  name          String
+  type          RetailLocationType @default(STORE)
+  address       String?
+  city          String?
+  state         String?
+  pincode       String?
+  phone         String?
+  managerUserId String?            @db.Uuid
+  isDefault     Boolean            @default(false)
+  active        Boolean            @default(true)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  business  Business                @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch    Branch?                 @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  stock     RetailStock[]
+  batches   RetailBatch[]
+  serials   RetailSerial[]
+  movements RetailStockMovement[]
+  orders    RetailOrder[]
+  registers RetailRegisterSession[]
+
+  @@unique([businessId, code])
+  @@index([businessId])
+  @@map("retail_locations")
+}
+
+/// Categories with one level of subcategories (parentId).
+model RetailCategory {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  parentId   String?  @db.Uuid
+  name       String
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  parent   RetailCategory?  @relation("RetailCategoryTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children RetailCategory[] @relation("RetailCategoryTree")
+  products RetailProduct[]
+
+  @@index([businessId, parentId])
+  @@map("retail_categories")
+}
+
+model RetailBrand {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  name       String
+  createdAt  DateTime @default(now())
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  products RetailProduct[]
+
+  @@unique([businessId, name])
+  @@map("retail_brands")
+}
+
+/// A product; what is sold and stocked is always one of its variants (simple products have one default variant).
+model RetailProduct {
+  id             String              @id @default(uuid()) @db.Uuid
+  businessId     String              @db.Uuid
+  name           String
+  description    String?
+  productType    RetailProductType   @default(GENERAL)
+  categoryId     String?             @db.Uuid
+  brandId        String?             @db.Uuid
+  unit           String              @default("pcs") // pcs | kg | g | l | ml | box | pack | pair | set | m
+  hsnCode        String?
+  taxRate        Decimal             @default(0) @db.Decimal(5, 2) // GST %
+  /// Selling prices include tax (Indian MRP style) when true.
+  taxInclusive   Boolean             @default(true)
+  trackBatches   Boolean             @default(false) // batch & expiry (grocery, pharmacy, beauty)
+  trackSerials   Boolean             @default(false) // serial / IMEI (electronics, jewellery)
+  /// [{ name: "Size", values: ["S","M","L"] }]
+  variantOptions Json                @default("[]")
+  /// { material: "Cotton", warranty: "1 year" }
+  attributes     Json                @default("{}")
+  status         RetailProductStatus @default(ACTIVE)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  business Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  category RetailCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brand    RetailBrand?         @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  variants RetailVariant[]
+  images   RetailProductImage[]
+
+  @@index([businessId, status])
+  @@index([businessId, categoryId])
+  @@index([businessId, name])
+  @@map("retail_products")
+}
+
+model RetailVariant {
+  id            String   @id @default(uuid()) @db.Uuid
+  businessId    String   @db.Uuid
+  productId     String   @db.Uuid
+  name          String   @default("Default") // "M / Blue"
+  /// { Size: "M", Colour: "Blue" }
+  options       Json     @default("{}")
+  sku           String
+  barcode       String?
+  purchasePrice Decimal  @default(0) @db.Decimal(12, 2)
+  sellingPrice  Decimal  @default(0) @db.Decimal(12, 2)
+  mrp           Decimal? @db.Decimal(12, 2)
+  /// Low-stock alert when available stock at a location falls to this.
+  reorderLevel  Decimal  @default(0) @db.Decimal(12, 3)
+  isDefault     Boolean  @default(false)
+  active        Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  business  Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product   RetailProduct         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  stock     RetailStock[]
+  batches   RetailBatch[]
+  serials   RetailSerial[]
+  movements RetailStockMovement[]
+
+  @@unique([businessId, sku])
+  @@unique([businessId, barcode])
+  @@index([productId])
+  @@map("retail_variants")
+}
+
+model RetailProductImage {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  productId  String   @db.Uuid
+  name       String
+  mimeType   String
+  size       Int      @default(0)
+  storageKey String
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  product  RetailProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@index([businessId])
+  @@map("retail_product_images")
+}
+
+/// Stock of one variant at one location. available = onHand - reserved; never negative (checked in SQL).
+model RetailStock {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  variantId  String   @db.Uuid
+  locationId String   @db.Uuid
+  onHand     Decimal  @default(0) @db.Decimal(14, 3)
+  reserved   Decimal  @default(0) @db.Decimal(14, 3)
+  updatedAt  DateTime @updatedAt
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  variant  RetailVariant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  location RetailLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([variantId, locationId])
+  @@index([businessId, locationId])
+  @@map("retail_stock")
+}
+
+model RetailBatch {
+  id         String    @id @default(uuid()) @db.Uuid
+  businessId String    @db.Uuid
+  variantId  String    @db.Uuid
+  locationId String    @db.Uuid
+  batchNo    String
+  mfgDate    DateTime? @db.Date
+  expiryDate DateTime? @db.Date
+  quantity   Decimal   @default(0) @db.Decimal(14, 3)
+  costPrice  Decimal   @default(0) @db.Decimal(12, 2)
+  createdAt  DateTime  @default(now())
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  variant  RetailVariant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  location RetailLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([variantId, locationId, batchNo])
+  @@index([businessId, expiryDate])
+  @@map("retail_batches")
+}
+
+model RetailSerial {
+  id          String             @id @default(uuid()) @db.Uuid
+  businessId  String             @db.Uuid
+  variantId   String             @db.Uuid
+  locationId  String?            @db.Uuid
+  serialNo    String
+  status      RetailSerialStatus @default(IN_STOCK)
+  orderItemId String?            @db.Uuid
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  variant  RetailVariant   @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  location RetailLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  @@unique([variantId, serialNo])
+  @@index([businessId, serialNo])
+  @@index([variantId, locationId, status])
+  @@map("retail_serials")
+}
+
+/// Every change to on-hand stock (reservations are not movements).
+model RetailStockMovement {
+  id           String         @id @default(uuid()) @db.Uuid
+  businessId   String         @db.Uuid
+  variantId    String         @db.Uuid
+  locationId   String         @db.Uuid
+  type         RetailMoveType
+  quantity     Decimal        @db.Decimal(14, 3) // signed
+  balanceAfter Decimal        @db.Decimal(14, 3)
+  unitCost     Decimal        @default(0) @db.Decimal(12, 2)
+  batchNo      String?
+  refType      String? // ORDER | GRN | TRANSFER | RETURN | ADJUSTMENT
+  refId        String?        @db.Uuid
+  refNumber    String?
+  note         String?
+  userId       String?        @db.Uuid
+  createdAt    DateTime       @default(now())
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  variant  RetailVariant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  location RetailLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@index([variantId, createdAt])
+  @@index([locationId, createdAt])
+  @@map("retail_stock_movements")
+}
+
+model RetailStockTransfer {
+  id               String               @id @default(uuid()) @db.Uuid
+  businessId       String               @db.Uuid
+  number           String // TRF-0001
+  fromLocationId   String               @db.Uuid
+  toLocationId     String               @db.Uuid
+  status           RetailTransferStatus @default(IN_TRANSIT)
+  note             String?
+  createdByUserId  String?              @db.Uuid
+  receivedByUserId String?              @db.Uuid
+  receivedAt       DateTime?
+  createdAt        DateTime             @default(now())
+
+  business Business                  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items    RetailStockTransferItem[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@map("retail_stock_transfers")
+}
+
+model RetailStockTransferItem {
+  id         String  @id @default(uuid()) @db.Uuid
+  businessId String  @db.Uuid
+  transferId String  @db.Uuid
+  variantId  String  @db.Uuid
+  quantity   Decimal @db.Decimal(14, 3)
+  batchNo    String?
+  serials    Json    @default("[]")
+
+  business Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  transfer RetailStockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  @@index([transferId])
+  @@map("retail_stock_transfer_items")
+}
+
+/// Retail profile of a generic Sales customer: loyalty, store credit, segment, consent.
+model RetailCustomer {
+  id               String    @id @default(uuid()) @db.Uuid
+  businessId       String    @db.Uuid
+  customerId       String    @unique @db.Uuid
+  /// Phone as digits with country code (919876543210), used to match WhatsApp senders.
+  waPhone          String?
+  segment          String    @default("Regular") // Regular | VIP | Wholesale | New | Inactive (configurable)
+  loyaltyPoints    Int       @default(0)
+  storeCredit      Decimal   @default(0) @db.Decimal(12, 2)
+  discountPct      Decimal   @default(0) @db.Decimal(5, 2)
+  gstin            String?
+  birthday         DateTime? @db.Date
+  whatsappOptIn    Boolean   @default(false)
+  whatsappOptInAt  DateTime?
+  smsOptIn         Boolean   @default(false)
+  emailOptIn       Boolean   @default(false)
+  preferredChannel String    @default("WHATSAPP") // WHATSAPP | SMS | EMAIL | PHONE | NONE
+  tags             Json      @default("[]")
+  totalSpent       Decimal   @default(0) @db.Decimal(14, 2)
+  ordersCount      Int       @default(0)
+  lastOrderAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, waPhone])
+  @@index([businessId, segment])
+  @@map("retail_customers")
+}
+
+model RetailCustomerAddress {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  customerId String   @db.Uuid
+  label      String   @default("Home")
+  line1      String
+  line2      String?
+  landmark   String?
+  city       String?
+  state      String?
+  pincode    String?
+  phone      String?
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([businessId])
+  @@map("retail_customer_addresses")
+}
+
+model RetailLoyaltyEntry {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  customerId String   @db.Uuid
+  points     Int // signed
+  reason     String // EARN | REDEEM | ADJUST | REVERSAL
+  orderId    String?  @db.Uuid
+  note       String?
+  userId     String?  @db.Uuid
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+  @@index([businessId])
+  @@map("retail_loyalty_entries")
+}
+
+model RetailFeedback {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  customerId String   @db.Uuid
+  orderId    String?  @db.Uuid
+  rating     Int // 1-5
+  comment    String?
+  channel    String   @default("STORE")
+  userId     String?  @db.Uuid
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@index([customerId])
+  @@map("retail_feedback")
+}
+
+model RetailSupplier {
+  id               String   @id @default(uuid()) @db.Uuid
+  businessId       String   @db.Uuid
+  code             String // SUP-001
+  name             String
+  contactName      String?
+  phone            String?
+  email            String?
+  gstin            String?
+  address          String?
+  city             String?
+  paymentTermsDays Int      @default(30)
+  openingBalance   Decimal  @default(0) @db.Decimal(14, 2)
+  notes            String?
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  business Business                @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  orders   RetailPurchaseOrder[]
+  receipts RetailGoodsReceipt[]
+  payments RetailSupplierPayment[]
+
+  @@unique([businessId, code])
+  @@index([businessId, name])
+  @@map("retail_suppliers")
+}
+
+model RetailPurchaseOrder {
+  id              String         @id @default(uuid()) @db.Uuid
+  businessId      String         @db.Uuid
+  number          String // PO-0001
+  supplierId      String         @db.Uuid
+  locationId      String         @db.Uuid
+  status          RetailPoStatus @default(DRAFT)
+  orderDate       DateTime       @db.Date
+  expectedDate    DateTime?      @db.Date
+  subtotal        Decimal        @default(0) @db.Decimal(14, 2)
+  taxAmount       Decimal        @default(0) @db.Decimal(14, 2)
+  total           Decimal        @default(0) @db.Decimal(14, 2)
+  notes           String?
+  createdByUserId String?        @db.Uuid
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  business Business                  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  supplier RetailSupplier            @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  items    RetailPurchaseOrderItem[]
+  receipts RetailGoodsReceipt[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([supplierId])
+  @@map("retail_purchase_orders")
+}
+
+model RetailPurchaseOrderItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  businessId  String  @db.Uuid
+  poId        String  @db.Uuid
+  variantId   String  @db.Uuid
+  description String
+  quantity    Decimal @db.Decimal(14, 3)
+  receivedQty Decimal @default(0) @db.Decimal(14, 3)
+  unitCost    Decimal @db.Decimal(12, 2)
+  taxRate     Decimal @default(0) @db.Decimal(5, 2)
+  lineTotal   Decimal @db.Decimal(14, 2)
+
+  business Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  po       RetailPurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+
+  @@index([poId])
+  @@map("retail_purchase_order_items")
+}
+
+/// Goods received (stock in). With the supplier's bill number it is the purchase invoice.
+model RetailGoodsReceipt {
+  id                  String    @id @default(uuid()) @db.Uuid
+  businessId          String    @db.Uuid
+  number              String // GRN-0001
+  poId                String?   @db.Uuid
+  supplierId          String    @db.Uuid
+  locationId          String    @db.Uuid
+  receivedAt          DateTime
+  supplierInvoiceNo   String?
+  supplierInvoiceDate DateTime? @db.Date
+  dueDate             DateTime? @db.Date
+  subtotal            Decimal   @default(0) @db.Decimal(14, 2)
+  taxAmount           Decimal   @default(0) @db.Decimal(14, 2)
+  total               Decimal   @default(0) @db.Decimal(14, 2)
+  amountPaid          Decimal   @default(0) @db.Decimal(14, 2)
+  notes               String?
+  receivedByUserId    String?   @db.Uuid
+  createdAt           DateTime  @default(now())
+
+  business Business                 @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  supplier RetailSupplier           @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  po       RetailPurchaseOrder?     @relation(fields: [poId], references: [id], onDelete: SetNull)
+  items    RetailGoodsReceiptItem[]
+  payments RetailSupplierPayment[]
+
+  @@unique([businessId, number])
+  @@index([businessId, receivedAt])
+  @@index([supplierId])
+  @@map("retail_goods_receipts")
+}
+
+model RetailGoodsReceiptItem {
+  id          String    @id @default(uuid()) @db.Uuid
+  businessId  String    @db.Uuid
+  grnId       String    @db.Uuid
+  poItemId    String?   @db.Uuid
+  variantId   String    @db.Uuid
+  description String
+  quantity    Decimal   @db.Decimal(14, 3)
+  unitCost    Decimal   @db.Decimal(12, 2)
+  taxRate     Decimal   @default(0) @db.Decimal(5, 2)
+  lineTotal   Decimal   @db.Decimal(14, 2)
+  batchNo     String?
+  expiryDate  DateTime? @db.Date
+  serials     Json      @default("[]")
+
+  business Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  grn      RetailGoodsReceipt @relation(fields: [grnId], references: [id], onDelete: Cascade)
+
+  @@index([grnId])
+  @@map("retail_goods_receipt_items")
+}
+
+model RetailSupplierPayment {
+  id              String          @id @default(uuid()) @db.Uuid
+  businessId      String          @db.Uuid
+  supplierId      String          @db.Uuid
+  grnId           String?         @db.Uuid
+  amount          Decimal         @db.Decimal(14, 2)
+  date            DateTime        @db.Date
+  method          RetailPayMethod @default(BANK_TRANSFER)
+  reference       String?
+  note            String?
+  expenseId       String?         @db.Uuid // mirrored Finance expense
+  createdByUserId String?         @db.Uuid
+  createdAt       DateTime        @default(now())
+
+  business Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  supplier RetailSupplier      @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  grn      RetailGoodsReceipt? @relation(fields: [grnId], references: [id], onDelete: SetNull)
+
+  @@index([supplierId, date])
+  @@index([businessId, date])
+  @@map("retail_supplier_payments")
+}
+
+/// One order book for every sales channel.
+model RetailOrder {
+  id              String              @id @default(uuid()) @db.Uuid
+  businessId      String              @db.Uuid
+  number          String // ORD-00001
+  channel         RetailChannel
+  status          RetailOrderStatus   @default(DRAFT)
+  fulfilment      RetailFulfilment    @default(IN_STORE)
+  locationId      String              @db.Uuid
+  customerId      String?             @db.Uuid
+  customerName    String?
+  customerPhone   String?
+  /// Delivery address snapshot { line1, line2, landmark, city, state, pincode, phone }
+  shippingAddress Json?
+  conversationId  String?             @db.Uuid
+  assignedUserId  String?             @db.Uuid
+  createdByUserId String?             @db.Uuid
+  registerId      String?             @db.Uuid
+  externalRef     String? // marketplace / website order id
+  subtotal        Decimal             @default(0) @db.Decimal(14, 2) // before tax (tax-exclusive line values)
+  itemDiscount    Decimal             @default(0) @db.Decimal(14, 2)
+  orderDiscount   Decimal             @default(0) @db.Decimal(14, 2)
+  promotionId     String?             @db.Uuid
+  couponCode      String?
+  loyaltyRedeemed Int                 @default(0)
+  loyaltyValue    Decimal             @default(0) @db.Decimal(12, 2)
+  loyaltyEarned   Int                 @default(0)
+  taxAmount       Decimal             @default(0) @db.Decimal(14, 2)
+  deliveryCharge  Decimal             @default(0) @db.Decimal(12, 2)
+  roundOff        Decimal             @default(0) @db.Decimal(6, 2)
+  total           Decimal             @default(0) @db.Decimal(14, 2)
+  amountPaid      Decimal             @default(0) @db.Decimal(14, 2)
+  amountRefunded  Decimal             @default(0) @db.Decimal(14, 2)
+  paymentStatus   RetailPaymentStatus @default(UNPAID)
+  stockState      RetailStockState    @default(NONE)
+  invoiceId       String?             @unique @db.Uuid
+  notes           String?
+  cancelReason    String?
+  confirmedAt     DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  business     Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  location     RetailLocation        @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  customer     Customer?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  invoice      Invoice?              @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  conversation RetailWaConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  items        RetailOrderItem[]
+  payments     RetailOrderPayment[]
+  events       RetailOrderEvent[]
+  delivery     RetailDelivery?
+  returns      RetailReturn[]
+  refunds      RetailRefund[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([businessId, channel, createdAt])
+  @@index([businessId, createdAt])
+  @@index([customerId])
+  @@index([conversationId])
+  @@map("retail_orders")
+}
+
+model RetailOrderItem {
+  id           String  @id @default(uuid()) @db.Uuid
+  businessId   String  @db.Uuid
+  orderId      String  @db.Uuid
+  variantId    String  @db.Uuid
+  productName  String
+  variantName  String?
+  sku          String
+  unit         String  @default("pcs")
+  quantity     Decimal @db.Decimal(14, 3)
+  unitPrice    Decimal @db.Decimal(12, 2) // as entered (tax-inclusive when taxInclusive)
+  taxInclusive Boolean @default(true)
+  discount     Decimal @default(0) @db.Decimal(12, 2) // line discount (same basis as unitPrice)
+  taxRate      Decimal @default(0) @db.Decimal(5, 2)
+  taxableValue Decimal @default(0) @db.Decimal(14, 2) // after line + share of order discount, before tax
+  taxAmount    Decimal @default(0) @db.Decimal(14, 2)
+  lineTotal    Decimal @default(0) @db.Decimal(14, 2)
+  unitCost     Decimal @default(0) @db.Decimal(12, 2) // cost at sale time (COGS)
+  returnedQty  Decimal @default(0) @db.Decimal(14, 3)
+  /// Serial numbers sold on this line.
+  serials      Json    @default("[]")
+  /// [{ batchNo, quantity, expiryDate }]
+  batches      Json    @default("[]")
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    RetailOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([businessId, variantId])
+  @@map("retail_order_items")
+}
+
+model RetailOrderPayment {
+  id               String          @id @default(uuid()) @db.Uuid
+  businessId       String          @db.Uuid
+  orderId          String          @db.Uuid
+  method           RetailPayMethod
+  amount           Decimal         @db.Decimal(14, 2)
+  reference        String?
+  registerId       String?         @db.Uuid
+  financePaymentId String?         @db.Uuid
+  receivedByUserId String?         @db.Uuid
+  receivedAt       DateTime        @default(now())
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    RetailOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([businessId, receivedAt])
+  @@index([registerId])
+  @@map("retail_order_payments")
+}
+
+/// Order status history (shown as a timeline; `notified` = a WhatsApp update was queued).
+model RetailOrderEvent {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  orderId    String   @db.Uuid
+  status     String
+  note       String?
+  notified   Boolean  @default(false)
+  userId     String?  @db.Uuid
+  at         DateTime @default(now())
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    RetailOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, at])
+  @@map("retail_order_events")
+}
+
+/// A cash register shift at a store.
+model RetailRegisterSession {
+  id             String               @id @default(uuid()) @db.Uuid
+  businessId     String               @db.Uuid
+  locationId     String               @db.Uuid
+  register       String               @default("Counter 1")
+  status         RetailRegisterStatus @default(OPEN)
+  openedByUserId String               @db.Uuid
+  openedAt       DateTime             @default(now())
+  openingCash    Decimal              @default(0) @db.Decimal(12, 2)
+  closedByUserId String?              @db.Uuid
+  closedAt       DateTime?
+  expectedCash   Decimal?             @db.Decimal(12, 2)
+  countedCash    Decimal?             @db.Decimal(12, 2)
+  difference     Decimal?             @db.Decimal(12, 2)
+  notes          String?
+
+  business Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  location RetailLocation    @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  entries  RetailCashEntry[]
+
+  @@index([businessId, status])
+  @@index([locationId, openedAt])
+  @@map("retail_register_sessions")
+}
+
+/// Cash paid in / out of the drawer during a shift (petty cash, float, bank deposit).
+model RetailCashEntry {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  sessionId  String   @db.Uuid
+  type       String // PAY_IN | PAY_OUT
+  amount     Decimal  @db.Decimal(12, 2)
+  reason     String
+  userId     String?  @db.Uuid
+  at         DateTime @default(now())
+
+  business Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  session  RetailRegisterSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("retail_cash_entries")
+}
+
+model RetailDelivery {
+  id             String               @id @default(uuid()) @db.Uuid
+  businessId     String               @db.Uuid
+  number         String // DLV-0001
+  orderId        String               @unique @db.Uuid
+  status         RetailDeliveryStatus @default(PENDING)
+  assignedUserId String?              @db.Uuid
+  /// { name, phone, line1, line2, landmark, city, state, pincode }
+  address        Json
+  scheduledFor   DateTime?
+  charge         Decimal              @default(0) @db.Decimal(12, 2)
+  codAmount      Decimal              @default(0) @db.Decimal(12, 2)
+  codCollected   Decimal              @default(0) @db.Decimal(12, 2)
+  attempts       Int                  @default(0)
+  failReason     String?
+  podName        String?
+  podNote        String?
+  podPhotoKey    String?
+  podPhotoMime   String?
+  podLat         Float?
+  podLng         Float?
+  pickedUpAt     DateTime?
+  deliveredAt    DateTime?
+  notes          String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    RetailOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([assignedUserId, status])
+  @@map("retail_deliveries")
+}
+
+model RetailReturn {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  businessId         String                 @db.Uuid
+  number             String // RET-0001
+  orderId            String                 @db.Uuid
+  customerId         String?                @db.Uuid
+  status             RetailReturnStatus     @default(REQUESTED)
+  reason             String
+  resolution         RetailReturnResolution @default(REFUND)
+  restock            Boolean                @default(true)
+  refundAmount       Decimal                @default(0) @db.Decimal(14, 2)
+  replacementOrderId String?                @db.Uuid
+  notes              String?
+  decisionNote       String?
+  requestedByUserId  String?                @db.Uuid
+  decidedByUserId    String?                @db.Uuid
+  decidedAt          DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime               @default(now())
+
+  business Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    RetailOrder        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  items    RetailReturnItem[]
+  refunds  RetailRefund[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([orderId])
+  @@map("retail_returns")
+}
+
+model RetailReturnItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  businessId  String  @db.Uuid
+  returnId    String  @db.Uuid
+  orderItemId String  @db.Uuid
+  quantity    Decimal @db.Decimal(14, 3)
+  condition   String  @default("RESALEABLE") // RESALEABLE | DAMAGED
+  amount      Decimal @default(0) @db.Decimal(14, 2)
+  serials     Json    @default("[]")
+
+  business Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  ret      RetailReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+
+  @@index([returnId])
+  @@map("retail_return_items")
+}
+
+model RetailRefund {
+  id              String          @id @default(uuid()) @db.Uuid
+  businessId      String          @db.Uuid
+  orderId         String          @db.Uuid
+  returnId        String?         @db.Uuid
+  amount          Decimal         @db.Decimal(14, 2)
+  method          RetailPayMethod
+  reference       String?
+  reason          String?
+  expenseId       String?         @db.Uuid // mirrored Finance expense ("Customer refunds")
+  createdByUserId String?         @db.Uuid
+  at              DateTime        @default(now())
+
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    RetailOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ret      RetailReturn? @relation(fields: [returnId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, at])
+  @@index([orderId])
+  @@map("retail_refunds")
+}
+
+/// Discount campaigns, product / category promotions and coupons (code set = coupon).
+model RetailPromotion {
+  id               String           @id @default(uuid()) @db.Uuid
+  businessId       String           @db.Uuid
+  name             String
+  code             String? // coupon code (upper case); null = applied automatically
+  type             RetailPromoType  @default(PERCENT)
+  value            Decimal          @db.Decimal(12, 2)
+  scope            RetailPromoScope @default(ORDER)
+  categoryIds      Json             @default("[]")
+  productIds       Json             @default("[]")
+  minOrderValue    Decimal          @default(0) @db.Decimal(12, 2)
+  maxDiscount      Decimal?         @db.Decimal(12, 2)
+  /// Customer segments the offer is for ([] = everyone).
+  segments         Json             @default("[]")
+  /// Channels it applies on ([] = all).
+  channels         Json             @default("[]")
+  usageLimit       Int?
+  perCustomerLimit Int?
+  usedCount        Int              @default(0)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  active           Boolean          @default(true)
+  createdByUserId  String?          @db.Uuid
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, code])
+  @@index([businessId, active])
+  @@map("retail_promotions")
+}
+
+/// One WhatsApp Business phone number per business (official Cloud API).
+model RetailWaConnection {
+  id                String             @id @default(uuid()) @db.Uuid
+  businessId        String             @unique @db.Uuid
+  /// Meta phone number id: routes incoming webhooks to this business.
+  phoneNumberId     String             @unique
+  wabaId            String
+  displayPhone      String?
+  verifiedName      String?
+  qualityRating     String?
+  /// Permanent system-user access token, AES-256-GCM encrypted (never returned to the browser).
+  accessTokenEnc    String
+  tokenLast4        String
+  status            RetailWaConnStatus @default(CONNECTED)
+  lastError         String?
+  lastWebhookAt     DateTime?
+  connectedByUserId String?            @db.Uuid
+  connectedAt       DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("retail_wa_connections")
+}
+
+/// Message templates synced from the WhatsApp Business account.
+model RetailWaTemplate {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  name       String
+  language   String
+  category   String // UTILITY | MARKETING | AUTHENTICATION
+  status     String // APPROVED | PENDING | REJECTED | PAUSED | DISABLED
+  bodyText   String?
+  paramCount Int      @default(0)
+  components Json     @default("[]")
+  syncedAt   DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, name, language])
+  @@map("retail_wa_templates")
+}
+
+model RetailWaConversation {
+  id                 String           @id @default(uuid()) @db.Uuid
+  businessId         String           @db.Uuid
+  /// Customer's WhatsApp id (digits with country code).
+  waId               String
+  profileName        String?
+  customerId         String?          @db.Uuid
+  status             RetailConvStatus @default(NEW_ENQUIRY)
+  assignedUserId     String?          @db.Uuid
+  unreadCount        Int              @default(0)
+  lastMessageAt      DateTime?
+  /// Start of the 24-hour customer service window (free-form replies allowed until +24h).
+  lastInboundAt      DateTime?
+  lastMessagePreview String?
+  optedOut           Boolean          @default(false)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  business Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer?         @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  messages RetailWaMessage[]
+  orders   RetailOrder[]
+
+  @@unique([businessId, waId])
+  @@index([businessId, lastMessageAt])
+  @@index([businessId, status])
+  @@map("retail_wa_conversations")
+}
+
+/// Every WhatsApp message in or out. Outgoing ones are queued and sent by the background worker.
+model RetailWaMessage {
+  id             String             @id @default(uuid()) @db.Uuid
+  businessId     String             @db.Uuid
+  conversationId String             @db.Uuid
+  direction      RetailMsgDirection
+  /// Meta message id (wamid…): duplicate webhooks and status updates are matched on it.
+  waMessageId    String?            @unique
+  type           String             @default("text") // text | template | image | document | audio | video | location | interactive | button | reaction | unsupported
+  body           String?
+  templateName   String?
+  templateLang   String?
+  templateParams Json?
+  /// { id, mimeType, caption, filename, latitude, longitude }
+  media          Json?
+  status         RetailMsgStatus    @default(QUEUED)
+  error          String?
+  attempts       Int                @default(0)
+  nextAttemptAt  DateTime?
+  orderId        String?            @db.Uuid
+  campaignId     String?            @db.Uuid
+  sentByUserId   String?            @db.Uuid
+  statusAt       DateTime?
+  createdAt      DateTime           @default(now())
+
+  business     Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  conversation RetailWaConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([status, nextAttemptAt])
+  @@index([campaignId])
+  @@index([businessId, createdAt])
+  @@map("retail_wa_messages")
+}
+
+/// Raw webhook deliveries from Meta, stored first and processed by the worker.
+/// Not tenant-scoped until processed (the phone number id decides the business), so no RLS policy.
+model RetailWaWebhookEvent {
+  id            String    @id @default(uuid()) @db.Uuid
+  businessId    String?   @db.Uuid
+  phoneNumberId String?
+  /// sha256 of the request body: Meta retries the same delivery, we process it once.
+  dedupeKey     String    @unique
+  payload       Json
+  receivedAt    DateTime  @default(now())
+  processedAt   DateTime?
+  attempts      Int       @default(0)
+  error         String?
+
+  @@index([processedAt, receivedAt])
+  @@map("retail_wa_webhook_events")
+}
+
+/// Promotional WhatsApp broadcast with an approved template, to opted-in customers only.
+model RetailCampaign {
+  id              String               @id @default(uuid()) @db.Uuid
+  businessId      String               @db.Uuid
+  name            String
+  templateName    String
+  templateLang    String
+  /// Body parameters; "{{name}}" is replaced with the customer's first name.
+  params          Json                 @default("[]")
+  /// Audience { segments: [], minSpent, lastOrderWithinDays }
+  audience        Json                 @default("{}")
+  promotionId     String?              @db.Uuid
+  status          RetailCampaignStatus @default(DRAFT)
+  scheduledAt     DateTime?
+  sentAt          DateTime?
+  recipients      Int                  @default(0)
+  createdByUserId String?              @db.Uuid
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+  @@map("retail_campaigns")
 }

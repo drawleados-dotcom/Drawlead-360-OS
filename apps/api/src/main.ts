@@ -17,7 +17,15 @@ async function bootstrap() {
   });
 
   const bodyLimit = process.env.API_BODY_LIMIT ?? '12mb';
-  app.use(json({ limit: bodyLimit }));
+  app.use(
+    json({
+      limit: bodyLimit,
+      // The WhatsApp webhook signature is an HMAC of the exact bytes Meta sent.
+      verify: (req, _res, buf) => {
+        if (req.url?.includes('/retail/whatsapp/webhook')) (req as unknown as { rawBody?: Buffer }).rawBody = Buffer.from(buf);
+      },
+    }),
+  );
   app.use(urlencoded({ extended: true, limit: bodyLimit }));
 
   const prefix = process.env.API_GLOBAL_PREFIX ?? 'api';

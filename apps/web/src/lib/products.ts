@@ -7,7 +7,8 @@ export const REAL_ESTATE = 'real-estate' as const;
 export const ADVERTISING = 'advertising' as const;
 export const AGRICULTURE = 'agriculture' as const;
 export const TRANSPORT = 'transport' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT;
+export const RETAIL = 'retail' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL;
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -34,6 +35,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: ADVERTISING, categories: [], keys: ADVERTISING_KEYS },
   { key: AGRICULTURE, categories: ['agriculture'], keys: [] },
   { key: TRANSPORT, categories: ['transport-and-shipping'], keys: [] },
+  { key: RETAIL, categories: ['retail'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -64,6 +66,10 @@ export function isAgriculture(industryKey?: string | null): boolean {
 
 export function isTransport(industryKey?: string | null): boolean {
   return productsForIndustry(industryKey).includes(TRANSPORT);
+}
+
+export function isRetail(industryKey?: string | null): boolean {
+  return productsForIndustry(industryKey).includes(RETAIL);
 }
 
 export interface ProductInfo {
@@ -158,6 +164,20 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
       'Freight bookings with containers, documents and milestones',
     ],
     roles: ['Admin', 'Operations Manager', 'Fleet Manager', 'Logistics Manager', 'Warehouse Manager', 'Dispatcher', 'Driver', 'Accountant', 'Customer Support', 'Client (portal)'],
+  },
+  retail: {
+    key: 'retail',
+    name: 'Retail OS',
+    tagline: 'Products, stock, POS, WhatsApp orders and every sales channel: one workspace for your stores.',
+    features: [
+      'Product catalogue with variants, barcodes, batches and serial numbers',
+      'Stock per store and warehouse with transfers and low-stock alerts',
+      'Fast POS with barcode scanning, split payments and cash registers',
+      'Official WhatsApp Business inbox: turn chats into orders',
+      'One order book for store, WhatsApp, website, social and marketplaces',
+      'Suppliers & purchases, deliveries, returns, promotions and loyalty',
+    ],
+    roles: ['Admin', 'Store Manager', 'Branch Manager', 'Sales Executive', 'Inventory Manager', 'Purchase Manager', 'Accountant', 'Delivery Person', 'Customer (portal)'],
   },
 };
 

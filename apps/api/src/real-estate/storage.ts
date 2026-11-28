@@ -181,6 +181,16 @@ export function signedTransportPath(fileId: string, download = false): string {
   return signedPath('/transport/documents', 'transport-doc', fileId, download);
 }
 
+/** Signed URL for a Retail OS product image. */
+export function signedRetailImagePath(imageId: string): string {
+  return signedPath('/retail/files/image', 'retail-image', imageId, false);
+}
+
+/** Signed URL for a Retail OS proof-of-delivery photo (keyed by delivery id). */
+export function signedRetailPodPath(deliveryId: string): string {
+  return signedPath('/retail/files/pod', 'retail-pod', deliveryId, false);
+}
+
 export function verifySignature(fileId: string, exp: number, sig: string, scope = 'estate-file'): boolean {
   if (!Number.isFinite(exp) || exp < Date.now() / 1000) return false;
   const expected = Buffer.from(signature(fileId, exp, scope));

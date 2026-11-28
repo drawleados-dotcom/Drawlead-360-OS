@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, ChevronDown, HardHat, HeartPulse, Megaphone, Sprout, Truck } from 'lucide-react';
+import { Building2, ChevronDown, HardHat, HeartPulse, Megaphone, Sprout, Store, Truck } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE, RETAIL, TRANSPORT } from '@/lib/products';
 import { iconFor } from './icons';
 import { CONSTRUCTION_OPS_NAV } from '@/lib/ops-teams-nav';
 import { FINANCE_NAV, MANAGEMENT_NAV, hrNav } from '@/lib/dept-nav';
@@ -92,6 +92,18 @@ const TRANSPORT_NAV: NavItem[] = [
   { href: '/transport/documents', label: 'Documents', icon: 'FileBadge', permission: 'transport.document.read' },
   { href: '/transport/reports', label: 'Reports', icon: 'BarChart3', permission: 'transport.report.read' },
   { href: '/transport/settings', label: 'Transport Settings', icon: 'Settings2', permission: 'transport.settings.manage' },
+];
+
+// Retail OS: its own section so counter staff always see POS and WhatsApp.
+const RETAIL_NAV: NavItem[] = [
+  { href: '/retail', label: 'Retail Dashboard', icon: 'Store', permission: 'retail.dashboard.view' },
+  { href: '/retail/pos', label: 'POS', icon: 'ShoppingCart', permission: 'retail.pos.use' },
+  { href: '/retail/whatsapp', label: 'WhatsApp Inbox', icon: 'MessageCircle', permission: 'retail.whatsapp.read' },
+  { href: '/retail/whatsapp-orders', label: 'WhatsApp Orders', icon: 'FolderKanban', permission: 'retail.order.read' },
+  { href: '/retail/orders', label: 'Orders', icon: 'ClipboardList', permission: 'retail.order.read' },
+  { href: '/retail/products', label: 'Products', icon: 'Package', permission: 'retail.product.read' },
+  { href: '/retail/inventory', label: 'Inventory', icon: 'Boxes', permission: 'retail.inventory.read' },
+  { href: '/retail/settings', label: 'Retail Settings', icon: 'Settings2', permission: 'retail.settings.manage' },
 ];
 
 const SETTINGS_NAV: NavItem[] = [
@@ -180,6 +192,7 @@ export function Sidebar() {
   const agency = hasProduct(ADVERTISING);
   const farm = hasProduct(AGRICULTURE);
   const transport = hasProduct(TRANSPORT);
+  const retail = hasProduct(RETAIL);
   const allowed = (i: NavItem) => !i.permission || hasPermission(i.permission);
   const showHealthDashboard = health && allowed(HEALTH_DASHBOARD);
   const showEstateDashboard = estate && allowed(ESTATE_DASHBOARD);
@@ -263,6 +276,11 @@ export function Sidebar() {
           <Sprout className="h-4 w-4" /> {PRODUCTS.agriculture.name}
         </div>
       )}
+      {retail && (
+        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-300">
+          <Store className="h-4 w-4" /> {PRODUCTS.retail.name}
+        </div>
+      )}
       {transport && (
         <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300">
           <Truck className="h-4 w-4" /> {PRODUCTS.transport.name}
@@ -284,6 +302,8 @@ export function Sidebar() {
                         ? { href: '/portal', label: 'My Purchases', icon: 'Package' }
                         : transport
                           ? { href: '/portal', label: 'My Shipments', icon: 'Truck' }
+                        : retail
+                          ? { href: '/portal', label: 'My Orders', icon: 'ShoppingCart' }
                         : { href: '/portal', label: 'My Projects', icon: 'HardHat' }
               }
               active={pathname.startsWith('/portal')}
@@ -313,6 +333,15 @@ export function Sidebar() {
               Real Estate OS
             </p>
             <NavLink item={ESTATE_DASHBOARD} active={pathname === '/real-estate'} />
+          </div>
+        )}
+
+        {retail && RETAIL_NAV.some(allowed) && (
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-rose-400/80">Retail OS</p>
+            {RETAIL_NAV.filter(allowed).map((i) => (
+              <NavLink key={i.href} item={i} active={i.href === '/retail' ? pathname === '/retail' : pathname.startsWith(i.href)} />
+            ))}
           </div>
         )}
 

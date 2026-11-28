@@ -16,7 +16,8 @@ export const REAL_ESTATE = 'real-estate' as const;
 export const ADVERTISING = 'advertising' as const;
 export const AGRICULTURE = 'agriculture' as const;
 export const TRANSPORT = 'transport' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT;
+export const RETAIL = 'retail' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL;
 
 interface ProductDef {
   key: ProductKey;
@@ -140,6 +141,24 @@ export const PRODUCTS: ProductDef[] = [
       'dispatcher',
       'driver',
       'customer-support',
+      'client',
+    ],
+  },
+  {
+    // Every retail business: fashion, jewellery, electronics, furniture, home,
+    // beauty & perfume, books, gifts, hardware & building materials, office
+    // supplies, sports and the rest of the Retail category.
+    key: RETAIL,
+    categories: ['retail'],
+    keys: [],
+    roles: [
+      'store-manager',
+      'branch-manager',
+      'sales-executive',
+      'inventory-manager',
+      'purchase-manager',
+      'delivery-person',
+      // Customer portal login (the shared "client" role).
       'client',
     ],
   },
