@@ -14,7 +14,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ProvisioningService } from '../rbac/provisioning.service';
 import { AuditService } from '../audit/audit.service';
 import { slugify } from '../common/slug';
-import { RequestMeta } from '../common/types';
+import { AuthUser, RequestMeta } from '../common/types';
+import { AccessService } from '../rbac/access.service';
 import { ADVERTISING_KEYS, REAL_ESTATE_KEYS } from '../common/products';
 import { LoginDto, RegisterDto } from './auth.dto';
 import { ensureDemoLeads, ensureDemoMarketing } from './demo-leads';
@@ -28,6 +29,7 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly provisioning: ProvisioningService,
     private readonly audit: AuditService,
+    private readonly access: AccessService,
   ) {}
 
   // ── Public API ─────────────────────────────────────────────────────────────
@@ -251,36 +253,50 @@ export class AuthService {
   }
 
   /**
-   * Back-fills sample data into the signed-in demo user's active demo business
-   * (called by the app when a demo business is opened, so existing sessions
-   * don't need to re-enter through /demoac). No-op for everyone else.
+   * Fills the active business with sample leads, campaigns and (construction)
+   * operations data when it is opened, for every user with access to it.
+   * Each module is only filled while it is still empty.
+   *
+   * Demo logins (@drawlead.os) are re-checked on every visit so their sample
+   * data is always back-filled. Real businesses are filled once: the time is
+   * stored in business.settings.sampleDataSeededAt, so samples the customer
+   * deletes don't come back. Super-admins looking at a tenant never seed it.
    */
-  async ensureDemoData(userId: string, businessId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-    if (user?.email !== DEMO_EMAIL) return { seeded: false };
-    const account = await this.prisma.account.findFirst({
-      where: { ownerUserId: userId, slug: { startsWith: 'drawlead-demo' } },
-      select: { id: true },
-    });
-    if (!account) return { seeded: false };
-    await this.prisma.$transaction(
+  async ensureDemoData(authUser: AuthUser, businessId: string) {
+    if (authUser.isSuperAdmin) return { seeded: false };
+    // Throws 403/404 unless the user is an active member of this business.
+    const { accountId } = await this.access.resolveContext(authUser, businessId);
+    const isDemoLogin = authUser.email.toLowerCase().endsWith(DEMO_DOMAIN);
+
+    const seeded = await this.prisma.$transaction(
       async (tx) => {
         await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, `drawlead-demo-${businessId}`);
-        await tx.$executeRawUnsafe(`SELECT set_config('app.current_account_id', $1, true)`, account.id);
+        await tx.$executeRawUnsafe(`SELECT set_config('app.current_account_id', $1, true)`, accountId);
         const biz = await tx.business.findFirst({
-          where: { id: businessId, accountId: account.id },
-          select: { industryKey: true },
+          where: { id: businessId, accountId },
+          select: { industryKey: true, settings: true, account: { select: { ownerUserId: true } } },
         });
-        if (!biz?.industryKey) return;
+        if (!biz?.industryKey) return false;
+        const settings = isPlainObject(biz.settings) ? biz.settings : {};
+        if (!isDemoLogin && settings.sampleDataSeededAt) return false;
         const industry = await tx.industry.findUnique({
           where: { key: biz.industryKey },
           select: { key: true, subIndustry: true },
         });
-        if (industry) await this.seedDemoBusiness(tx, businessId, userId, industry);
+        if (!industry) return false;
+        // Sample records belong to the account owner, whoever opened the business.
+        await this.seedDemoBusiness(tx, businessId, biz.account.ownerUserId, industry);
+        if (!isDemoLogin) {
+          await tx.business.update({
+            where: { id: businessId },
+            data: { settings: { ...settings, sampleDataSeededAt: new Date().toISOString() } },
+          });
+        }
+        return true;
       },
       { timeout: 30_000, maxWait: 10_000 },
     );
-    return { seeded: true };
+    return { seeded };
   }
 
   private async seedDemoBusiness(
@@ -411,6 +427,12 @@ export class AuthService {
 }
 
 const DEMO_EMAIL = 'demo@drawlead.os';
+/** Every demo login (/demoac, seeded industry demos and their staff) uses this domain. */
+const DEMO_DOMAIN = '@drawlead.os';
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
 
 /** Category slug → seeded demo login that already has sample data. */
 const SEEDED_DEMOS: Record<string, string> = {

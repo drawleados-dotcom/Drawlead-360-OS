@@ -42,11 +42,11 @@ export class AuthController {
     return this.auth.demoLogin(dto.industryKey, requestMeta(req));
   }
 
-  /** Fills an empty demo business with sample data (demo user only). */
+  /** Fills the user's active business with sample data while it is still empty. */
   @Post('demo/ensure')
   @HttpCode(200)
   ensureDemo(@CurrentUser() user: AuthUser, @Body() dto: EnsureDemoDto) {
-    return this.auth.ensureDemoData(user.id, dto.businessId);
+    return this.auth.ensureDemoData(user, dto.businessId);
   }
 
   @Public()

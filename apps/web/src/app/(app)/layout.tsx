@@ -7,15 +7,13 @@ import { SessionProvider, useSession } from '@/lib/session';
 import { Sidebar } from '@/components/sidebar';
 import { Topbar } from '@/components/topbar';
 
-const DEMO_EMAIL = 'demo@drawlead.os';
-
 /**
- * Shared demo workspace: make sure the opened demo business has its sample data
- * before rendering (once per business per browser session). Returns true when
- * the page can render.
+ * Sample data for every login: make sure the opened business has its sample
+ * leads, campaigns and operations data before rendering (checked once per
+ * business per browser session; the API decides whether anything is added).
+ * Returns true when the page can render.
  */
-function useDemoData(email: string | undefined, businessId: string | null) {
-  const isDemo = email === DEMO_EMAIL;
+function useSampleData(userId: string | undefined, businessId: string | null) {
   const key = businessId ? `dl_demo_ready_${businessId}` : null;
   const done = () => {
     try {
@@ -27,7 +25,7 @@ function useDemoData(email: string | undefined, businessId: string | null) {
   const [readyFor, setReadyFor] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isDemo || !businessId || !key || done()) return;
+    if (!userId || !businessId || !key || done()) return;
     let cancelled = false;
     apiGlobal('/auth/demo/ensure', { method: 'POST', body: { businessId } })
       .then(() => {
@@ -43,15 +41,15 @@ function useDemoData(email: string | undefined, businessId: string | null) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDemo, businessId, key]);
+  }, [userId, businessId, key]);
 
-  return !isDemo || !businessId || readyFor === businessId || done();
+  return !userId || !businessId || readyFor === businessId || done();
 }
 
 function AppFrame({ children }: { children: React.ReactNode }) {
   const { ready, user, activeBusinessId } = useSession();
   const router = useRouter();
-  const demoReady = useDemoData(user?.email, activeBusinessId);
+  const demoReady = useSampleData(user?.id, activeBusinessId);
 
   useEffect(() => {
     if (ready && !user) router.replace('/login');
@@ -77,7 +75,7 @@ function AppFrame({ children }: { children: React.ReactNode }) {
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-slate-500">
               <span className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600" />
-              Preparing demo data…
+              Preparing sample data…
             </div>
           )}
         </main>
