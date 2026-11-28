@@ -240,30 +240,59 @@ export class AuthService {
             industryKey: industry.key,
           })
         ).business.id;
-      // Sample leads so Sales overview / pipeline aren't empty (also back-fills
-      // demo businesses created before this existed).
-      await ensureDemoLeads(tx, {
-        businessId,
-        ownerUserId: user.id,
-        industryKey: industry.key,
-        subIndustry: industry.subIndustry,
-      });
-      await ensureDemoMarketing(tx, {
-        businessId,
-        industryKey: industry.key,
-        subIndustry: industry.subIndustry,
-      });
-      await ensureDemoOperations(tx, {
-        businessId,
-        ownerUserId: user.id,
-        industryKey: industry.key,
-        subIndustry: industry.subIndustry,
-      });
+      // Sample leads, campaigns and (construction) operations data, so the
+      // demo isn't empty; also back-fills businesses created before these existed.
+      await this.seedDemoBusiness(tx, businessId, user.id, industry);
       return { user, businessId };
     }, { timeout: 30_000, maxWait: 10_000 });
 
     const session = await this.issueSession(user, meta);
     return { ...session, defaultBusinessId: businessId };
+  }
+
+  /**
+   * Back-fills sample data into the signed-in demo user's active demo business
+   * (called by the app when a demo business is opened, so existing sessions
+   * don't need to re-enter through /demoac). No-op for everyone else.
+   */
+  async ensureDemoData(userId: string, businessId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+    if (user?.email !== DEMO_EMAIL) return { seeded: false };
+    const account = await this.prisma.account.findFirst({
+      where: { ownerUserId: userId, slug: { startsWith: 'drawlead-demo' } },
+      select: { id: true },
+    });
+    if (!account) return { seeded: false };
+    await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, `drawlead-demo-${businessId}`);
+        await tx.$executeRawUnsafe(`SELECT set_config('app.current_account_id', $1, true)`, account.id);
+        const biz = await tx.business.findFirst({
+          where: { id: businessId, accountId: account.id },
+          select: { industryKey: true },
+        });
+        if (!biz?.industryKey) return;
+        const industry = await tx.industry.findUnique({
+          where: { key: biz.industryKey },
+          select: { key: true, subIndustry: true },
+        });
+        if (industry) await this.seedDemoBusiness(tx, businessId, userId, industry);
+      },
+      { timeout: 30_000, maxWait: 10_000 },
+    );
+    return { seeded: true };
+  }
+
+  private async seedDemoBusiness(
+    tx: Prisma.TransactionClient,
+    businessId: string,
+    ownerUserId: string,
+    industry: { key: string; subIndustry: string },
+  ) {
+    const p = { businessId, ownerUserId, industryKey: industry.key, subIndustry: industry.subIndustry };
+    await ensureDemoLeads(tx, p);
+    await ensureDemoMarketing(tx, p);
+    await ensureDemoOperations(tx, p);
   }
 
   async refresh(refreshToken: string, meta: RequestMeta) {

@@ -209,7 +209,7 @@ export function DeptShell({
           <h1 className="text-xl font-bold text-slate-900">{title}</h1>
           {subtitle && <span className="text-sm text-slate-400">{subtitle}</span>}
         </div>
-        <nav className="mt-4 flex gap-1 overflow-x-auto border-b border-slate-200">
+        <nav className="mt-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {visible.map((tab) => {
             const active = tab.exact ? pathname === tab.href : pathname.startsWith(tab.href);
             return (

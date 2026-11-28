@@ -1,14 +1,57 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { apiGlobal } from '@/lib/api';
 import { SessionProvider, useSession } from '@/lib/session';
 import { Sidebar } from '@/components/sidebar';
 import { Topbar } from '@/components/topbar';
 
+const DEMO_EMAIL = 'demo@drawlead.os';
+
+/**
+ * Shared demo workspace: make sure the opened demo business has its sample data
+ * before rendering (once per business per browser session). Returns true when
+ * the page can render.
+ */
+function useDemoData(email: string | undefined, businessId: string | null) {
+  const isDemo = email === DEMO_EMAIL;
+  const key = businessId ? `dl_demo_ready_${businessId}` : null;
+  const done = () => {
+    try {
+      return !!key && sessionStorage.getItem(key) === '1';
+    } catch {
+      return false;
+    }
+  };
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isDemo || !businessId || !key || done()) return;
+    let cancelled = false;
+    apiGlobal('/auth/demo/ensure', { method: 'POST', body: { businessId } })
+      .then(() => {
+        try {
+          sessionStorage.setItem(key, '1');
+        } catch {
+          /* private mode: just re-check next time */
+        }
+      })
+      .catch(() => undefined) // never block the app on sample data
+      .finally(() => !cancelled && setReadyFor(businessId));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDemo, businessId, key]);
+
+  return !isDemo || !businessId || readyFor === businessId || done();
+}
+
 function AppFrame({ children }: { children: React.ReactNode }) {
-  const { ready, user } = useSession();
+  const { ready, user, activeBusinessId } = useSession();
   const router = useRouter();
+  const demoReady = useDemoData(user?.email, activeBusinessId);
 
   useEffect(() => {
     if (ready && !user) router.replace('/login');
@@ -28,7 +71,16 @@ function AppFrame({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="flex flex-1 flex-col overflow-hidden">
         <Topbar />
-        <main className="flex-1 overflow-y-auto bg-slate-50 p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto bg-slate-50 p-6">
+          {demoReady ? (
+            children
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-slate-500">
+              <span className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600" />
+              Preparing demo data…
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );
