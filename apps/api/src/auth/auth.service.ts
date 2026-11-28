@@ -17,7 +17,7 @@ import { slugify } from '../common/slug';
 import { RequestMeta } from '../common/types';
 import { REAL_ESTATE_KEYS } from '../common/products';
 import { LoginDto, RegisterDto } from './auth.dto';
-import { ensureDemoLeads } from './demo-leads';
+import { ensureDemoLeads, ensureDemoMarketing } from './demo-leads';
 
 @Injectable()
 export class AuthService {
@@ -244,6 +244,11 @@ export class AuthService {
       await ensureDemoLeads(tx, {
         businessId,
         ownerUserId: user.id,
+        industryKey: industry.key,
+        subIndustry: industry.subIndustry,
+      });
+      await ensureDemoMarketing(tx, {
+        businessId,
         industryKey: industry.key,
         subIndustry: industry.subIndustry,
       });

@@ -89,3 +89,134 @@ export async function ensureDemoLeads(
     });
   }
 }
+
+// ── Marketing: sample campaigns wired to the lead sources ───────────────────
+
+interface SampleCampaign {
+  name: string;
+  channel: string;
+  source: string | null;
+  status: 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'DRAFT';
+  /** days ago the campaign started (leads up to 30 days old are attributed) */
+  startedDaysAgo: number | null;
+  endedDaysAgo?: number;
+  budget: number;
+  spent: number;
+  notes: string;
+}
+
+function campaigns(sub: string, construction: boolean): SampleCampaign[] {
+  const s = sub.toLowerCase();
+  // Construction ticket sizes are far larger, so budgets scale up.
+  const k = (n: number) => (construction ? n : Math.round(n / 4 / 100) * 100);
+  const audience = construction
+    ? `homeowners, builders and architects within 15 km planning ${s} work`
+    : `local customers looking for ${s}`;
+  return [
+    {
+      name: `${sub} – Instagram & Facebook lead ads`,
+      channel: 'Meta Ads',
+      source: 'Meta Ads',
+      status: 'ACTIVE',
+      startedDaysAgo: 45,
+      budget: k(60000),
+      spent: k(41500),
+      notes: `Before/after photo carousel of recent ${s} jobs with an instant enquiry form. Audience: ${audience}.`,
+    },
+    {
+      name: `${sub} – Google Search "${s} near me"`,
+      channel: 'Google Ads',
+      source: 'Google Ads',
+      status: 'ACTIVE',
+      startedDaysAgo: 40,
+      budget: k(80000),
+      spent: k(52800),
+      notes: `High-intent keywords: "${s} near me", "${s} cost", "${s} contractor". Call extension on, landing page with free site-visit offer.`,
+    },
+    {
+      name: `${sub} – WhatsApp broadcast to past clients`,
+      channel: 'WhatsApp',
+      source: 'WhatsApp',
+      status: 'ACTIVE',
+      startedDaysAgo: 20,
+      budget: k(8000),
+      spent: k(4600),
+      notes: `Monthly ${s} tips and a seasonal offer sent to past clients and enquiries; replies go straight to the sales team.`,
+    },
+    {
+      name: `${sub} – Website SEO & project gallery`,
+      channel: 'Website',
+      source: 'Website',
+      status: 'ACTIVE',
+      startedDaysAgo: 60,
+      budget: k(25000),
+      spent: k(18000),
+      notes: `Service page, ${s} price guide blog and a gallery of completed projects with an enquiry form.`,
+    },
+    {
+      name: `${sub} – Client referral reward`,
+      channel: 'Referral',
+      source: 'Referral',
+      status: 'COMPLETED',
+      startedDaysAgo: 50,
+      endedDaysAgo: 1,
+      budget: k(20000),
+      spent: k(15000),
+      notes: `Gift voucher for every referred client who books ${s} work. Shared with past clients and partner architects.`,
+    },
+    {
+      name: `${sub} – Site hoardings & flyers`,
+      channel: 'Print',
+      source: 'Phone',
+      status: 'PAUSED',
+      startedDaysAgo: 35,
+      budget: k(30000),
+      spent: k(12500),
+      notes: `Hoardings at ongoing sites and flyers in nearby apartments with a call-now number. Paused for the monsoon.`,
+    },
+    {
+      name: `${sub} – Festive season offer`,
+      channel: 'Event',
+      source: null,
+      status: 'DRAFT',
+      startedDaysAgo: null,
+      budget: k(50000),
+      spent: 0,
+      notes: `Planned: limited-period ${s} package with free consultation, promoted at a local home-expo stall.`,
+    },
+  ];
+}
+
+/** Adds sample campaigns to a demo business that has none (idempotent per business). */
+export async function ensureDemoMarketing(
+  tx: Prisma.TransactionClient,
+  p: { businessId: string; industryKey: string; subIndustry: string },
+): Promise<void> {
+  await tx.$executeRawUnsafe(`SELECT set_config('app.current_business_id', $1, true)`, p.businessId);
+  if ((await tx.campaign.count({ where: { businessId: p.businessId } })) > 0) return;
+
+  const sources = await tx.leadSource.findMany({
+    where: { businessId: p.businessId },
+    select: { id: true, name: true },
+  });
+  const sourceId = (name: string | null) => (name && sources.find((s) => s.name === name)?.id) || null;
+  const daysAgo = (d: number) => {
+    const at = new Date(Date.now() - d * 24 * 3600 * 1000);
+    return new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
+  };
+
+  await tx.campaign.createMany({
+    data: campaigns(p.subIndustry, p.industryKey.startsWith('construction.')).map((c) => ({
+      businessId: p.businessId,
+      name: c.name.slice(0, 160),
+      channel: c.channel,
+      sourceId: sourceId(c.source),
+      status: c.status,
+      startDate: c.startedDaysAgo != null ? daysAgo(c.startedDaysAgo) : null,
+      endDate: c.endedDaysAgo != null ? daysAgo(c.endedDaysAgo) : null,
+      budget: c.budget,
+      spent: c.spent,
+      notes: c.notes,
+    })),
+  });
+}
