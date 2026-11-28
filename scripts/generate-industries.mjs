@@ -27,7 +27,10 @@ const CATEGORIES = {
     'Sign Company', 'Social Media', 'Television Advertising',
     'Videographer/Film Producer', 'Web Design', 'Web Development', 'Web Shop Services',
   ],
-  'Agriculture': ['Agronomist'],
+  'Agriculture': [
+    'Agribusiness Company', 'Agronomist', 'Cooperative/FPO', 'Crop Farm', 'Dairy Farm',
+    'Horticulture/Nursery', 'Organic Farm', 'Plantation', 'Poultry Farm',
+  ],
   'Animals': [
     'Aquarium/Fish', 'Boarding', 'Dog Trainer', 'Grooming', 'Pet Foods',
     'Pet Shop', 'Veterinarian',

@@ -1,12 +1,13 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, CONSTRUCTION, HEALTH, productsForIndustry, REAL_ESTATE } from '../common/products';
+import { ADVERTISING, AGRICULTURE, CONSTRUCTION, HEALTH, productsForIndustry, REAL_ESTATE } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
 import { fillAgencySample } from './agency';
 import { fillHealthSample } from './health';
 import { fillRealEstateSample } from './real-estate';
+import { fillAgricultureSample } from './agriculture';
 import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
 
 /**
@@ -14,7 +15,7 @@ import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, Genera
  * an older version get the new (still empty) sections topped up next time
  * they are opened.
  */
-export const SAMPLE_DATA_VERSION = 2;
+export const SAMPLE_DATA_VERSION = 3;
 
 const logger = new Logger('SampleData');
 
@@ -58,6 +59,11 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
     steps.push(['health', async (tx) => {
       if ((await tx.patient.count({ where })) || (await tx.doctor.count({ where }))) return;
       await fillHealthSample(tx, ctx);
+    }]);
+  } else if (products.includes(AGRICULTURE)) {
+    steps.push(['agriculture', async (tx) => {
+      if (await tx.farm.count({ where })) return;
+      await fillAgricultureSample(tx, ctx);
     }]);
   } else if (products.includes(REAL_ESTATE)) {
     steps.push(['real-estate', async (tx) => {

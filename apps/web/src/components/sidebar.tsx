@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, ChevronDown, HardHat, HeartPulse, Megaphone } from 'lucide-react';
+import { Building2, ChevronDown, HardHat, HeartPulse, Megaphone, Sprout } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE } from '@/lib/products';
 import { iconFor } from './icons';
 import { CONSTRUCTION_OPS_NAV } from '@/lib/ops-teams-nav';
 import { FINANCE_NAV, MANAGEMENT_NAV, hrNav } from '@/lib/dept-nav';
@@ -59,6 +59,19 @@ const AGENCY_NAV: NavItem[] = [
   { href: '/agency/team', label: 'Team', icon: 'UsersRound', permission: 'agency.team.read' },
   { href: '/agency/reports', label: 'Reports', icon: 'BarChart3', permission: 'agency.report.read' },
   { href: '/agency/settings', label: 'Agency Settings', icon: 'Settings2', permission: 'agency.settings.manage' },
+];
+
+// Agriculture OS: same pattern. Inputs stock lives in Operations inventory.
+const FARM_DASHBOARD: NavItem = { href: '/farm', label: 'Farm Dashboard', icon: 'Sprout', permission: 'agri.dashboard.view' };
+const FARM_NAV: NavItem[] = [
+  { href: '/farm/farms', label: 'Farms & Fields', icon: 'MapIcon', permission: 'agri.farm.read' },
+  { href: '/farm/crops', label: 'Crop Plans', icon: 'Wheat', permission: 'agri.crop.read' },
+  { href: '/farm/activities', label: 'Field Activities', icon: 'ClipboardList', permission: 'agri.activity.read' },
+  { href: '/farm/harvest', label: 'Harvest & Sales', icon: 'Package', permission: 'agri.harvest.read' },
+  { href: '/operations/inventory', label: 'Inputs & Stock', icon: 'Boxes', permission: 'operations.inventory.read' },
+  { href: '/farm/weather', label: 'Weather', icon: 'CloudSun', permission: 'agri.dashboard.view' },
+  { href: '/farm/reports', label: 'Reports', icon: 'BarChart3', permission: 'agri.report.read' },
+  { href: '/farm/settings', label: 'Farm Settings', icon: 'Settings2', permission: 'agri.settings.manage' },
 ];
 
 const SETTINGS_NAV: NavItem[] = [
@@ -145,10 +158,12 @@ export function Sidebar() {
   const health = hasProduct(HEALTH);
   const estate = hasProduct(REAL_ESTATE);
   const agency = hasProduct(ADVERTISING);
+  const farm = hasProduct(AGRICULTURE);
   const allowed = (i: NavItem) => !i.permission || hasPermission(i.permission);
   const showHealthDashboard = health && allowed(HEALTH_DASHBOARD);
   const showEstateDashboard = estate && allowed(ESTATE_DASHBOARD);
   const showAgencyDashboard = agency && allowed(AGENCY_DASHBOARD);
+  const showFarmDashboard = farm && allowed(FARM_DASHBOARD);
 
   // Health OS: Operations becomes a dropdown of the Health modules only (the
   // generic Overview / Projects / Tasks / Inventory pages are hidden).
@@ -159,7 +174,9 @@ export function Sidebar() {
       ? ESTATE_NAV.filter(allowed)
       : agency
         ? AGENCY_NAV.filter(allowed)
-        : construction
+        : farm
+          ? FARM_NAV.filter(allowed)
+          : construction
           ? CONSTRUCTION_OPS_NAV.filter(allowed)
           : [];
 
@@ -213,6 +230,11 @@ export function Sidebar() {
           <Megaphone className="h-4 w-4" /> {PRODUCTS.advertising.name}
         </div>
       )}
+      {farm && (
+        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300">
+          <Sprout className="h-4 w-4" /> {PRODUCTS.agriculture.name}
+        </div>
+      )}
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
         {hasPermission('portal.view') && (
@@ -225,7 +247,9 @@ export function Sidebar() {
                     ? { href: '/portal', label: 'My Property', icon: 'Home' }
                     : agency
                       ? { href: '/portal', label: 'My Campaigns', icon: 'Megaphone' }
-                      : { href: '/portal', label: 'My Projects', icon: 'HardHat' }
+                      : farm
+                        ? { href: '/portal', label: 'My Purchases', icon: 'Package' }
+                        : { href: '/portal', label: 'My Projects', icon: 'HardHat' }
               }
               active={pathname.startsWith('/portal')}
             />
@@ -254,6 +278,15 @@ export function Sidebar() {
               Real Estate OS
             </p>
             <NavLink item={ESTATE_DASHBOARD} active={pathname === '/real-estate'} />
+          </div>
+        )}
+
+        {showFarmDashboard && (
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-400/80">
+              Agriculture OS
+            </p>
+            <NavLink item={FARM_DASHBOARD} active={pathname === '/farm'} />
           </div>
         )}
 

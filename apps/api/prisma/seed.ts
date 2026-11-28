@@ -16,6 +16,7 @@ import { seedConstructionDemo } from './seed-construction';
 import { seedHealthDemo } from './seed-health';
 import { seedRealEstateDemo } from './seed-real-estate';
 import { seedAgencyDemo } from './seed-agency';
+import { seedAgricultureDemo } from './seed-agriculture';
 
 
 const prisma = new PrismaClient();
@@ -417,6 +418,39 @@ async function seedAgencyTenant() {
   });
 }
 
+async function seedAgricultureTenant() {
+  // Agriculture OS demo — buyers and traders enquiring about produce.
+  await seedDemoBusiness({
+    email: 'farm@drawlead.os',
+    firstName: 'Arun',
+    accountName: 'Demo Farms',
+    accountSlug: 'demo-farms',
+    businessName: 'Green Valley Farms',
+    businessSlug: 'green-valley-farms',
+    industryKey: 'agriculture.crop-farm',
+    city: 'Pollachi',
+    sources: ['Phone', 'Referral', 'Mandi', 'WhatsApp', 'Website', 'Trade fair'],
+    leads: [
+      { name: 'Vignesh Traders', phone: '+91 94430 61001', company: 'Vignesh Traders', stage: 'NEW', value: 480000, sourceIdx: 2, fields: { requirement: 'Crop Farm – tender coconut, 5,000 nuts a week' } },
+      { name: 'Kumar Exports', phone: '+91 94430 61002', company: 'Kumar Spices Exports', stage: 'QUALIFIED', value: 1450000, sourceIdx: 5, fields: { requirement: 'Crop Farm – organic turmeric, 100 quintal after harvest' } },
+      { name: 'Hotel Annapoorna', phone: '+91 94430 61003', company: 'Annapoorna Hotels', stage: 'CONTACTED', value: 360000, sourceIdx: 1, fields: { requirement: 'Crop Farm – weekly tomato & banana supply' } },
+      { name: 'FreshBasket Retail', phone: '+91 94430 61004', company: 'FreshBasket Retail', stage: 'WON', value: 900000, sourceIdx: 4, fields: { requirement: 'Crop Farm – banana supply contract' } },
+      { name: 'Sakthi Sugars', phone: '+91 94430 61005', company: 'Sakthi Sugars Ltd', stage: 'PROPOSAL', value: 1400000, sourceIdx: 0, fields: { requirement: 'Crop Farm – sugarcane supply for next crushing season' } },
+      { name: 'Malar Stores', phone: '+91 94430 61006', company: 'Malar Stores', stage: 'LOST', value: 120000, sourceIdx: 3, fields: { requirement: 'Crop Farm – groundnut, went with a cheaper supplier' } },
+    ],
+    siteTagline: 'Fresh produce from our farms in Pollachi',
+    siteAbout:
+      'Green Valley Farms grows coconut, banana, paddy, vegetables, organic turmeric and sugarcane on 60 acres around Pollachi, supplying traders, mills, retailers and exporters.',
+    posts: [
+      {
+        title: 'How we grow turmeric without chemicals',
+        excerpt: 'Trichoderma, vermicompost and mulching.',
+        content: 'Our turmeric is grown with vermicompost, neem cake and Trichoderma-treated seed rhizomes, with mulching for weeds and no chemical sprays, so it meets export buyers’ residue limits.',
+      },
+    ],
+  });
+}
+
 async function syncTenantRoles() {
   const templates = await prisma.role.findMany({
     where: { isSystem: true, accountId: null, businessId: null },
@@ -479,11 +513,13 @@ async function main() {
     await seedDemoTenant();
     await seedRealEstateTenant();
     await seedAgencyTenant();
+    await seedAgricultureTenant();
     await syncTenantRoles();
     await seedConstructionDemo(prisma);
     await seedHealthDemo(prisma);
     await seedRealEstateDemo(prisma);
     await seedAgencyDemo(prisma);
+    await seedAgricultureDemo(prisma);
   } else {
     console.log('• SEED_DEMO=false — skipping demo tenant');
     await syncTenantRoles();

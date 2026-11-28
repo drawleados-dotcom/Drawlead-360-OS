@@ -5,7 +5,8 @@ export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
 export const REAL_ESTATE = 'real-estate' as const;
 export const ADVERTISING = 'advertising' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING;
+export const AGRICULTURE = 'agriculture' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE;
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -30,6 +31,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: HEALTH, categories: [], keys: HEALTH_KEYS },
   { key: REAL_ESTATE, categories: [], keys: REAL_ESTATE_KEYS },
   { key: ADVERTISING, categories: [], keys: ADVERTISING_KEYS },
+  { key: AGRICULTURE, categories: ['agriculture'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -52,6 +54,10 @@ export function isRealEstate(industryKey?: string | null): boolean {
 
 export function isAdvertising(industryKey?: string | null): boolean {
   return productsForIndustry(industryKey).includes(ADVERTISING);
+}
+
+export function isAgriculture(industryKey?: string | null): boolean {
+  return productsForIndustry(industryKey).includes(AGRICULTURE);
 }
 
 export interface ProductInfo {
@@ -118,6 +124,20 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
       'Client portal for approvals, results & invoices',
     ],
     roles: ['Admin', 'Agency Manager', 'Account Manager', 'Marketing Manager', 'Social Media Manager', 'Graphic Designer', 'Content Writer', 'Sales Executive', 'Accountant', 'Client'],
+  },
+  agriculture: {
+    key: 'agriculture',
+    name: 'Agriculture OS',
+    tagline: 'Farms, fields, crops, field work, harvest and weather: one workspace for your farm business.',
+    features: [
+      'Farm & field map with boundaries and acreage',
+      'Crop plans by season with stages and expected yield',
+      'Field activity calendar: sowing, irrigation, spraying, fertiliser',
+      'Inputs stock used per field, labour and cost per acre',
+      'Harvest records, produce sales & buyer invoices',
+      '7-day weather with spray and irrigation advice',
+    ],
+    roles: ['Admin', 'Farm Manager', 'Field Supervisor', 'Farm Worker', 'Storekeeper', 'Accountant', 'Buyer (portal)'],
   },
 };
 

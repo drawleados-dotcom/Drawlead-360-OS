@@ -14,7 +14,8 @@ export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
 export const REAL_ESTATE = 'real-estate' as const;
 export const ADVERTISING = 'advertising' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING;
+export const AGRICULTURE = 'agriculture' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE;
 
 interface ProductDef {
   key: ProductKey;
@@ -115,6 +116,14 @@ export const PRODUCTS: ProductDef[] = [
       'sales-executive',
       'client',
     ],
+  },
+  {
+    // Every farm business: crop farms, plantations, nurseries, dairy / poultry
+    // farms, organic farms, agribusinesses, FPOs and agronomists.
+    key: AGRICULTURE,
+    categories: ['agriculture'],
+    keys: [],
+    roles: ['farm-manager', 'field-supervisor', 'farm-worker', 'storekeeper', 'client'],
   },
 ];
 

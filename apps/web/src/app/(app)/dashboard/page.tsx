@@ -8,7 +8,7 @@ import { useSession } from '@/lib/session';
 import { api } from '@/lib/api';
 import { industryByKey } from '@/lib/industries';
 import { DEPARTMENTS } from '@/lib/departments';
-import { ADVERTISING, HEALTH, PRODUCTS, REAL_ESTATE, isConstruction } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, HEALTH, PRODUCTS, REAL_ESTATE, isConstruction } from '@/lib/products';
 import { ManagementOverview } from '@/lib/dept-types';
 import { iconFor } from '@/components/icons';
 import { Card } from '@/components/ui';
@@ -31,6 +31,7 @@ export default function DashboardPage() {
   const healthHome = hasProduct(HEALTH) && hasPermission('health.dashboard.view');
   const estateHome = hasProduct(REAL_ESTATE) && hasPermission('realestate.dashboard.view');
   const agencyHome = hasProduct(ADVERTISING) && hasPermission('agency.dashboard.view');
+  const farmHome = hasProduct(AGRICULTURE) && hasPermission('agri.dashboard.view');
   const [detail, setDetail] = useState<BusinessDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const canExec = hasPermission('management.dashboard.view');
@@ -41,7 +42,8 @@ export default function DashboardPage() {
     else if (healthHome) router.replace('/health');
     else if (estateHome) router.replace('/real-estate');
     else if (agencyHome) router.replace('/agency');
-  }, [isPortalOnly, healthHome, estateHome, agencyHome, router]);
+    else if (farmHome) router.replace('/farm');
+  }, [isPortalOnly, healthHome, estateHome, agencyHome, farmHome, router]);
 
   useEffect(() => {
     if (!activeBusinessId) {

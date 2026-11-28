@@ -53,6 +53,7 @@ enum Department {
   HEALTH // Health OS clinical modules
   REAL_ESTATE // Real Estate OS modules
   AGENCY // Advertising & Marketing OS modules
+  AGRICULTURE // Agriculture OS modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -243,6 +244,13 @@ model Business {
   creativeAssets     CreativeAsset[]
   creativeFiles      CreativeFile[]
   creativeReviews    CreativeReview[]
+
+  farms          Farm[]
+  farmFields     FarmField[]
+  cropSeasons    CropSeason[]
+  farmActivities FarmActivity[]
+  harvests       Harvest[]
+  produceSales   ProduceSale[]
 
   @@unique([accountId, slug])
   @@index([accountId])
@@ -493,6 +501,7 @@ model Customer {
   deals        Deal[]
   files        EstateFile[]
   agencyClient AgencyClient?
+  produceSales ProduceSale[]
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -1050,6 +1059,7 @@ model Invoice {
   project         Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
   payments        Payment[]
   dealInstallment DealInstallment?
+  produceSale     ProduceSale?
 
   @@unique([businessId, number])
   @@index([businessId, status])
@@ -2369,4 +2379,241 @@ model CreativeReview {
   @@index([assetId])
   @@index([postId])
   @@map("creative_reviews")
+}
+
+// ══ Agriculture OS ═══════════════════════════════════════════════════════════
+// Farms with fields (map boundaries), crop plans per season, field activities
+// (inputs drawn from Operations inventory), harvests and produce sales (billed
+// through Finance invoices). Weather comes live from Open-Meteo.
+
+enum FarmFieldStatus {
+  FALLOW
+  PREPARING
+  PLANTED
+  HARVESTING
+}
+
+enum CropSeasonType {
+  KHARIF
+  RABI
+  ZAID
+  PERENNIAL
+}
+
+enum CropSeasonStatus {
+  PLANNED
+  GROWING
+  HARVESTING
+  COMPLETED
+  FAILED
+}
+
+enum FarmActivityType {
+  LAND_PREP
+  SOWING
+  TRANSPLANTING
+  IRRIGATION
+  FERTILIZER
+  PESTICIDE
+  WEEDING
+  PRUNING
+  SCOUTING
+  HARVEST
+  OTHER
+}
+
+enum FarmActivityStatus {
+  PLANNED
+  DONE
+  SKIPPED
+}
+
+model Farm {
+  id            String    @id @default(uuid()) @db.Uuid
+  businessId    String    @db.Uuid
+  branchId      String?   @db.Uuid
+  code          String // FARM-0001
+  name          String
+  village       String?
+  district      String?
+  state         String?
+  latitude      Float?
+  longitude     Float?
+  area          Float     @default(0) // total land, in acres
+  soilType      String?
+  waterSource   String?
+  ownership     String    @default("OWNED") // OWNED | LEASED
+  leaseRent     Int       @default(0) // per year, whole currency units
+  leaseEnd      DateTime? @db.Date
+  managerUserId String?   @db.Uuid
+  notes         String?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  fields   FarmField[]
+
+  @@unique([businessId, code])
+  @@index([businessId])
+  @@map("farms")
+}
+
+model FarmField {
+  id         String          @id @default(uuid()) @db.Uuid
+  businessId String          @db.Uuid
+  farmId     String          @db.Uuid
+  code       String // FLD-0001
+  name       String
+  area       Float           @default(0) // acres
+  soilType   String?
+  irrigation String? // Drip, Sprinkler, Flood, Rainfed
+  // Boundary polygon as [[lat, lng], ...], drawn on the farm map
+  boundary   Json?
+  latitude   Float?
+  longitude  Float?
+  status     FarmFieldStatus @default(FALLOW)
+  notes      String?
+  isActive   Boolean         @default(true)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  business   Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  farm       Farm           @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  seasons    CropSeason[]
+  activities FarmActivity[]
+  harvests   Harvest[]
+
+  @@unique([businessId, code])
+  @@index([businessId, farmId])
+  @@map("farm_fields")
+}
+
+model CropSeason {
+  id                  String           @id @default(uuid()) @db.Uuid
+  businessId          String           @db.Uuid
+  fieldId             String           @db.Uuid
+  code                String // CRP-0001
+  crop                String
+  variety             String?
+  season              CropSeasonType
+  year                Int
+  area                Float            @default(0) // acres under this crop
+  sowingDate          DateTime?        @db.Date
+  expectedHarvestDate DateTime?        @db.Date
+  completedAt         DateTime?        @db.Date
+  status              CropSeasonStatus @default(PLANNED)
+  stage               String? // Nursery, Vegetative, Flowering, Maturity
+  expectedYield       Float            @default(0) // total, in yieldUnit
+  yieldUnit           String           @default("quintal")
+  expectedPrice       Int              @default(0) // per yieldUnit
+  budget              Int              @default(0)
+  isOrganic           Boolean          @default(false)
+  notes               String?
+  createdByUserId     String?          @db.Uuid
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  business   Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  field      FarmField      @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  activities FarmActivity[]
+  harvests   Harvest[]
+  sales      ProduceSale[]
+
+  @@unique([businessId, code])
+  @@index([businessId, status])
+  @@index([fieldId])
+  @@map("crop_seasons")
+}
+
+model FarmActivity {
+  id              String             @id @default(uuid()) @db.Uuid
+  businessId      String             @db.Uuid
+  fieldId         String             @db.Uuid
+  seasonId        String?            @db.Uuid
+  type            FarmActivityType
+  title           String
+  scheduledDate   DateTime           @db.Date
+  status          FarmActivityStatus @default(PLANNED)
+  completedAt     DateTime?
+  assigneeUserId  String?            @db.Uuid
+  workers         Int                @default(0) // labourers on the job
+  labourCost      Int                @default(0)
+  inputCost       Int                @default(0)
+  otherCost       Int                @default(0) // machinery hire, fuel
+  // Inputs used: [{ itemId?, name, quantity, unit, cost }]. Items from
+  // Operations inventory are issued from stock when the activity is done.
+  inputs          Json?
+  // Scouting: what was seen and how bad
+  observation     String?
+  severity        String? // LOW | MEDIUM | HIGH
+  notes           String?
+  createdByUserId String?            @db.Uuid
+  doneByUserId    String?            @db.Uuid
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  field    FarmField   @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  season   CropSeason? @relation(fields: [seasonId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, scheduledDate])
+  @@index([businessId, status])
+  @@index([seasonId])
+  @@index([assigneeUserId])
+  @@map("farm_activities")
+}
+
+model Harvest {
+  id               String   @id @default(uuid()) @db.Uuid
+  businessId       String   @db.Uuid
+  seasonId         String   @db.Uuid
+  fieldId          String   @db.Uuid
+  date             DateTime @db.Date
+  quantity         Float
+  unit             String
+  grade            String? // A, B, C
+  storage          String? // where it is kept
+  notes            String?
+  recordedByUserId String?  @db.Uuid
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  business Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  season   CropSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  field    FarmField  @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, date])
+  @@index([seasonId])
+  @@map("harvests")
+}
+
+model ProduceSale {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessId      String   @db.Uuid
+  number          String // PS-0001
+  seasonId        String?  @db.Uuid
+  customerId      String   @db.Uuid // the buyer
+  crop            String
+  date            DateTime @db.Date
+  quantity        Float
+  unit            String
+  rate            Int // per unit
+  amount          Int
+  invoiceId       String?  @unique @db.Uuid
+  notes           String?
+  createdByUserId String?  @db.Uuid
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  season   CropSeason? @relation(fields: [seasonId], references: [id], onDelete: SetNull)
+  customer Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  invoice  Invoice?    @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@unique([businessId, number])
+  @@index([businessId, date])
+  @@index([customerId])
+  @@index([seasonId])
+  @@map("produce_sales")
 }

@@ -133,6 +133,23 @@ export const PERMISSIONS: Perm[] = [
   { key: 'agency.report.read', department: 'AGENCY', description: 'View Advertising & Marketing OS reports & ROI' },
   { key: 'agency.settings.manage', department: 'AGENCY', description: 'Channels, categories, alerts & approval settings' },
   { key: 'agency.data.all', department: 'AGENCY', description: 'See every client and campaign (not just the ones you work on)' },
+
+  // Agriculture OS (only reachable for farm businesses - product-gated)
+  { key: 'agri.dashboard.view', department: 'AGRICULTURE', description: 'View Agriculture OS dashboard & weather' },
+  { key: 'agri.farm.read', department: 'AGRICULTURE', description: 'View farms, fields & the farm map' },
+  { key: 'agri.farm.manage', department: 'AGRICULTURE', description: 'Add / edit farms & fields, draw field boundaries' },
+  { key: 'agri.crop.read', department: 'AGRICULTURE', description: 'View crop plans, stages & expected yield' },
+  { key: 'agri.crop.manage', department: 'AGRICULTURE', description: 'Plan crops, update stages & close seasons' },
+  { key: 'agri.activity.read', department: 'AGRICULTURE', description: 'View field activities' },
+  { key: 'agri.activity.manage', department: 'AGRICULTURE', description: 'Plan, assign & edit field activities' },
+  { key: 'agri.activity.complete', department: 'AGRICULTURE', description: 'Mark assigned field activities done (inputs, labour, observations)' },
+  { key: 'agri.harvest.read', department: 'AGRICULTURE', description: 'View harvest records & stock of produce' },
+  { key: 'agri.harvest.manage', department: 'AGRICULTURE', description: 'Record & edit harvests' },
+  { key: 'agri.sale.read', department: 'AGRICULTURE', description: 'View produce sales & buyers' },
+  { key: 'agri.sale.manage', department: 'AGRICULTURE', description: 'Record produce sales & raise buyer invoices' },
+  { key: 'agri.report.read', department: 'AGRICULTURE', description: 'View Agriculture OS reports: yield, cost & profit per acre' },
+  { key: 'agri.settings.manage', department: 'AGRICULTURE', description: 'Crops, units, labour rates & weather alert settings' },
+  { key: 'agri.data.all', department: 'AGRICULTURE', description: 'See every field activity (not just the ones assigned to you)' },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -160,6 +177,13 @@ const AGENCY_OPS_READ = [
   'agency.creative.read', 'agency.team.read', 'agency.report.read', 'agency.data.all',
 ];
 const AGENCY_ALL = ALL.filter((k) => k.startsWith('agency.'));
+
+/** Non-financial Agriculture OS visibility for generic managers. */
+const AGRI_OPS_READ = [
+  'agri.dashboard.view', 'agri.farm.read', 'agri.crop.read', 'agri.activity.read',
+  'agri.harvest.read', 'agri.report.read', 'agri.data.all',
+];
+const AGRI_ALL = ALL.filter((k) => k.startsWith('agri.'));
 /** Everyday agency production work: projects + the task board. */
 const AGENCY_WORK = ['operations.project.read', 'operations.task.read', 'operations.task.manage'];
 
@@ -205,6 +229,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       ...HEALTH_OPS_READ, 'health.appointment.manage',
       ...REAL_ESTATE_OPS_READ, 'realestate.visit.manage',
       ...AGENCY_OPS_READ,
+      ...AGRI_OPS_READ,
     ],
   },
   {
@@ -243,6 +268,8 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'realestate.document.read', 'realestate.report.read', 'realestate.data.all',
       'agency.dashboard.view', 'agency.client.read', 'agency.campaign.read', 'agency.budget.read',
       'agency.budget.manage', 'agency.team.read', 'agency.report.read', 'agency.data.all',
+      'agri.dashboard.view', 'agri.farm.read', 'agri.crop.read', 'agri.activity.read', 'agri.harvest.read',
+      'agri.sale.read', 'agri.sale.manage', 'agri.report.read', 'agri.data.all',
     ],
   },
   {
@@ -251,7 +278,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
       ...READS.filter(
-        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && k !== 'hr.payroll.read',
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && k !== 'hr.payroll.read',
       ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
@@ -406,6 +433,56 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'operations.task.read', 'operations.task.manage',
     ],
   },
+  // Agriculture OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Farm Manager',
+    slug: 'farm-manager',
+    description: 'Runs the farm: fields, crop plans, field work, inputs, harvest, produce sales, crew and reports.',
+    permissions: [
+      ...AGRI_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+      'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
+      'marketing.campaign.read', 'website.view',
+      'operations.project.read', 'operations.task.read', 'operations.task.manage',
+      'operations.inventory.read', 'operations.inventory.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.payment.manage',
+      'finance.expense.read', 'finance.expense.manage', 'finance.budget.read',
+      'hr.employee.read', 'hr.employee.manage', 'hr.attendance.read', 'hr.attendance.manage',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Field Supervisor',
+    slug: 'field-supervisor',
+    description: 'Runs field work: plans and assigns activities, updates crop stages, records harvest and crew attendance.',
+    permissions: [
+      'agri.dashboard.view', 'agri.farm.read', 'agri.crop.read', 'agri.crop.manage',
+      'agri.activity.read', 'agri.activity.manage', 'agri.activity.complete',
+      'agri.harvest.read', 'agri.harvest.manage', 'agri.report.read', 'agri.data.all',
+      'operations.inventory.read',
+      'hr.dashboard.view', 'hr.employee.read', 'hr.attendance.read', 'hr.attendance.manage',
+    ],
+  },
+  {
+    name: 'Farm Worker',
+    slug: 'farm-worker',
+    description: 'Field crew: sees the farm map and crops, and marks their assigned activities done.',
+    permissions: [
+      'agri.dashboard.view', 'agri.farm.read', 'agri.crop.read', 'agri.activity.read', 'agri.activity.complete',
+    ],
+  },
+  {
+    name: 'Storekeeper',
+    slug: 'storekeeper',
+    description: 'Stores: seed, fertiliser & pesticide stock, inputs issued to fields, and harvested produce.',
+    permissions: [
+      'agri.dashboard.view', 'agri.farm.read', 'agri.crop.read', 'agri.activity.read', 'agri.data.all',
+      'agri.harvest.read', 'agri.harvest.manage', 'agri.sale.read',
+      'operations.dashboard.view', 'operations.inventory.read', 'operations.inventory.manage',
+    ],
+  },
   // Health OS only (see PRODUCT_ONLY_ROLES)
   {
     name: 'Doctor',
@@ -465,10 +542,10 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: ['portal.view'],
   },
   {
-    // Construction OS + Real Estate OS + Advertising & Marketing OS (see PRODUCT_ONLY_ROLES).
+    // Construction OS + Real Estate OS + Advertising & Marketing OS + Agriculture OS buyers (see PRODUCT_ONLY_ROLES).
     name: 'Client',
     slug: 'client',
-    description: 'Client portal: sees only their own projects / property deals, shared documents, invoices and payments.',
+    description: 'Client portal: sees only their own projects / property deals / produce purchases, shared documents, invoices and payments.',
     permissions: ['portal.view'],
   },
 ];

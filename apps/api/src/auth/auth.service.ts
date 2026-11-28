@@ -429,6 +429,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 const SEEDED_DEMOS: Record<string, string> = {
   'health-and-wellness': 'healthcare@drawlead.os',
   construction: 'construction@drawlead.os',
+  agriculture: 'farm@drawlead.os',
 };
 
 /** Exact industry key → seeded demo (these products cover only part of their category). */

@@ -7,8 +7,8 @@ import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
 import { Button, Input, Label, PasswordInput } from '@/components/ui';
 import { IndustryPicker } from '@/components/industry-picker';
-import { HardHat, HeartPulse, Building2, Megaphone } from 'lucide-react';
-import { PRODUCTS, isAdvertising, isConstruction, isHealth, isRealEstate } from '@/lib/products';
+import { HardHat, HeartPulse, Building2, Megaphone, Sprout } from 'lucide-react';
+import { PRODUCTS, isAdvertising, isAgriculture, isConstruction, isHealth, isRealEstate } from '@/lib/products';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -129,6 +129,14 @@ export default function RegisterPage() {
               <span>
                 <b>{PRODUCTS.advertising.name}</b> will be activated: client CRM, campaigns &amp; budgets, social media
                 calendar, creative approvals, task board, ROI reports and a client portal.
+              </span>
+            </div>
+          ) : isAgriculture(industryKey) ? (
+            <div className="mt-2 flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+              <Sprout className="h-4 w-4 shrink-0" />
+              <span>
+                <b>{PRODUCTS.agriculture.name}</b> will be activated: farm &amp; field map, crop plans by season, field
+                activities with inputs, harvest &amp; produce sales, 7-day weather advice and a buyer portal.
               </span>
             </div>
           ) : (

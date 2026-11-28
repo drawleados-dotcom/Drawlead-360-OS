@@ -1,4 +1,10 @@
 import {
+  Sprout,
+  MapIcon,
+  Wheat,
+  ClipboardList,
+  CloudSun,
+  Tractor,
   TrendingUp,
   Megaphone,
   Boxes,
@@ -75,6 +81,12 @@ export const ICONS: Record<string, LucideIcon> = {
   CalendarRange,
   ShoppingCart,
   ClipboardCheck,
+  Sprout,
+  MapIcon,
+  Wheat,
+  ClipboardList,
+  CloudSun,
+  Tractor,
 };
 
 export function iconFor(name: string): LucideIcon {
