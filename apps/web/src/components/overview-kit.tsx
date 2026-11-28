@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Card } from '@/components/ui';
 import { cn } from '@/lib/cn';
 
@@ -11,6 +12,7 @@ export function Kpi({
   title,
   foot,
   tint,
+  href,
   children,
 }: {
   icon: React.ComponentType<{ className?: string }>;
@@ -19,10 +21,12 @@ export function Kpi({
   title?: string;
   foot: React.ReactNode;
   tint: string;
+  /** Makes the whole tile a link to the detail page. */
+  href?: string;
   children?: React.ReactNode;
 }) {
-  return (
-    <Card className="relative overflow-hidden p-5">
+  const tile = (
+    <Card className={cn('relative h-full overflow-hidden p-5', href && 'transition-colors hover:border-brand-300')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
@@ -41,11 +45,27 @@ export function Kpi({
       <p className="mt-3 truncate text-xs text-slate-500">{foot}</p>
     </Card>
   );
+  return href ? <Link href={href} className="block">{tile}</Link> : tile;
 }
 
-export function SectionTitle({ title, sub, action }: { title: string; sub?: string; action?: React.ReactNode }) {
+export function SectionTitle({
+  title,
+  sub,
+  action,
+  className,
+}: {
+  title: string;
+  sub?: string;
+  action?: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    <div
+      className={cn(
+        'flex items-start justify-between gap-3 rounded-t-xl border-b border-brand-100/70 bg-gradient-to-r from-brand-50 via-indigo-50/60 to-white px-5 py-4',
+        className,
+      )}
+    >
       <div>
         <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
         {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}

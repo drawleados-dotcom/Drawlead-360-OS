@@ -122,6 +122,68 @@ export class FinanceService {
         .map((c) => ({ category: c.category, amount: c._sum.amount ?? 0 }))
         .sort((a, b) => b.amount - a.amount),
       recentPayments,
+      ...(await this.overviewExtras(businessId, today)),
+    };
+  }
+
+  /** Six-month cash trend, receivables ageing and the open invoices to chase next. */
+  private async overviewExtras(businessId: string, today: Date) {
+    const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 5, 1));
+    const [inv, pay, exp, open] = await Promise.all([
+      this.prisma.invoice.findMany({
+        where: { businessId, status: { not: 'VOID' }, issueDate: { gte: start } },
+        select: { issueDate: true, total: true },
+      }),
+      this.prisma.payment.findMany({ where: { businessId, date: { gte: start } }, select: { date: true, amount: true } }),
+      this.prisma.expense.findMany({ where: { businessId, date: { gte: start } }, select: { date: true, amount: true } }),
+      this.prisma.invoice.findMany({
+        where: { businessId, status: { in: OPEN_INVOICE } },
+        select: {
+          id: true,
+          number: true,
+          dueDate: true,
+          total: true,
+          amountPaid: true,
+          status: true,
+          customer: { select: { id: true, name: true } },
+          project: { select: { id: true, code: true } },
+        },
+        orderBy: { dueDate: 'asc' },
+      }),
+    ]);
+    const key = (d: Date) => d.toISOString().slice(0, 7);
+    const months = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
+      return { month: key(d), invoiced: 0, received: 0, expenses: 0 };
+    });
+    const row = (d: Date) => months.find((m) => m.month === key(d));
+    inv.forEach((r) => { const m = row(r.issueDate); if (m) m.invoiced += r.total; });
+    pay.forEach((r) => { const m = row(r.date); if (m) m.received += r.amount; });
+    exp.forEach((r) => { const m = row(r.date); if (m) m.expenses += r.amount; });
+
+    const aging = { current: 0, d1_30: 0, d31_60: 0, d61_90: 0, d90: 0 };
+    for (const o of open) {
+      const bal = o.total - o.amountPaid;
+      const late = o.dueDate ? Math.floor((today.getTime() - o.dueDate.getTime()) / 86_400_000) : 0;
+      if (late <= 0) aging.current += bal;
+      else if (late <= 30) aging.d1_30 += bal;
+      else if (late <= 60) aging.d31_60 += bal;
+      else if (late <= 90) aging.d61_90 += bal;
+      else aging.d90 += bal;
+    }
+    return {
+      trend: months,
+      aging,
+      openInvoices: open.slice(0, 6).map((o) => ({
+        id: o.id,
+        number: o.number,
+        status: o.status,
+        dueDate: o.dueDate,
+        balance: o.total - o.amountPaid,
+        total: o.total,
+        customer: o.customer,
+        project: o.project,
+      })),
     };
   }
 

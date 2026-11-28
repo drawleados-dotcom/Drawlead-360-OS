@@ -374,11 +374,52 @@ export class HrService {
     const today_: Record<string, number> = { PRESENT: 0, ABSENT: 0, HALF_DAY: 0, LEAVE: 0 };
     for (const row of todays) today_[row.status] = row._count._all;
     const marked = Object.values(today_).reduce((s, n) => s + n, 0);
+    // Last 7 days, month-to-date wages (payroll access only) and crew per site.
+    const DAY = 86_400_000;
+    const weekStart = new Date(today.getTime() - 6 * DAY);
+    const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+    const from = monthStart < weekStart ? monthStart : weekStart;
+    const seeWages = tenant.permissions.has('hr.payroll.read');
+    const [records, crewBySite] = await Promise.all([
+      this.prisma.attendance.findMany({
+        where: { businessId: tenant.businessId, date: { gte: from, lte: today }, employee: { status: 'ACTIVE' } },
+        select: { date: true, status: true, overtimeHours: true, employee: { select: { wageType: true, wageRate: true } } },
+      }),
+      this.prisma.employee.groupBy({
+        by: ['projectId'],
+        where: { businessId: tenant.businessId, status: 'ACTIVE' },
+        _count: { _all: true },
+      }),
+    ]);
+    const sites = await this.prisma.project.findMany({
+      where: { businessId: tenant.businessId, id: { in: crewBySite.flatMap((r) => (r.projectId ? [r.projectId] : [])) } },
+      select: { id: true, code: true, name: true },
+    });
+    const trend = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(weekStart.getTime() + i * DAY);
+      const day = records.filter((r) => r.date.getTime() === d.getTime());
+      return {
+        date: d.toISOString().slice(0, 10),
+        present: day.filter((r) => r.status === 'PRESENT' || r.status === 'HALF_DAY').length,
+        absent: day.filter((r) => r.status === 'ABSENT' || r.status === 'LEAVE').length,
+      };
+    });
+    const monthRows = records.filter((r) => r.date >= monthStart);
+    const overtime = monthRows.reduce((n, r) => n + (r.overtimeHours || 0), 0);
     return {
       employees: { active, inactive },
       today: { ...today_, notMarked: Math.max(active - marked, 0) },
       byDesignation: byDesignation
         .map((d) => ({ designation: d.designation ?? 'Unassigned', count: d._count._all }))
+        .sort((a, b) => b.count - a.count),
+      trend,
+      month: {
+        presentDays: monthRows.filter((r) => r.status === 'PRESENT').length + monthRows.filter((r) => r.status === 'HALF_DAY').length / 2,
+        overtimeHours: overtime,
+        wages: seeWages ? monthRows.reduce((n, r) => n + attendanceCost(r.employee, r), 0) : null,
+      },
+      bySite: crewBySite
+        .map((r) => ({ project: sites.find((x) => x.id === r.projectId) ?? null, count: r._count._all }))
         .sort((a, b) => b.count - a.count),
     };
   }
