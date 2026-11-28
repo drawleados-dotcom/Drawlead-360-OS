@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# Builds ready-to-run releases on the CI runner, so the VPS never builds.
+# Builds ready-to-run releases on the deploy runner (a GitHub Actions runner
+# installed on the VPS, outside Docker: deploy/setup-runner.sh).
 #
 #   BUILD_API=true BUILD_WEB=true NEXT_PUBLIC_API_URL=https://app.example.com/api \
 #     bash deploy/build.sh
@@ -13,7 +14,9 @@
 # Compile only: no type-checking or linting, to keep deploys fast.
 #
 # The two apps build in parallel; each one's log is printed when it finishes.
-# Needs: pnpm install already run. Linux only (the runner is ubuntu-latest).
+# Needs: pnpm install already run. Linux only.
+# DEPLOY_CACHE=<dir> (set by the workflow) keeps the API's production
+# node_modules between deploys.
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -37,9 +40,22 @@ build_api() {
   pnpm --filter @drawlead/api exec tsc -p tsconfig.scripts.json --noCheck
 
   # Production dependencies only (no jest / ts-node / nest cli), then keep just
-  # what runs on the server.
-  pnpm --filter @drawlead/api deploy --prod "$dst"
-  find "$dst" -mindepth 1 -maxdepth 1 ! -name node_modules ! -name package.json -exec rm -rf {} +
+  # what runs on the server. With DEPLOY_CACHE set, they are reused until the
+  # lockfile or the API's package.json changes.
+  local deps_key cached
+  deps_key=$(cat pnpm-lock.yaml "$src/package.json" | sha256sum | cut -c1-16)
+  cached=${DEPLOY_CACHE:+$DEPLOY_CACHE/api-deps-$deps_key}
+  if [ -n "$cached" ] && [ -d "$cached/node_modules" ]; then
+    mkdir -p "$dst" && cp -a "$cached/." "$dst/"
+    echo "reused production node_modules ($deps_key)"
+  else
+    pnpm --filter @drawlead/api deploy --prod "$dst"
+    find "$dst" -mindepth 1 -maxdepth 1 ! -name node_modules ! -name package.json -exec rm -rf {} +
+    if [ -n "$cached" ]; then
+      rm -rf "$DEPLOY_CACHE"/api-deps-* && mkdir -p "$cached"
+      cp -a "$dst/." "$cached/"
+    fi
+  fi
   cp -a "$src/dist" "$src/dist-scripts" "$src/prisma" "$dst/"
   # seed.js and apply-rls.js read these from next to themselves (__dirname).
   cp -a "$src/prisma/rls.sql" "$src/prisma/data" "$dst/dist-scripts/prisma/"

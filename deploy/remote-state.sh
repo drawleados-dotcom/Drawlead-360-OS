@@ -21,7 +21,8 @@ if ! command -v rsync >/dev/null 2>&1; then
   if [ "$(id -u)" = 0 ] && command -v apt-get >/dev/null 2>&1; then
     echo "Installing rsync on the VPS (one time)…" >&2
     export DEBIAN_FRONTEND=noninteractive
-    apt-get update -qq >&2 && apt-get install -y -qq rsync >&2
+    # </dev/null: this script itself arrives on stdin.
+    apt-get update -qq </dev/null >&2 && apt-get install -y -qq rsync </dev/null >&2
   else
     echo "::error::rsync is not installed on the VPS. Run: sudo apt-get install -y rsync" >&2
     exit 1
