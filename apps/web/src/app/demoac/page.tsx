@@ -2,13 +2,19 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, Search } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Search } from 'lucide-react';
 import { INDUSTRIES, INDUSTRY_CATEGORIES, type IndustryItem } from '@/lib/industries';
+import { activeProduct } from '@/lib/products';
 import { cn } from '@/lib/cn';
+
+/** Short name of the industry OS an industry opens ("Retail OS"), or null. */
+const osName = (key: string) => activeProduct(key)?.name ?? null;
+const OS_COUNT = INDUSTRIES.filter((i) => osName(i.key)).length;
 
 export default function DemoAccountsPage() {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState<string | null>(null);
+  const [onlyOs, setOnlyOs] = useState(false);
 
   const groups = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -16,16 +22,22 @@ export default function DemoAccountsPage() {
     for (const item of INDUSTRIES) {
       const hay = item.label.toLowerCase();
       if (!terms.every((t) => hay.includes(t))) continue;
+      if (onlyOs && !osName(item.key)) continue;
       const list = byCategory.get(item.category) ?? [];
       list.push(item);
       byCategory.set(item.category, list);
     }
-    return INDUSTRY_CATEGORIES.filter((c) => byCategory.has(c)).map((c) => ({
-      category: c,
-      slug: byCategory.get(c)![0].categorySlug,
-      items: byCategory.get(c)!,
-    }));
-  }, [query]);
+    return INDUSTRY_CATEGORIES.filter((c) => byCategory.has(c)).map((c) => {
+      const items = byCategory.get(c)!;
+      return {
+        category: c,
+        slug: items[0].categorySlug,
+        items,
+        os: [...new Set(items.map((i) => osName(i.key)).filter((n): n is string => !!n))],
+        osItems: items.filter((i) => osName(i.key)).length,
+      };
+    });
+  }, [query, onlyOs]);
 
   const total = groups.reduce((n, g) => n + g.items.length, 0);
 
@@ -46,6 +58,26 @@ export default function DemoAccountsPage() {
                 Pick your industry to open its demo dashboard — {INDUSTRIES.length} industries in{' '}
                 {INDUSTRY_CATEGORIES.length} categories.
               </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                <button
+                  type="button"
+                  onClick={() => setOnlyOs((v) => !v)}
+                  aria-pressed={onlyOs}
+                  className={cn(
+                    'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-medium transition-colors',
+                    onlyOs
+                      ? 'border-emerald-400 bg-emerald-500 text-white hover:bg-emerald-600'
+                      : 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20',
+                  )}
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {onlyOs ? 'Showing industries with a ready OS' : 'Show only industries with a ready OS'}
+                  <span className={cn('rounded-full px-2 text-xs', onlyOs ? 'bg-white/20' : 'bg-emerald-500/20')}>{OS_COUNT}</span>
+                </button>
+                <span className="inline-flex items-center gap-2 text-slate-400">
+                  <span className="h-3 w-3 rounded border border-emerald-400 bg-emerald-500/30" /> Green = full industry OS
+                </span>
+              </div>
             </div>
             <div className="relative w-full lg:w-96">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -80,7 +112,10 @@ export default function DemoAccountsPage() {
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
                 )}
               >
-                <span className="truncate">{g.category}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  {g.osItems > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" title={g.os.join(', ')} />}
+                  <span className="truncate">{g.category}</span>
+                </span>
                 <span className="ml-2 text-xs text-slate-400">{g.items.length}</span>
               </a>
             ))}
@@ -94,7 +129,10 @@ export default function DemoAccountsPage() {
               <a
                 key={g.slug}
                 href={`#${g.slug}`}
-                className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600"
+                className={cn(
+                  'shrink-0 rounded-full border px-3 py-1 text-xs font-medium',
+                  g.osItems > 0 ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600',
+                )}
               >
                 {g.category}
               </a>
@@ -103,7 +141,7 @@ export default function DemoAccountsPage() {
 
           {total === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-300 py-16 text-center text-sm text-slate-500">
-              No industries match “{query}”.
+              No {onlyOs ? 'industries with a ready OS' : 'industries'} match “{query}”.
             </p>
           ) : (
             <div className="space-y-6">
@@ -114,22 +152,47 @@ export default function DemoAccountsPage() {
                   className="scroll-mt-6 rounded-xl border border-slate-200 bg-white"
                 >
                   <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                    <h2 className="text-base font-semibold text-slate-900">{g.category}</h2>
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <h2 className="text-base font-semibold text-slate-900">{g.category}</h2>
+                      {g.os.map((name) => (
+                        <span key={name} className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                          {name}
+                          {g.osItems < g.items.length && ` · ${g.osItems} of ${g.items.length}`}
+                        </span>
+                      ))}
+                    </div>
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">
                       {g.items.length}
                     </span>
                   </div>
                   <div className="grid gap-2 p-4 sm:grid-cols-2 xl:grid-cols-3">
-                    {g.items.map((item) => (
-                      <Link
-                        key={item.key}
-                        href={`/demoac/${item.key}`}
-                        className="group flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-700 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
-                      >
-                        <span className="truncate">{item.subIndustry}</span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-500" />
-                      </Link>
-                    ))}
+                    {g.items.map((item) => {
+                      const os = osName(item.key);
+                      return (
+                        <Link
+                          key={item.key}
+                          href={`/demoac/${item.key}`}
+                          title={os ? `Opens the ${os} demo` : undefined}
+                          className={cn(
+                            'group flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm transition-colors',
+                            os
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:border-emerald-400 hover:bg-emerald-100'
+                              : 'border-slate-200 text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700',
+                          )}
+                        >
+                          <span className="flex min-w-0 items-center gap-2">
+                            {os && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />}
+                            <span className="truncate">{item.subIndustry}</span>
+                          </span>
+                          <ChevronRight
+                            className={cn(
+                              'h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5',
+                              os ? 'text-emerald-400 group-hover:text-emerald-600' : 'text-slate-300 group-hover:text-brand-500',
+                            )}
+                          />
+                        </Link>
+                      );
+                    })}
                   </div>
                 </section>
               ))}
