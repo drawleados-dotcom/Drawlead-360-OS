@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, CONSTRUCTION, HEALTH, productsForIndustry, REAL_ESTATE, TRANSPORT } from '../common/products';
+import { ADVERTISING, AGRICULTURE, CONSTRUCTION, HEALTH, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -9,6 +9,7 @@ import { fillHealthSample } from './health';
 import { fillRealEstateSample } from './real-estate';
 import { fillAgricultureSample } from './agriculture';
 import { fillTransportSample } from './transport';
+import { fillRetailSample } from './retail';
 import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
 
 /**
@@ -16,7 +17,7 @@ import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, Genera
  * an older version get the new (still empty) sections topped up next time
  * they are opened.
  */
-export const SAMPLE_DATA_VERSION = 4;
+export const SAMPLE_DATA_VERSION = 5;
 
 const logger = new Logger('SampleData');
 
@@ -72,6 +73,13 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
       const used = await Promise.all([tx.vehicle.count({ where }), tx.shipment.count({ where }), tx.transportHub.count({ where }), tx.driver.count({ where }), tx.trip.count({ where }), tx.transportRoute.count({ where }), tx.freightBooking.count({ where }), tx.transportEnquiry.count({ where })]);
       if (used.some((n) => n > 0)) return;
       await fillTransportSample(tx, ctx);
+    }]);
+  } else if (products.includes(RETAIL)) {
+    steps.push(['retail', async (tx) => {
+      // Codes (ST-01, ORD-00001, GRN-0001…) are unique per business: only fill a retail workspace nobody has started.
+      const used = await Promise.all([tx.retailLocation.count({ where }), tx.retailProduct.count({ where }), tx.retailOrder.count({ where }), tx.retailSupplier.count({ where }), tx.retailCustomer.count({ where }), tx.retailWaConversation.count({ where })]);
+      if (used.some((n) => n > 0)) return;
+      await fillRetailSample(tx, ctx);
     }]);
   } else if (products.includes(REAL_ESTATE)) {
     steps.push(['real-estate', async (tx) => {

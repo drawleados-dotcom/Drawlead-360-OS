@@ -18,6 +18,7 @@ import { seedRealEstateDemo } from './seed-real-estate';
 import { seedAgencyDemo } from './seed-agency';
 import { seedAgricultureDemo } from './seed-agriculture';
 import { seedTransportDemo } from './seed-transport';
+import { seedRetailDemo } from './seed-retail';
 
 
 const prisma = new PrismaClient();
@@ -485,6 +486,39 @@ async function seedTransportTenant() {
   });
 }
 
+async function seedRetailTenant() {
+  // Retail OS demo — bulk and corporate buyers enquiring about appliances.
+  await seedDemoBusiness({
+    email: 'retail@drawlead.os',
+    firstName: 'Vasanthi',
+    accountName: 'Demo Retail',
+    accountSlug: 'demo-retail',
+    businessName: 'Vasantham Electronics',
+    businessSlug: 'vasantham-electronics',
+    industryKey: 'retail.appliances',
+    city: 'Chennai',
+    sources: ['Walk-in', 'WhatsApp', 'Website', 'Referral', 'Instagram', 'Phone'],
+    leads: [
+      { name: 'Anand Hotels', phone: '+91 94440 81001', company: 'Anand Residency Hotels', stage: 'PROPOSAL', value: 1850000, sourceIdx: 3, fields: { requirement: 'Appliances – 40 split ACs and 40 TVs for hotel rooms' } },
+      { name: 'Greenfield School', phone: '+91 94440 81002', company: 'Greenfield Matriculation School', stage: 'QUALIFIED', value: 620000, sourceIdx: 5, fields: { requirement: 'Appliances – 60 BLDC fans and 8 water purifiers' } },
+      { name: 'Meera Krishnan', phone: '+91 94440 81003', stage: 'CONTACTED', value: 145000, sourceIdx: 1, fields: { requirement: 'Appliances – full kitchen + laundry set for a new flat' } },
+      { name: 'Coastal IT Park', phone: '+91 94440 81004', company: 'Coastal IT Park Pvt Ltd', stage: 'NEW', value: 980000, sourceIdx: 2, fields: { requirement: 'Appliances – pantry refrigerators and microwaves, 6 floors' } },
+      { name: 'Sri Devi Marriage Hall', phone: '+91 94440 81005', company: 'Sri Devi Mahal', stage: 'WON', value: 540000, sourceIdx: 0, fields: { requirement: 'Appliances – 12 ACs for the dining hall' } },
+      { name: 'Rajesh Nair', phone: '+91 94440 81006', stage: 'LOST', value: 65000, sourceIdx: 4, fields: { requirement: 'Appliances – 55" TV, bought online instead' } },
+    ],
+    siteTagline: 'TVs, appliances and home essentials · T. Nagar & Anna Nagar',
+    siteAbout:
+      'Vasantham Electronics has served Chennai families since 1998 with TVs, refrigerators, washing machines, ACs and kitchen appliances from every major brand, with free delivery and installation, easy EMI and orders on WhatsApp.',
+    posts: [
+      {
+        title: 'Choosing the right AC tonnage for your room',
+        excerpt: '1 ton, 1.5 ton or 2 ton? A quick guide.',
+        content: 'For a bedroom up to 120 sq ft a 1 ton AC is enough; 120–180 sq ft needs 1.5 ton and larger halls 2 ton. Top-floor and west-facing rooms need one size up. Inverter ACs save 30–40% power for daily use.',
+      },
+    ],
+  });
+}
+
 async function syncTenantRoles() {
   const templates = await prisma.role.findMany({
     where: { isSystem: true, accountId: null, businessId: null },
@@ -549,6 +583,7 @@ async function main() {
     await seedAgencyTenant();
     await seedAgricultureTenant();
     await seedTransportTenant();
+    await seedRetailTenant();
     await syncTenantRoles();
     await seedConstructionDemo(prisma);
     await seedHealthDemo(prisma);
@@ -556,6 +591,7 @@ async function main() {
     await seedAgencyDemo(prisma);
     await seedAgricultureDemo(prisma);
     await seedTransportDemo(prisma);
+    await seedRetailDemo(prisma);
   } else {
     console.log('• SEED_DEMO=false — skipping demo tenant');
     await syncTenantRoles();

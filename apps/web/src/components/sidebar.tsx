@@ -94,9 +94,9 @@ const TRANSPORT_NAV: NavItem[] = [
   { href: '/transport/settings', label: 'Transport Settings', icon: 'Settings2', permission: 'transport.settings.manage' },
 ];
 
-// Retail OS: its own section so counter staff always see POS and WhatsApp.
+// Retail OS: same pattern — dashboard on top, modules in the Operations dropdown.
+const RETAIL_DASHBOARD: NavItem = { href: '/retail', label: 'Retail Dashboard', icon: 'Store', permission: 'retail.dashboard.view' };
 const RETAIL_NAV: NavItem[] = [
-  { href: '/retail', label: 'Retail Dashboard', icon: 'Store', permission: 'retail.dashboard.view' },
   { href: '/retail/pos', label: 'POS', icon: 'ShoppingCart', permission: 'retail.pos.use' },
   { href: '/retail/whatsapp', label: 'WhatsApp Inbox', icon: 'MessageCircle', permission: 'retail.whatsapp.read' },
   { href: '/retail/whatsapp-orders', label: 'WhatsApp Orders', icon: 'FolderKanban', permission: 'retail.order.read' },
@@ -198,6 +198,7 @@ export function Sidebar() {
   const showEstateDashboard = estate && allowed(ESTATE_DASHBOARD);
   const showAgencyDashboard = agency && allowed(AGENCY_DASHBOARD);
   const showFarmDashboard = farm && allowed(FARM_DASHBOARD);
+  const showRetailDashboard = retail && allowed(RETAIL_DASHBOARD);
   // Drivers (no "all data") land on the driver app instead of the office dashboard.
   const showTransportDashboard = transport && allowed(TRANSPORT_DASHBOARD) && hasPermission('transport.data.all');
 
@@ -217,6 +218,8 @@ export function Sidebar() {
                 // Drivers: the driver app and their shipments; office staff: everything but the driver app.
                 hasPermission('transport.data.all') ? i.href !== '/transport/driver' : ['/transport/driver', '/transport/shipments'].includes(i.href),
               )
+            : retail
+              ? RETAIL_NAV.filter(allowed)
             : construction
           ? CONSTRUCTION_OPS_NAV.filter(allowed)
           : [];
@@ -336,12 +339,10 @@ export function Sidebar() {
           </div>
         )}
 
-        {retail && RETAIL_NAV.some(allowed) && (
+        {showRetailDashboard && (
           <div className="space-y-1">
             <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-rose-400/80">Retail OS</p>
-            {RETAIL_NAV.filter(allowed).map((i) => (
-              <NavLink key={i.href} item={i} active={i.href === '/retail' ? pathname === '/retail' : pathname.startsWith(i.href)} />
-            ))}
+            <NavLink item={RETAIL_DASHBOARD} active={pathname === '/retail'} />
           </div>
         )}
 
