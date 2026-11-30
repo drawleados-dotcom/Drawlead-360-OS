@@ -439,7 +439,8 @@ const SEEDED_DEMOS: Record<string, string> = {
 const SEEDED_DEMOS_BY_KEY: Record<string, string> = Object.fromEntries([
   ...REAL_ESTATE_KEYS.map((k) => [k, 'realestate@drawlead.os']),
   ...ADVERTISING_KEYS.map((k) => [k, 'agency@drawlead.os']),
-  ...PROPERTY_SERVICES_KEYS.map((k) => [k, 'services@drawlead.os']),
+  // Home automation gets its own demo workspace (installation jobs), not the cleaning / inspection showcase.
+  ...PROPERTY_SERVICES_KEYS.filter((k) => k.startsWith('real-estate-services.')).map((k) => [k, 'services@drawlead.os']),
 ]);
 
 /** Parses "15m" | "24h" | "30d" | "3600s" to milliseconds. */

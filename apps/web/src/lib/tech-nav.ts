@@ -10,12 +10,16 @@ export interface TechNavItem {
   icon: string;
   permission: string;
   ready: boolean;
+  /** Only in Creative Studio OS. */
+  creative?: boolean;
 }
 
 const ALL: TechNavItem[] = [
   { href: '/tech', label: 'Dashboard', icon: 'LayoutDashboard', permission: 'tech.dashboard.view', ready: true },
   { href: '/tech/crm', label: 'CRM', icon: 'Contact', permission: 'tech.customer.read', ready: true },
   { href: '/tech/leads', label: 'Leads', icon: 'UserPlus', permission: 'tech.lead.read', ready: true },
+  { href: '/tech/packages', label: 'Packages', icon: 'Tags', permission: 'tech.lead.read', ready: true, creative: true },
+  { href: '/tech/quotes', label: 'Quotes', icon: 'FileText', permission: 'tech.lead.read', ready: true, creative: true },
   { href: '/tech/projects', label: 'Projects', icon: 'FolderKanban', permission: 'tech.project.read', ready: true },
   { href: '/tech/tasks', label: 'Tasks', icon: 'ListChecks', permission: 'tech.task.read', ready: true },
   { href: '/tech/employees', label: 'Employees', icon: 'IdCard', permission: 'tech.employee.read', ready: false },

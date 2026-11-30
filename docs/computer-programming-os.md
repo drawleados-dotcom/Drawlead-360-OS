@@ -35,6 +35,33 @@ no per-product code paths.
 | 5 | Reports & analytics (charts, CSV / Excel / PDF export), Notifications, Audit views | |
 | 6 | Demo org on /demoac, sample data for all 12 products, tenant-isolation & RBAC test suite, deploy | |
 
+## Creative Studio OS (same module set)
+
+Ten Advertising & Marketing sub-industries also run this module set under the
+name **Creative Studio OS**: Graphic Designer, Photographer, Photographer –
+Commercial, Videographer / Film Producer, Podcasts, Publisher, Web Design, Web
+Development, Web Shop Services and Other. `techProductFor()` returns
+`CREATIVE_PRODUCT` (`creative: true`) for those keys, and `creativeKind()`
+(design, photo, video, audio, publishing, web) picks the starter task and
+customer categories and packages.
+
+Creative businesses get three extras (migration `9i_creative_studio_os`):
+
+- **Packages** (`tech_packages`, `/tech/packages`): services with price, unit,
+  deliverables, revision rounds and turnaround. Each kind of studio gets a
+  starter list.
+- **Quotes** (`tech_quotes`, `/tech/quotes`): lines from packages or custom,
+  discount and tax. Changing a sent quote returns it to draft. Accepting
+  records who accepted and starts a project: budget = quote total, scope
+  copied, revision rounds = the highest in its packages.
+- **Proofs** (`tech_proofs`, project tab *Proofs*): versions with a file and/or
+  preview link. Staff record approval or changes. Rounds used are counted
+  against rounds included.
+
+Permissions reuse `tech.*`: quotes need `tech.lead.read / update`, packages
+`tech.settings.manage`, proofs `tech.project.update` or `tech.task.update`. The
+sidebar shows Packages and Quotes only for Creative Studio businesses.
+
 ## Architecture
 
 The platform is a modular monolith: **NestJS API + Next.js web + PostgreSQL via

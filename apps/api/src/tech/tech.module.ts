@@ -12,6 +12,8 @@ import { TechDashboardService } from './tech-dashboard.service';
 import { TechScheduler } from './tech-scheduler.service';
 import { TechController, TechFilesController } from './tech.controller';
 import { TechWorkController } from './tech-work.controller';
+import { TechCreativeService } from './tech-creative.service';
+import { TechCreativeController } from './tech-creative.controller';
 
 /**
  * Computer & Programming OS: one module set behind 12 branded products
@@ -22,8 +24,8 @@ import { TechWorkController } from './tech-work.controller';
   imports: [RbacModule],
   providers: [
     TechAudit, TechAccess, TechService, TechCrmService, TechLeadsService, TechProjectsService, TechTasksService,
-    TechRecordsService, TechDashboardService, TechScheduler,
+    TechRecordsService, TechDashboardService, TechScheduler, TechCreativeService,
   ],
-  controllers: [TechController, TechWorkController, TechFilesController],
+  controllers: [TechController, TechWorkController, TechCreativeController, TechFilesController],
 })
 export class TechOsModule {}

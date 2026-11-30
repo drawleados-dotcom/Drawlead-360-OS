@@ -948,3 +948,61 @@ DROP POLICY IF EXISTS tenant_isolation ON "tech_task_comments";
 CREATE POLICY tenant_isolation ON "tech_task_comments"
   USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
   WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+-- Print & Production OS
+
+ALTER TABLE "print_products" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "print_products";
+CREATE POLICY tenant_isolation ON "print_products"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "print_orders" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "print_orders";
+CREATE POLICY tenant_isolation ON "print_orders"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "print_order_items" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "print_order_items";
+CREATE POLICY tenant_isolation ON "print_order_items"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "print_proofs" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "print_proofs";
+CREATE POLICY tenant_isolation ON "print_proofs"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "print_files" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "print_files";
+CREATE POLICY tenant_isolation ON "print_files"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "print_order_events" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "print_order_events";
+CREATE POLICY tenant_isolation ON "print_order_events"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+-- Creative Studio OS (tech_* extras)
+
+ALTER TABLE "tech_packages" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "tech_packages";
+CREATE POLICY tenant_isolation ON "tech_packages"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "tech_quotes" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "tech_quotes";
+CREATE POLICY tenant_isolation ON "tech_quotes"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "tech_proofs" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "tech_proofs";
+CREATE POLICY tenant_isolation ON "tech_proofs"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);

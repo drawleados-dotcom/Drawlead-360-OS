@@ -59,6 +59,7 @@ enum Department {
   AUTOMOTIVE // Car & Motorcycle OS modules
   PROPERTY_SERVICES // Property Services OS modules
   TECH // Computer & Programming OS modules
+  PRINT // Print & Production OS modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -330,6 +331,15 @@ model Business {
   techTaskProfiles       TechTaskProfile[]
   techTaskAssignees      TechTaskAssignee[]
   techTaskComments       TechTaskComment[]
+  printProducts          PrintProduct[]
+  printOrders            PrintOrder[]
+  printOrderItems        PrintOrderItem[]
+  printProofs            PrintProof[]
+  printFiles             PrintFile[]
+  printOrderEvents       PrintOrderEvent[]
+  techPackages           TechPackage[]
+  techQuotes             TechQuote[]
+  techProofs             TechProof[]
   retailReturnItems      RetailReturnItem[]
   retailRefunds          RetailRefund[]
   retailPromotions       RetailPromotion[]
@@ -609,6 +619,8 @@ model Customer {
   techProfile         TechCustomerProfile?
   techContacts        TechContact[]
   techAddresses       TechAddress[]
+  printOrders         PrintOrder[]
+  techQuotes          TechQuote[]
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -793,6 +805,8 @@ model Project {
   campaign       AdCampaign?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   techProfile    TechProjectProfile?
   techMembers    TechProjectMember[]
+  techQuote      TechQuote?
+  techProofs     TechProof[]
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -1178,6 +1192,7 @@ model Invoice {
   retailOrder     RetailOrder?
   autoJobCard     AutoJobCard?
   psJob           PsJob?
+  printOrder      PrintOrder?
 
   @@unique([businessId, number])
   @@index([businessId, status])
@@ -5202,14 +5217,16 @@ model TechLeadFollowUp {
 
 /// Computer & Programming OS fields of a project.
 model TechProjectProfile {
-  projectId       String            @id @db.Uuid
-  businessId      String            @db.Uuid
-  status          TechProjectStatus @default(PLANNING)
-  budget          Int               @default(0)
-  actualEndDate   DateTime?
-  createdByUserId String?           @db.Uuid
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  projectId         String            @id @db.Uuid
+  businessId        String            @db.Uuid
+  status            TechProjectStatus @default(PLANNING)
+  budget            Int               @default(0)
+  /// Creative Studio OS: revision rounds the client's package includes.
+  revisionsIncluded Int?
+  actualEndDate     DateTime?
+  createdByUserId   String?           @db.Uuid
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
   project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -5290,4 +5307,328 @@ model TechTaskComment {
   @@index([businessId])
   @@index([taskId, createdAt])
   @@map("tech_task_comments")
+}
+
+// ── Print & Production OS (industry product) ─────────────────────────────────
+// Printers (digital, offset, large format), embroidery, promotional products
+// and sign makers. Estimate → approval → proof → pre-press → production →
+// finishing → ready → delivered, then the platform invoice & payments.
+// Customers, invoices and payments are the platform tables.
+// RLS policies: prisma/rls.sql. Design: docs/print-production-os.md.
+
+/// How a product is priced: per piece, per square foot (width × height) or per 1,000 stitches.
+enum PrintPricing {
+  PIECE
+  AREA
+  STITCH
+}
+
+enum PrintOrderStatus {
+  DRAFT // estimate being prepared
+  QUOTED // estimate sent to the customer
+  CONFIRMED // customer approved: now an order
+  PROOFING // proof sent, waiting for approval
+  PRE_PRESS // plates / digitising / file prep / drawings
+  PRODUCTION // printing / embroidery / fabrication
+  FINISHING // cutting, lamination, packing, installation prep
+  READY // ready for pickup / dispatch / installation
+  DELIVERED // handed over or installed
+  DECLINED // estimate not accepted
+  CANCELLED
+}
+
+enum PrintProofStatus {
+  PENDING
+  APPROVED
+  CHANGES
+}
+
+/// A product or service on the price list (visiting cards, flex banner, logo embroidery, sign board…).
+model PrintProduct {
+  id             String       @id @default(uuid()) @db.Uuid
+  businessId     String       @db.Uuid
+  name           String
+  category       String?
+  pricing        PrintPricing @default(PIECE)
+  /// What one unit is called on estimates: card, piece, sq ft, garment, board…
+  unitLabel      String       @default("piece")
+  /// Price per piece / per sq ft / per 1,000 stitches.
+  rate           Float
+  /// Quantity breaks: [{ minQty, rate }] (lower rate for bigger orders)
+  slabs          Json?
+  /// Add-ons: [{ name, price, per: "UNIT" | "ORDER" }] (lamination, rounded corners, eyelets…)
+  options        Json?
+  /// One-time charge per order line: plates, screens, digitising, design.
+  setupCharge    Int          @default(0)
+  minQty         Int          @default(1)
+  turnaroundDays Int          @default(3)
+  description    String?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items    PrintOrderItem[]
+
+  @@unique([businessId, name])
+  @@index([businessId, isActive])
+  @@map("print_products")
+}
+
+/// An estimate that becomes a job ticket once the customer approves it.
+model PrintOrder {
+  id              String           @id @default(uuid()) @db.Uuid
+  businessId      String           @db.Uuid
+  branchId        String?          @db.Uuid
+  /// JB-0001 (prefix in settings)
+  number          String
+  customerId      String           @db.Uuid
+  title           String
+  status          PrintOrderStatus @default(DRAFT)
+  rush            Boolean          @default(false)
+  dueDate         DateTime?
+  /// Customer must approve a proof before pre-press (off when print-ready files are supplied).
+  proofRequired   Boolean          @default(true)
+  /// PICKUP, DELIVERY, INSTALLATION
+  delivery        String           @default("PICKUP")
+  deliveryAddress String?
+  designerUserId  String?          @db.Uuid
+  operatorUserId  String?          @db.Uuid
+  machine         String?
+  subtotal        Int              @default(0)
+  discount        Int              @default(0)
+  taxRate         Float            @default(18)
+  taxAmount       Int              @default(0)
+  total           Int              @default(0)
+  quotedAt        DateTime?
+  validUntil      DateTime?
+  approvedAt      DateTime?
+  /// Who approved the estimate (recorded by staff: "Ravi (phone)").
+  approvedBy      String?
+  deliveredAt     DateTime?
+  receivedBy      String?
+  notes           String?
+  invoiceId       String?          @unique @db.Uuid
+  createdByUserId String?          @db.Uuid
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  business Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  invoice  Invoice?          @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  items    PrintOrderItem[]
+  proofs   PrintProof[]
+  files    PrintFile[]
+  events   PrintOrderEvent[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([customerId])
+  @@map("print_orders")
+}
+
+model PrintOrderItem {
+  id          String       @id @default(uuid()) @db.Uuid
+  businessId  String       @db.Uuid
+  orderId     String       @db.Uuid
+  productId   String?      @db.Uuid
+  description String
+  pricing     PrintPricing @default(PIECE)
+  unitLabel   String       @default("piece")
+  quantity    Int
+  /// Feet, for AREA pricing
+  width       Float?
+  height      Float?
+  /// For STITCH pricing (per piece)
+  stitches    Int?
+  /// Price per piece / sq ft / 1,000 stitches actually used (after slabs)
+  rate        Float
+  /// Chosen add-ons with their prices: [{ name, price, per }]
+  options     Json?
+  setupCharge Int          @default(0)
+  amount      Int
+  specs       String?
+  createdAt   DateTime     @default(now())
+
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    PrintOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product  PrintProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([businessId])
+  @@map("print_order_items")
+}
+
+/// A proof version shown to the customer; staff record the customer's answer.
+model PrintProof {
+  id               String           @id @default(uuid()) @db.Uuid
+  businessId       String           @db.Uuid
+  orderId          String           @db.Uuid
+  version          Int
+  fileId           String?          @db.Uuid
+  note             String?
+  status           PrintProofStatus @default(PENDING)
+  feedback         String?
+  decidedAt        DateTime?
+  /// Who answered for the customer ("Meena, by WhatsApp").
+  decidedBy        String?
+  recordedByUserId String?          @db.Uuid
+  createdAt        DateTime         @default(now())
+
+  business Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    PrintOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  file     PrintFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+
+  @@unique([orderId, version])
+  @@index([businessId])
+  @@map("print_proofs")
+}
+
+/// Artwork from the customer, proof files and final print files. Bytes live in file storage.
+model PrintFile {
+  id               String   @id @default(uuid()) @db.Uuid
+  businessId       String   @db.Uuid
+  orderId          String   @db.Uuid
+  /// ARTWORK, PROOF, FINAL, OTHER
+  kind             String
+  name             String
+  mimeType         String
+  size             Int
+  storageKey       String   @unique
+  uploadedByUserId String?  @db.Uuid
+  createdAt        DateTime @default(now())
+
+  business Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    PrintOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  proofs   PrintProof[]
+
+  @@index([businessId, orderId])
+  @@map("print_files")
+}
+
+model PrintOrderEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @db.Uuid
+  orderId     String   @db.Uuid
+  action      String
+  status      String?
+  note        String?
+  actorUserId String?  @db.Uuid
+  actorName   String?
+  createdAt   DateTime @default(now())
+
+  business Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  order    PrintOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@index([businessId])
+  @@map("print_order_events")
+}
+
+// Creative Studio OS (design, photo, video, podcast, publishing & web studios)
+// runs the Computer & Programming module set plus these three tables.
+
+enum TechQuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+}
+
+enum TechProofStatus {
+  PENDING
+  APPROVED
+  CHANGES
+}
+
+/// A service package on the studio's price list (logo design, wedding shoot, 5-page website…).
+model TechPackage {
+  id             String   @id @default(uuid()) @db.Uuid
+  businessId     String   @db.Uuid
+  name           String
+  category       String?
+  price          Int
+  /// package, hour, day, page, episode, photo…
+  unit           String   @default("package")
+  /// What the client gets: string[]
+  deliverables   Json?
+  /// Revision rounds included in the price.
+  revisions      Int      @default(2)
+  turnaroundDays Int      @default(7)
+  description    String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, name])
+  @@index([businessId, isActive])
+  @@map("tech_packages")
+}
+
+/// A quote / proposal to a client; accepting it starts a project.
+model TechQuote {
+  id              String          @id @default(uuid()) @db.Uuid
+  businessId      String          @db.Uuid
+  /// QT-0001
+  number          String
+  customerId      String          @db.Uuid
+  leadId          String?         @db.Uuid
+  title           String
+  status          TechQuoteStatus @default(DRAFT)
+  /// [{ packageId?, description, quantity, rate, amount, revisions? }]
+  items           Json
+  subtotal        Int             @default(0)
+  discount        Int             @default(0)
+  taxRate         Float           @default(18)
+  taxAmount       Int             @default(0)
+  total           Int             @default(0)
+  validUntil      DateTime?
+  sentAt          DateTime?
+  acceptedAt      DateTime?
+  /// Who accepted for the client ("Meera, by email").
+  acceptedBy      String?
+  declineReason   String?
+  notes           String?
+  projectId       String?         @unique @db.Uuid
+  createdByUserId String?         @db.Uuid
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  project  Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([customerId])
+  @@map("tech_quotes")
+}
+
+/// A version shown to the client for approval (design concept, photo selection, video cut, website build…).
+model TechProof {
+  id               String          @id @default(uuid()) @db.Uuid
+  businessId       String          @db.Uuid
+  projectId        String          @db.Uuid
+  version          Int
+  title            String
+  /// tech_files row (entityType PROOF)
+  fileId           String?         @db.Uuid
+  /// Preview link (Figma, Drive, staging site, private video)
+  link             String?
+  note             String?
+  status           TechProofStatus @default(PENDING)
+  feedback         String?
+  decidedAt        DateTime?
+  decidedBy        String?
+  recordedByUserId String?         @db.Uuid
+  createdAt        DateTime        @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, version])
+  @@index([businessId])
+  @@map("tech_proofs")
 }

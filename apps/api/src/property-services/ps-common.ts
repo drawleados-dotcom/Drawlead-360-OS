@@ -22,7 +22,7 @@ export interface PsSettings {
   paymentInstructions: string;
 }
 
-export type PsGroup = 'cleaning' | 'waste' | 'inspection' | 'appraisal' | 'staging' | 'maintenance' | 'advisory' | 'utility' | 'general';
+export type PsGroup = 'cleaning' | 'waste' | 'inspection' | 'appraisal' | 'staging' | 'maintenance' | 'advisory' | 'utility' | 'automation' | 'general';
 
 const KEY_GROUP: Record<string, PsGroup> = {
   'cleaning-service': 'cleaning',
@@ -39,6 +39,7 @@ const KEY_GROUP: Record<string, PsGroup> = {
   'real-estate-tax-exemption': 'advisory',
   'title-services': 'advisory',
   'electricity-and-gas-dealers': 'utility',
+  'home-automation': 'automation',
   other: 'general',
 };
 
@@ -141,6 +142,21 @@ export const TEMPLATES: Record<PsGroup, { jobLabel: string; services: ServiceDef
       s('LPG / PNG connection', 'connection', 1500, 90, ['KYC collected', 'Pipeline / regulator fitted', 'Leak test with soap solution', 'Safety briefing given']),
       s('Gas leak check & repair', 'visit', 500, 45, ['Leak located', 'Hose / valve replaced', 'Leak test passed']),
       s('Generator / inverter installation', 'job', 3500, 180, ['Load calculated', 'Wiring done', 'Change-over tested', 'Battery terminals greased']),
+    ],
+  },
+  automation: {
+    jobLabel: 'Installation',
+    requireQuote: true,
+    services: [
+      s('Smart home survey & design', 'visit', 1500, 90, ['Rooms & switch boards surveyed', 'Wi-Fi coverage checked', 'Customer wish-list noted', 'Device plan & quote shared']),
+      s('Smart lighting & switch automation', 'room', 6500, 120, ['Neutral wire checked at each board', 'Smart switches / relays fitted', 'Scenes & schedules set up', 'App & voice control tested', 'Customer shown how to use it']),
+      s('CCTV camera installation', 'camera', 3200, 60, ['Camera positions agreed', 'Cabling / PoE run & dressed', 'Cameras mounted & focused', 'NVR recording checked', 'Mobile viewing set up']),
+      s('Video door phone installation', 'job', 4500, 120, ['Outdoor unit mounted at height', 'Indoor monitor fitted', 'Wiring tested', 'Intercom & unlock tested', 'App notifications set up']),
+      s('Smart door lock installation', 'lock', 2500, 90, ['Door thickness & cut-out checked', 'Lock fitted & aligned', 'Fingerprints / PINs enrolled', 'Emergency key handed over']),
+      s('Wi-Fi mesh & home network', 'job', 3500, 120, ['Dead spots mapped', 'Mesh nodes placed', 'Speed tested in every room', 'Guest network set up']),
+      s('Home theatre setup', 'job', 8000, 240, ['Speaker positions marked', 'Cables concealed', 'AV receiver calibrated', 'Projector / TV aligned', 'Demo given']),
+      s('Curtain / gate motor automation', 'job', 9500, 180, ['Track or gate measured', 'Motor & track fitted', 'Limits set', 'Remote & app tested', 'Safety sensor checked']),
+      s('Automation service visit (AMC)', 'visit', 900, 60, ['Devices online check', 'Firmware updated', 'Faulty device replaced / noted', 'Customer sign-off']),
     ],
   },
   general: {

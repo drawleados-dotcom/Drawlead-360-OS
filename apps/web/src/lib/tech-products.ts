@@ -32,6 +32,8 @@ export interface TechProduct {
   color: string;
   status: TechProductStatus;
   version: string;
+  /** Creative Studio OS: adds packages, quotes and proofs to the shared modules. */
+  creative?: boolean;
 }
 
 const P = (slug: string, name: string, icon: string, color: string, description: string, coverage: string[]): TechProduct => ({
@@ -88,10 +90,47 @@ export const TECH_PRODUCTS: TechProduct[] = [
 
 const BY_SLUG = new Map(TECH_PRODUCTS.map((p) => [p.slug, p]));
 
+/**
+ * Creative Studio OS: design, photo, video, podcast, publishing and web studios
+ * from the Advertising & Marketing category. Same modules (CRM, leads,
+ * projects, tasks…) plus service packages, quotes and proofs.
+ */
+export const CREATIVE_SLUGS = [
+  'graphic-designer', 'photographer', 'photographer-commercial', 'videographer-film-producer', 'podcasts',
+  'publisher', 'web-design', 'web-development', 'web-shop-services', 'other',
+];
+export const CREATIVE_KEYS = CREATIVE_SLUGS.map((k) => `advertising-and-marketing.${k}`);
+export const CREATIVE_PRODUCT: TechProduct = {
+  id: 'tech.creative-studio',
+  slug: 'creative-studio',
+  name: 'Creative Studio OS',
+  category: 'Advertising & Marketing',
+  description: 'Clients, enquiries, packages and quotes, projects with proofs and revisions, tasks and billing for creative studios.',
+  coverage: ['Graphic designers', 'Photographers & videographers', 'Podcast studios', 'Publishers', 'Web design & development studios', 'Online shop builders'],
+  icon: 'Palette',
+  color: '#c026d3',
+  status: 'ACTIVE',
+  version: TECH_VERSION,
+  creative: true,
+};
+
 /** The product for a business's industry key; falls back to the generic "other" product. */
 export function techProductFor(industryKey?: string | null): TechProduct {
+  if (industryKey && CREATIVE_KEYS.includes(industryKey)) return CREATIVE_PRODUCT;
   const [category, slug] = (industryKey ?? '').split('.');
   return (category === TECH_CATEGORY && BY_SLUG.get(slug)) || BY_SLUG.get('other')!;
+}
+
+/** The creative type of a Creative Studio business (design, photo, video, audio, publishing, web), else null. */
+export function creativeKind(industryKey?: string | null): 'design' | 'photo' | 'video' | 'audio' | 'publishing' | 'web' | null {
+  if (!industryKey || !CREATIVE_KEYS.includes(industryKey)) return null;
+  const slug = industryKey.split('.')[1];
+  if (slug === 'graphic-designer' || slug === 'other') return 'design';
+  if (slug.startsWith('photographer')) return 'photo';
+  if (slug === 'videographer-film-producer') return 'video';
+  if (slug === 'podcasts') return 'audio';
+  if (slug === 'publisher') return 'publishing';
+  return 'web';
 }
 
 /** The 15 shared modules every product gets, with the permission that opens each. */

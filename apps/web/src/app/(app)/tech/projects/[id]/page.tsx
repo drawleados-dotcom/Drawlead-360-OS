@@ -11,14 +11,17 @@ import { Button, Card, Input, Modal, Select } from '@/components/ui';
 import { ErrorNote, Field, SectionTitle, StateCard, fmtDate, useAction, useApiData, useMoney } from '@/components/kit';
 import { ActivityPanel, Avatars, DueDate, FilesPanel, Kv, Pill, PersonSelect, SegTabs, useCan, usePeople } from '@/components/tech/work';
 import { ProjectModal, TaskModal } from '@/components/tech/forms';
+import { ProofsPanel } from '@/components/tech/proofs';
+import { useTechProduct } from '@/components/tech/shared';
 
-type Tab = 'overview' | 'tasks' | 'documents' | 'history';
+type Tab = 'overview' | 'tasks' | 'proofs' | 'documents' | 'history';
 
 export default function TechProjectPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const can = useCan();
   const money = useMoney();
+  const product = useTechProduct();
   const { data: p, loading, error, forbidden, setData, reload } = useApiData<ProjectDetail>(`/tech/projects/${id}`);
   const [tab, setTab] = useState<Tab>('overview');
   const [modal, setModal] = useState<'edit' | 'member' | 'task' | null>(null);
@@ -87,7 +90,7 @@ export default function TechProjectPage() {
         <div className="mt-3"><ErrorNote error={act.error} /></div>
       </Card>
 
-      <SegTabs<Tab> value={tab} onChange={setTab} tabs={[{ value: 'overview', label: 'Overview' }, { value: 'tasks', label: 'Tasks', count: p.tasks.total }, { value: 'documents', label: 'Documents' }, { value: 'history', label: 'History' }]} />
+      <SegTabs<Tab> value={tab} onChange={setTab} tabs={[{ value: 'overview', label: 'Overview' }, { value: 'tasks', label: 'Tasks', count: p.tasks.total }, ...(product.creative ? [{ value: 'proofs' as Tab, label: 'Proofs' }] : []), { value: 'documents', label: 'Documents' }, { value: 'history', label: 'History' }]} />
 
       {tab === 'overview' && (
         <div className="grid gap-4 lg:grid-cols-3">
@@ -163,6 +166,7 @@ export default function TechProjectPage() {
         </Card>
       )}
 
+      {tab === 'proofs' && <ProofsPanel projectId={p.id} canWrite={edit || can('tech.task.update')} />}
       {tab === 'documents' && <FilesPanel entityType="PROJECT" entityId={p.id} canWrite={edit} onChange={() => setTick((t) => t + 1)} />}
       {tab === 'history' && <ActivityPanel entityType="PROJECT" entityId={p.id} canWrite={edit} title="Project history & notes" reloadKey={tick} />}
 

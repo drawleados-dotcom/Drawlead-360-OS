@@ -236,6 +236,19 @@ export const PERMISSIONS: Perm[] = [
   { key: 'psvc.settings.manage', department: 'PROPERTY_SERVICES', description: 'Services & prices, checklists, tax, working hours' },
   { key: 'psvc.data.all', department: 'PROPERTY_SERVICES', description: 'See every job (not just the ones you are on)' },
   // Computer & Programming OS (12 branded products, one module set - product-gated)
+  // Print & Production OS (printers, embroidery, promotional products, sign makers - product-gated)
+  { key: 'print.dashboard.view', department: 'PRINT', description: 'View the print & production dashboard' },
+  { key: 'print.customer.read', department: 'PRINT', description: 'View customers & their orders' },
+  { key: 'print.customer.manage', department: 'PRINT', description: 'Add / edit customers' },
+  { key: 'print.product.read', department: 'PRINT', description: 'View the price list' },
+  { key: 'print.product.manage', department: 'PRINT', description: 'Edit products, prices, quantity slabs & add-ons' },
+  { key: 'print.order.read', department: 'PRINT', description: 'View estimates & job tickets' },
+  { key: 'print.order.manage', department: 'PRINT', description: 'Prepare estimates, record approval, assign & move jobs, deliver' },
+  { key: 'print.order.work', department: 'PRINT', description: 'Production: upload proofs & files, move own jobs through the stages' },
+  { key: 'print.billing.read', department: 'PRINT', description: 'View order invoices & payments' },
+  { key: 'print.billing.manage', department: 'PRINT', description: 'Raise invoices from orders & record payments' },
+  { key: 'print.settings.manage', department: 'PRINT', description: 'Numbering, tax, stage names, payment details' },
+  { key: 'print.data.all', department: 'PRINT', description: 'See every job (not just the ones assigned to you)' },
   { key: 'tech.dashboard.view', department: 'TECH', description: 'View the dashboard (figures limited to what you can see)' },
   { key: 'tech.customer.read', department: 'TECH', description: 'View customers, contacts, notes, documents & history' },
   { key: 'tech.customer.create', department: 'TECH', description: 'Add customers' },
@@ -352,6 +365,9 @@ const AUTO_ADVISOR = [
 /** Non-financial Property Services OS visibility for generic managers. */
 const PSVC_OPS_READ = ['psvc.dashboard.view', 'psvc.customer.read', 'psvc.job.read', 'psvc.data.all'];
 const PSVC_ALL = ALL.filter((k) => k.startsWith('psvc.'));
+/** Print & Production OS. */
+const PRINT_ALL = ALL.filter((k) => k.startsWith('print.'));
+const PRINT_OPS_READ = ['print.dashboard.view', 'print.customer.read', 'print.product.read', 'print.order.read', 'print.data.all'];
 /** Computer & Programming OS. */
 const TECH_ALL = ALL.filter((k) => k.startsWith('tech.'));
 /** Non-financial visibility for generic managers. */
@@ -421,6 +437,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       ...AUTO_OPS_READ,
       ...PSVC_OPS_READ,
       ...TECH_OPS_READ,
+      ...PRINT_OPS_READ,
     ],
   },
   {
@@ -472,6 +489,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'tech.invoice.read', 'tech.invoice.create', 'tech.invoice.update', 'tech.invoice.delete', 'tech.payment.manage',
       'tech.expense.read', 'tech.expense.manage', 'tech.expense.approve',
       'tech.subscription.read', 'tech.subscription.manage', 'tech.report.read', 'tech.report.export', 'tech.data.all',
+      'print.dashboard.view', 'print.customer.read', 'print.order.read', 'print.billing.read', 'print.billing.manage', 'print.data.all',
     ],
   },
   {
@@ -480,7 +498,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
       ...READS.filter(
-        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && !k.startsWith('psvc.') && !k.startsWith('tech.') && k !== 'hr.payroll.read',
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && !k.startsWith('psvc.') && !k.startsWith('tech.') && !k.startsWith('print.') && k !== 'hr.payroll.read',
       ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
@@ -905,6 +923,44 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     slug: 'field-technician',
     description: 'On site: sees own jobs, starts them, ticks the checklist and marks them complete.',
     permissions: ['psvc.dashboard.view', 'psvc.job.read', 'psvc.job.work'],
+  },
+  // Print & Production OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Shop Manager',
+    slug: 'print-manager',
+    description: 'Runs the shop: price list, estimates, job tickets, production, delivery, billing and settings.',
+    permissions: [
+      ...PRINT_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+      'operations.inventory.read', 'operations.inventory.manage',
+      'finance.invoice.read', 'finance.payment.read', 'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.employee.manage', 'hr.attendance.read', 'hr.attendance.manage',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Front Desk / Estimator',
+    slug: 'print-front-desk',
+    description: 'Takes orders: customers, estimates, approvals, proofs, delivery and billing.',
+    permissions: [
+      'print.dashboard.view', 'print.customer.read', 'print.customer.manage', 'print.product.read',
+      'print.order.read', 'print.order.manage', 'print.order.work', 'print.billing.read', 'print.billing.manage', 'print.data.all',
+      'sales.customer.read', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+    ],
+  },
+  {
+    name: 'Designer (pre-press)',
+    slug: 'prepress-designer',
+    description: 'Artwork, proofs, pre-press / digitising and print-ready files for every job.',
+    permissions: ['print.dashboard.view', 'print.customer.read', 'print.product.read', 'print.order.read', 'print.order.work', 'print.data.all'],
+  },
+  {
+    name: 'Machine Operator',
+    slug: 'print-operator',
+    description: 'Production floor: sees the jobs assigned to them and moves them through production and finishing.',
+    permissions: ['print.dashboard.view', 'print.order.read', 'print.order.work'],
   },
   // Computer & Programming OS only (see PRODUCT_ONLY_ROLES)
   {

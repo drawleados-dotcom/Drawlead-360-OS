@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, PROPERTY_SERVICES, CONSTRUCTION, HEALTH, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT } from '../common/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, PROPERTY_SERVICES, CONSTRUCTION, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -8,6 +8,7 @@ import { fillAgencySample } from './agency';
 import { fillHealthSample } from './health';
 import { fillRealEstateSample } from './real-estate';
 import { fillPropertyServicesSample } from './property-services';
+import { fillPrintSample } from './print';
 import { fillAutomotiveSample } from './automotive';
 import { fillAgricultureSample } from './agriculture';
 import { fillTransportSample } from './transport';
@@ -19,7 +20,7 @@ import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, Genera
  * an older version get the new (still empty) sections topped up next time
  * they are opened.
  */
-export const SAMPLE_DATA_VERSION = 7;
+export const SAMPLE_DATA_VERSION = 8;
 
 const logger = new Logger('SampleData');
 
@@ -95,6 +96,12 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
       // Job numbers (SJ-0001…) are unique per business: only fill a workspace nobody has started.
       if (await tx.psJob.count({ where })) return;
       await fillPropertyServicesSample(tx, { ...ctx, industryKey });
+    }]);
+  } else if (products.includes(PRINT)) {
+    steps.push(['print', async (tx) => {
+      // Order numbers (JB-0001…) are unique per business: only fill a shop nobody has started.
+      if (await tx.printOrder.count({ where })) return;
+      await fillPrintSample(tx, { ...ctx, industryKey });
     }]);
   } else if (products.includes(REAL_ESTATE)) {
     steps.push(['real-estate', async (tx) => {

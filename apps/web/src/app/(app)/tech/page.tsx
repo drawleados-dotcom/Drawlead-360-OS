@@ -197,7 +197,7 @@ export default function TechDashboardPage() {
           <span className="group-open:hidden">▸</span><span className="hidden group-open:inline">▾</span> All modules
         </summary>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {TECH_NAV_ALL.filter((i) => i.href !== '/tech').map((item) => {
+          {TECH_NAV_ALL.filter((i) => i.href !== '/tech' && !i.creative).map((item) => {
             const key = item.href.split('/')[2];
             const can = allowed.has(key);
             const open = can && item.ready;

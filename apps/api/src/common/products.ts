@@ -10,6 +10,8 @@
  * Keep in sync with apps/web/src/lib/products.ts.
  */
 
+import { CREATIVE_KEYS } from '../tech/tech-products';
+
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
 export const REAL_ESTATE = 'real-estate' as const;
@@ -20,7 +22,19 @@ export const RETAIL = 'retail' as const;
 export const AUTOMOTIVE = 'automotive' as const;
 export const PROPERTY_SERVICES = 'property-services' as const;
 export const TECH = 'tech' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH;
+export const PRINT = 'print' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT;
+
+/** Printers, embroidery, promotional products and sign makers (Advertising & Marketing category). */
+export const PRINT_KEYS = [
+  'printer',
+  'printer-digital',
+  'printer-large-format',
+  'printer-offset',
+  'embroidery',
+  'promotional-products',
+  'sign-company',
+].map((k) => `advertising-and-marketing.${k}`);
 
 interface ProductDef {
   key: ProductKey;
@@ -86,7 +100,10 @@ export const PROPERTY_SERVICES_KEYS = [
   'title-services',
   'electricity-and-gas-dealers',
   'other',
-].map((k) => `real-estate-services.${k}`);
+]
+  .map((k) => `real-estate-services.${k}`)
+  // Home automation installers run the same survey → quote → install job → checklist flow.
+  .concat('advertising-and-marketing.home-automation');
 
 /**
  * Agencies that run campaigns for clients. Printers, sign makers, embroidery,
@@ -209,8 +226,16 @@ export const PRODUCTS: ProductDef[] = [
     // each sub-industry gets its own product name (see tech/tech-products.ts).
     key: TECH,
     categories: ['computer-and-programming'],
-    keys: [],
+    // Creative Studio OS: design, photo, video, podcast, publishing & web studios run the same modules.
+    keys: CREATIVE_KEYS,
     roles: ['tech-branch-manager', 'department-manager', 'tech-project-manager', 'team-leader', 'hr-manager'],
+  },
+  {
+    // Print & Production OS: estimates, job tickets, proofs, production stages, delivery, billing.
+    key: PRINT,
+    categories: [],
+    keys: PRINT_KEYS,
+    roles: ['print-manager', 'print-front-desk', 'prepress-designer', 'print-operator'],
   },
 ];
 

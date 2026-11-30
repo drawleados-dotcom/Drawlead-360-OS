@@ -200,3 +200,24 @@ export interface TechDashboard {
   employeePerformance: null | { id: string; name: string; completed: number; onTime: number; open: number; overdue: number; onTimeRate: number | null }[];
   recentActivity: { id: string; entityType: EntityType; entityId: string; title: string | null; kind: ActivityKind; subject: string | null; content: string | null; actor: string | null; occurredAt: string }[];
 }
+
+// ── Creative Studio OS: packages, quotes, proofs ──────────────────────────────
+export interface TechPackage {
+  id: string; name: string; category: string | null; price: number; unit: string; deliverables: string[];
+  revisions: number; turnaroundDays: number; description: string | null; isActive: boolean;
+}
+export type QuoteStatus = 'DRAFT' | 'SENT' | 'ACCEPTED' | 'DECLINED';
+export interface QuoteLine { packageId?: string; description: string; quantity: number; rate: number; amount: number; revisions?: number }
+export interface TechQuote {
+  id: string; number: string; title: string; status: QuoteStatus; items: QuoteLine[]; subtotal: number; discount: number; taxRate: number; taxAmount: number; total: number;
+  validUntil: string | null; sentAt: string | null; acceptedAt: string | null; acceptedBy: string | null; declineReason: string | null; notes: string | null; createdAt: string;
+  createdBy: string | null;
+  customer: { id: string; name: string; company: string | null; email: string | null; phone: string | null };
+  project: { id: string; code: string; name: string } | null;
+}
+export interface TechQuoteRow { id: string; number: string; title: string; status: QuoteStatus; total: number; validUntil: string | null; createdAt: string; lines: number; customer: { id: string; name: string }; project: { id: string; code: string } | null }
+export interface TechProofList {
+  revisionsIncluded: number | null;
+  revisionsUsed: number;
+  proofs: { id: string; version: number; title: string; link: string | null; note: string | null; status: 'PENDING' | 'APPROVED' | 'CHANGES'; feedback: string | null; decidedAt: string | null; decidedBy: string | null; recordedBy: string | null; createdAt: string; file: { id: string; name: string; url: string; downloadUrl: string } | null }[];
+}

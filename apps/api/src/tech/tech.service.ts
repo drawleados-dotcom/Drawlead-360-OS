@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, RequestMeta, TenantContext } from '../common/types';
 import { UploadedFile, fileStorage, newStorageKey, safeName, signedTechFilePath, validateUpload } from '../real-estate/storage';
-import { TECH_CATEGORY_NAME, TECH_MODULES, TECH_PRODUCTS, techProductFor } from './tech-products';
+import { TECH_MODULES, TECH_PRODUCTS, techProductFor } from './tech-products';
 import { TechAudit, TechSettings, readSettings } from './tech-common';
 import { TechSettingsDto } from './tech.dto';
 
@@ -71,7 +71,7 @@ export class TechService {
         logoUrl: await this.logoUrl(biz.id),
       },
       product,
-      category: TECH_CATEGORY_NAME,
+      category: product.category,
       modules: TECH_MODULES.map((m) => ({ ...m, allowed: can(m.permission) })),
       access: {
         // An owner has both an account-wide and a business membership with the same role: list it once.
@@ -85,8 +85,9 @@ export class TechService {
   /** The central registry: all 12 products, with the one this organisation runs marked. */
   async products(tenant: TenantContext) {
     const biz = await this.business(tenant);
-    const active = techProductFor(biz.industryKey).id;
-    return TECH_PRODUCTS.map((p) => ({ ...p, active: p.id === active }));
+    const product = techProductFor(biz.industryKey);
+    const list = product.creative ? [product, ...TECH_PRODUCTS] : TECH_PRODUCTS;
+    return list.map((p) => ({ ...p, active: p.id === product.id }));
   }
 
   // ── Settings ────────────────────────────────────────────────────────────────

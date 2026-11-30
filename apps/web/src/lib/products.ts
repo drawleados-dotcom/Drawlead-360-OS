@@ -1,7 +1,7 @@
 // Industry products — vertical "OS" bundles switched on by a business's
 // industry. Mirrors apps/api/src/common/products.ts (keep in sync).
 
-import { techProductFor } from './tech-products';
+import { CREATIVE_KEYS, techProductFor } from './tech-products';
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
@@ -13,7 +13,8 @@ export const RETAIL = 'retail' as const;
 export const AUTOMOTIVE = 'automotive' as const;
 export const PROPERTY_SERVICES = 'property-services' as const;
 export const TECH = 'tech' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH;
+export const PRINT = 'print' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT;
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -31,12 +32,19 @@ const PROPERTY_SERVICES_KEYS = [
   'carpet-upholstery-cleaner', 'cleaning-service', 'commercial-cleaning', 'window-cleaning', 'waste-disposal',
   'home-inspection', 'real-estate-inspector', 'real-estate-appraisal', 'home-staging', 'real-estate-maintenance-care-taker',
   'real-estate-planning-consultant', 'real-estate-tax-exemption', 'title-services', 'electricity-and-gas-dealers', 'other',
-].map((k) => `real-estate-services.${k}`);
+]
+  .map((k) => `real-estate-services.${k}`)
+  // Home automation installers run the same survey → quote → install job → checklist flow.
+  .concat('advertising-and-marketing.home-automation');
 
 const ADVERTISING_KEYS = [
   'advertising-agency', 'branding', 'digital-marketing', 'online-marketing', 'social-media', 'search-engine-optimisation',
   'public-relation', 'marketing-consultant', 'media-services', 'lead-generation', 'copywriter-writer', 'relationship-marketing',
   'sales-promotion', 'print-advertising', 'radio-advertising', 'television-advertising',
+].map((k) => `advertising-and-marketing.${k}`);
+
+const PRINT_KEYS = [
+  'printer', 'printer-digital', 'printer-large-format', 'printer-offset', 'embroidery', 'promotional-products', 'sign-company',
 ].map((k) => `advertising-and-marketing.${k}`);
 
 const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
@@ -49,7 +57,8 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: RETAIL, categories: ['retail'], keys: [] },
   { key: AUTOMOTIVE, categories: ['car-and-motorcycle'], keys: [] },
   { key: PROPERTY_SERVICES, categories: [], keys: PROPERTY_SERVICES_KEYS },
-  { key: TECH, categories: ['computer-and-programming'], keys: [] },
+  { key: TECH, categories: ['computer-and-programming'], keys: CREATIVE_KEYS },
+  { key: PRINT, categories: [], keys: PRINT_KEYS },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -247,6 +256,20 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
       'Customer subscriptions and service contracts with renewals',
     ],
     roles: ['Organization Admin', 'Branch Manager', 'Department Manager', 'Project Manager', 'Team Leader', 'Employee', 'Accountant', 'HR Manager'],
+  },
+  print: {
+    key: 'print',
+    name: 'Print & Production OS',
+    tagline: 'Price list, estimates, job tickets, proofs, production and billing: one workspace for printers, embroidery, promotional products and sign makers.',
+    features: [
+      'Price list priced per piece, per sq ft or per 1,000 stitches, with quantity slabs and add-ons',
+      'Estimates the customer approves, turned into job tickets',
+      'Proof versions with the customer’s approval or changes recorded',
+      'Production board: pre-press, printing / embroidery / fabrication, finishing, ready',
+      'Delivery, pickup or installation with who received it',
+      'Invoices with advance and part payments (cash, UPI, card)',
+    ],
+    roles: ['Admin', 'Shop Manager', 'Front Desk / Estimator', 'Designer (pre-press)', 'Machine Operator', 'Accountant'],
   },
 };
 

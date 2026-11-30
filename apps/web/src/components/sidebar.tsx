@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sparkles, HardHat, HeartPulse, Megaphone, Sprout, Store, Truck } from 'lucide-react';
+import { Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sparkles, HardHat, HeartPulse, Megaphone, Printer, Sprout, Store, Truck } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, HEALTH, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, HEALTH, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
 import { techProductFor } from '@/lib/tech-products';
 import { TECH_NAV } from '@/lib/tech-nav';
 import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
@@ -107,6 +107,15 @@ const AUTO_NAV: NavItem[] = [
   { href: '/auto/vehicles', label: 'Vehicles', icon: 'Car', permission: 'auto.customer.read' },
   { href: '/auto/parts', label: 'Spare Parts', icon: 'Boxes', permission: 'auto.parts.read' },
   { href: '/auto/settings', label: 'Workshop Settings', icon: 'Settings2', permission: 'auto.settings.manage' },
+];
+
+// Print & Production OS: dashboard on top, modules in the Operations dropdown.
+const PRINT_DASHBOARD: NavItem = { href: '/print', label: 'Print Dashboard', icon: 'Printer', permission: 'print.dashboard.view' };
+const PRINT_NAV: NavItem[] = [
+  { href: '/print/orders', label: 'Orders & Estimates', icon: 'ClipboardList', permission: 'print.order.read' },
+  { href: '/print/products', label: 'Price List', icon: 'Tags', permission: 'print.product.read' },
+  { href: '/print/customers', label: 'Customers', icon: 'Users', permission: 'print.customer.read' },
+  { href: '/print/settings', label: 'Print Settings', icon: 'Settings2', permission: 'print.settings.manage' },
 ];
 
 // Property Services OS: dashboard on top, modules in the Operations dropdown.
@@ -233,6 +242,8 @@ export function Sidebar() {
   const showRetailDashboard = retail && allowed(RETAIL_DASHBOARD);
   const showAutoDashboard = auto && allowed(AUTO_DASHBOARD);
   const showPsDashboard = psvc && allowed(PS_DASHBOARD);
+  const print = hasProduct(PRINT);
+  const showPrintDashboard = print && allowed(PRINT_DASHBOARD);
   const techDashboard = TECH_NAV.find((i) => i.href === '/tech')!;
   const showTechDashboard = tech && allowed(techDashboard);
   // Drivers (no "all data") land on the driver app instead of the office dashboard.
@@ -261,7 +272,9 @@ export function Sidebar() {
             : psvc
               ? PS_NAV.filter(allowed)
             : tech
-              ? TECH_NAV.filter((i) => i.href !== '/tech').filter(allowed)
+              ? TECH_NAV.filter((i) => i.href !== '/tech' && (!i.creative || techProduct?.creative)).filter(allowed)
+            : print
+              ? PRINT_NAV.filter(allowed)
             : construction
           ? CONSTRUCTION_OPS_NAV.filter(allowed)
           : [];
@@ -342,6 +355,11 @@ export function Sidebar() {
       {retail && (
         <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-300">
           <Store className="h-4 w-4" /> {PRODUCTS.retail.name}
+        </div>
+      )}
+      {print && (
+        <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-fuchsia-500/15 px-3 py-2 text-xs font-semibold text-fuchsia-300">
+          <Printer className="h-4 w-4" /> {PRODUCTS.print.name}
         </div>
       )}
       {psvc && (
@@ -427,6 +445,13 @@ export function Sidebar() {
           <div className="space-y-1">
             <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-rose-400/80">Retail OS</p>
             <NavLink item={RETAIL_DASHBOARD} active={pathname === '/retail'} />
+          </div>
+        )}
+
+        {showPrintDashboard && (
+          <div className="space-y-1">
+            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-fuchsia-400/80">Print &amp; Production OS</p>
+            <NavLink item={PRINT_DASHBOARD} active={pathname === '/print'} />
           </div>
         )}
 
