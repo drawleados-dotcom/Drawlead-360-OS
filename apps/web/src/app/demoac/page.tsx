@@ -11,6 +11,35 @@ import { cn } from '@/lib/cn';
 const osName = (key: string) => activeProduct(key)?.name ?? null;
 const OS_COUNT = INDUSTRIES.filter((i) => osName(i.key)).length;
 
+/** Per category: how many of its industries open a full industry OS. */
+const CATEGORY_STATS = new Map(
+  INDUSTRY_CATEGORIES.map((c) => {
+    const items = INDUSTRIES.filter((i) => i.category === c);
+    return [c, { done: items.filter((i) => osName(i.key)).length, total: items.length }] as const;
+  }),
+);
+const CATEGORIES_DONE = [...CATEGORY_STATS.values()].filter((s) => s.done === s.total).length;
+const CATEGORIES_STARTED = [...CATEGORY_STATS.values()].filter((s) => s.done > 0 && s.done < s.total).length;
+
+/** "34 / 34" badge: solid green when the whole category is done, light green when part done. */
+function ProgressBadge({ category, className, icon = true }: { category: string; className?: string; icon?: boolean }) {
+  const s = CATEGORY_STATS.get(category)!;
+  const full = s.done === s.total;
+  return (
+    <span
+      title={full ? 'Every industry in this category is complete' : `${s.done} of ${s.total} industries complete`}
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums',
+        full ? 'bg-emerald-600 text-white' : s.done ? 'border border-emerald-300 bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500',
+        className,
+      )}
+    >
+      {full && icon && <CheckCircle2 className="h-3.5 w-3.5" />}
+      {s.done} / {s.total}
+    </span>
+  );
+}
+
 /** All industries, those with a complete industry OS, or those still pending one. */
 type Filter = 'all' | 'complete' | 'pending';
 const FILTERS: { value: Filter; label: string; count: number }[] = [
@@ -44,6 +73,7 @@ export default function DemoAccountsPage() {
         items,
         os: [...new Set(items.map((i) => osName(i.key)).filter((n): n is string => !!n))],
         osItems: items.filter((i) => osName(i.key)).length,
+        stats: CATEGORY_STATS.get(c)!,
       };
     });
   }, [query, filter]);
@@ -91,6 +121,19 @@ export default function DemoAccountsPage() {
                   <span className="h-3 w-3 rounded border border-emerald-400 bg-emerald-500/30" /> Green = full industry OS
                 </span>
               </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 font-semibold text-white">
+                  <CheckCircle2 className="h-4 w-4" /> {CATEGORIES_DONE} of {INDUSTRY_CATEGORIES.length} categories complete
+                </span>
+                {CATEGORIES_STARTED > 0 && (
+                  <span className="rounded-full border border-emerald-400/60 bg-emerald-500/10 px-3 py-1 font-medium text-emerald-300">
+                    {CATEGORIES_STARTED} in progress
+                  </span>
+                )}
+                <span className="rounded-full border border-slate-700 bg-slate-800 px-3 py-1 font-medium text-slate-300">
+                  {OS_COUNT} of {INDUSTRIES.length} sub-categories complete
+                </span>
+              </div>
             </div>
             <div className="relative w-full lg:w-96">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -108,7 +151,7 @@ export default function DemoAccountsPage() {
 
       <div className="mx-auto flex max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:px-8">
         {/* Category index — sticky sidebar on desktop */}
-        <aside className="hidden w-60 shrink-0 lg:block">
+        <aside className="hidden w-72 shrink-0 lg:block">
           <nav className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-2">
             <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
               Categories
@@ -129,7 +172,7 @@ export default function DemoAccountsPage() {
                   {g.osItems > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" title={g.os.join(', ')} />}
                   <span className="truncate">{g.category}</span>
                 </span>
-                <span className="ml-2 text-xs text-slate-400">{g.items.length}</span>
+                <ProgressBadge category={g.category} icon={false} className="ml-2 px-2" />
               </a>
             ))}
           </nav>
@@ -144,10 +187,13 @@ export default function DemoAccountsPage() {
                 href={`#${g.slug}`}
                 className={cn(
                   'shrink-0 rounded-full border px-3 py-1 text-xs font-medium',
-                  g.osItems > 0 ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600',
+                  g.stats.done === g.stats.total
+                    ? 'border-emerald-600 bg-emerald-600 text-white'
+                    : g.stats.done > 0 ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600',
                 )}
               >
-                {g.category}
+                {g.category}{' '}
+                <span className="tabular-nums opacity-80">{g.stats.done}/{g.stats.total}</span>
               </a>
             ))}
           </div>
@@ -168,9 +214,7 @@ export default function DemoAccountsPage() {
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <h2 className="text-base font-semibold text-slate-900">{g.category}</h2>
                     </div>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500">
-                      {g.items.length}
-                    </span>
+                    <ProgressBadge category={g.category} />
                   </div>
                   <div className="grid gap-2 p-4 sm:grid-cols-2 xl:grid-cols-3">
                     {g.items.map((item) => {
