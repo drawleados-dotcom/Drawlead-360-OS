@@ -3,12 +3,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sparkles, HardHat, HeartPulse, Megaphone, Printer, Sprout, Store, Truck } from 'lucide-react';
+import { Briefcase, Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sparkles, HardHat, HeartPulse, Megaphone, Printer, Sprout, Store, Truck } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, HEALTH, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, CONSULTING, HEALTH, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
 import { techProductFor } from '@/lib/tech-products';
+import { consultingProductName } from '@/lib/consulting-products';
+import { useConsultingWorkspace } from '@/lib/consulting';
 import { TECH_NAV } from '@/lib/tech-nav';
 import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
 import { iconFor } from './icons';
@@ -217,6 +219,30 @@ function NavGroup({ item, items, pathname }: { item: NavItem; items: GroupChild[
   );
 }
 
+/**
+ * A titled sidebar section that folds open / closed (Consulting OS operations).
+ * When the sidebar is collapsed to icons the title is hidden and the items stay.
+ */
+function NavSection({ title, items, pathname, collapsed }: { title: string; items: GroupChild[]; pathname: string; collapsed: boolean }) {
+  const [open, setOpen] = useState(true);
+  if (!items.length) return null;
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="lg:group-data-[collapsed=true]/side:hidden flex w-full items-center justify-between px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300"
+      >
+        <span>{title}</span>
+        <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', !open && '-rotate-90')} />
+      </button>
+      {(open || collapsed) &&
+        items.map((c) => <NavLink key={c.href + c.label} item={c} active={isActive(c.href, pathname, c.exact)} />)}
+    </div>
+  );
+}
+
 export function Sidebar() {
   const pathname = usePathname();
   const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness } = useSession();
@@ -230,6 +256,11 @@ export function Sidebar() {
   const auto = hasProduct(AUTOMOTIVE);
   const psvc = hasProduct(PROPERTY_SERVICES);
   const tech = hasProduct(TECH);
+  // Consulting OS: the operations come from the configuration the Super Admin published for this sub-category.
+  const consulting = hasProduct(CONSULTING);
+  const { workspace: consultingWs } = useConsultingWorkspace();
+  const consultingOps: GroupChild[] = consulting && consultingWs ? consultingWs.operations.map((o) => ({ href: o.href, label: o.label, icon: o.icon })) : [];
+  const consultingDashboard: NavItem | null = consulting && consultingWs?.dashboard ? { href: consultingWs.dashboard.href, label: consultingWs.dashboard.label, icon: consultingWs.dashboard.icon } : null;
   const techProduct = tech ? techProductFor(activeBusiness?.industryKey) : null;
   const TechIcon = techProduct ? iconFor(techProduct.icon) : null;
   const { collapsed, toggleCollapsed, mobileOpen, setMobileOpen } = useNavState();
@@ -294,9 +325,14 @@ export function Sidebar() {
     permission: d.permission,
   })).filter((d) => allowed(d) || (d.href === '/operations' && operationsChildren.length > 0));
 
-  const settingsItems = SETTINGS_NAV.filter(
-    (i) => !i.permission || hasPermission(i.permission),
-  );
+  const settingsItems = (
+    consulting
+      ? [
+          ...SETTINGS_NAV.map((i) => (i.href === '/settings/roles' ? { ...i, label: 'Roles & Permissions' } : i)),
+          { href: '/consulting/settings', label: 'Settings', icon: 'Settings2', permission: 'consult.settings.manage' },
+        ]
+      : SETTINGS_NAV
+  ).filter((i) => !i.permission || hasPermission(i.permission));
 
   return (
     <>
@@ -377,6 +413,11 @@ export function Sidebar() {
           <Truck className="h-4 w-4" /> {PRODUCTS.transport.name}
         </div>
       )}
+      {consulting && (
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-200" title={consultingWs?.subcategory}>
+          <Briefcase className="h-4 w-4 shrink-0 text-indigo-300" /> <span className="truncate">{consultingWs?.name ?? consultingProductName(activeBusiness?.industryKey)}</span>
+        </div>
+      )}
 
       <nav className="flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-3 py-4 lg:group-data-[collapsed=true]/side:px-2">
         {hasPermission('portal.view') && (
@@ -420,6 +461,13 @@ export function Sidebar() {
               {techProduct.name}
             </p>
             <NavLink item={techDashboard} active={pathname === '/tech'} />
+          </div>
+        )}
+
+        {consultingDashboard && (
+          <div className="space-y-1">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-300/80">Consulting OS</p>
+            <NavLink item={consultingDashboard} active={pathname === consultingDashboard.href} />
           </div>
         )}
 
@@ -518,6 +566,9 @@ export function Sidebar() {
             ),
           )}
         </div>
+
+        {/* Consulting OS: only the operations published for this sub-category (and allowed for this user). */}
+        <NavSection title="Operations" items={consultingOps} pathname={pathname} collapsed={collapsed} />
 
         {hasPermission('website.view') && (
           <div className="space-y-1">

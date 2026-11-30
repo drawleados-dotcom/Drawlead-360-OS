@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, PROPERTY_SERVICES, CONSTRUCTION, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT } from '../common/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, PROPERTY_SERVICES, CONSTRUCTION, CONSULTING, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -9,6 +9,7 @@ import { fillHealthSample } from './health';
 import { fillRealEstateSample } from './real-estate';
 import { fillPropertyServicesSample } from './property-services';
 import { fillPrintSample } from './print';
+import { fillConsultingSample } from './consulting';
 import { fillAutomotiveSample } from './automotive';
 import { fillAgricultureSample } from './agriculture';
 import { fillTransportSample } from './transport';
@@ -20,7 +21,7 @@ import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, Genera
  * an older version get the new (still empty) sections topped up next time
  * they are opened.
  */
-export const SAMPLE_DATA_VERSION = 8;
+export const SAMPLE_DATA_VERSION = 9;
 
 const logger = new Logger('SampleData');
 
@@ -102,6 +103,12 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
       // Order numbers (JB-0001…) are unique per business: only fill a shop nobody has started.
       if (await tx.printOrder.count({ where })) return;
       await fillPrintSample(tx, { ...ctx, industryKey });
+    }]);
+  } else if (products.includes(CONSULTING)) {
+    steps.push(['consulting', async (tx) => {
+      // Record numbers (BA-0001…) are per business + operation: only fill a workspace nobody has started.
+      if ((await tx.csRecord.count({ where })) || (await tx.csMeeting.count({ where }))) return;
+      await fillConsultingSample(tx, { ...ctx, industryKey });
     }]);
   } else if (products.includes(REAL_ESTATE)) {
     steps.push(['real-estate', async (tx) => {

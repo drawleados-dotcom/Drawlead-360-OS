@@ -60,6 +60,7 @@ enum Department {
   PROPERTY_SERVICES // Property Services OS modules
   TECH // Computer & Programming OS modules
   PRINT // Print & Production OS modules
+  CONSULTING // Consulting OS modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -348,6 +349,11 @@ model Business {
   retailConversations    RetailWaConversation[]
   retailWaMessages       RetailWaMessage[]
   retailCampaigns        RetailCampaign[]
+  csRecords              CsRecord[]
+  csRecordEvents         CsRecordEvent[]
+  csMeetings             CsMeeting[]
+  csDocuments            CsDocument[]
+  csDocumentVersions     CsDocumentVersion[]
 
   @@unique([accountId, slug])
   @@index([accountId])
@@ -621,6 +627,9 @@ model Customer {
   techAddresses       TechAddress[]
   printOrders         PrintOrder[]
   techQuotes          TechQuote[]
+  csRecords           CsRecord[]
+  csMeetings          CsMeeting[]
+  csDocuments         CsDocument[]
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -5631,4 +5640,298 @@ model TechProof {
   @@unique([projectId, version])
   @@index([businessId])
   @@map("tech_proofs")
+}
+
+// ── OS Configuration Manager (platform-level, Super Admin only) ──────────────
+// Which operations each industry sub-category's OS shows, in what order, under
+// what name and to which roles. Global reference data (no businessId, no RLS):
+// only the Super Admin API writes it; workspaces read their published version.
+//
+// os_operation_modules        library of reusable operations (common + industry)
+// os_configurations           one per sub-category (industry key): the draft
+// os_configuration_items      the draft's selected operations (unique per module)
+// os_configuration_versions   frozen snapshot written on every publish
+
+/// What page an operation opens.
+enum OsModuleKind {
+  DASHBOARD
+  CLIENTS
+  PROJECTS
+  MEETINGS
+  CALENDAR
+  DOCUMENTS
+  REPORTS
+  NOTIFICATIONS
+  /// An existing shared department page (Leads, Employees, Invoices…).
+  LINK
+  /// Schema-driven records page (assessments, listings, audits, custom operations…).
+  RECORDS
+}
+
+model OsOperationModule {
+  id           String       @id @default(uuid()) @db.Uuid
+  /// Stable slug, e.g. "business-listings".
+  key          String       @unique
+  name         String
+  description  String?
+  /// lucide-react icon name.
+  icon         String
+  kind         OsModuleKind
+  /// Industry category this operation belongs to ("consulting"); null for common operations.
+  categorySlug String?
+  isCommon     Boolean      @default(false)
+  /// LINK: the shared page it opens, and the permission that page needs.
+  route        String?
+  permission   String?
+  /// RECORDS: { prefix, titleLabel, statuses[], fields[] }.
+  schema       Json?
+  /// Seeded from the built-in catalogue (custom operations are false).
+  isSystem     Boolean      @default(false)
+  archivedAt   DateTime?
+  createdById  String?      @db.Uuid
+  updatedById  String?      @db.Uuid
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  items OsConfigurationItem[]
+
+  @@index([categorySlug])
+  @@map("os_operation_modules")
+}
+
+model OsConfiguration {
+  id               String    @id @default(uuid()) @db.Uuid
+  /// Sub-category, e.g. "consulting.business-broker".
+  industryKey      String    @unique
+  categorySlug     String
+  /// Workspace name shown in the sidebar ("Business Broker OS").
+  name             String
+  /// Optimistic-concurrency token: every draft save / publish bumps it.
+  revision         Int       @default(0)
+  /// True when the draft has changes that are not published yet.
+  hasDraft         Boolean   @default(false)
+  /// 0 = never published.
+  publishedVersion Int       @default(0)
+  publishedAt      DateTime?
+  draftSavedAt     DateTime?
+  createdById      String?   @db.Uuid
+  updatedById      String?   @db.Uuid
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  items    OsConfigurationItem[]
+  versions OsConfigurationVersion[]
+
+  @@index([categorySlug])
+  @@map("os_configurations")
+}
+
+model OsConfigurationItem {
+  id              String   @id @default(uuid()) @db.Uuid
+  configurationId String   @db.Uuid
+  moduleId        String   @db.Uuid
+  position        Int
+  /// Per-sub-category name / icon (null = the module's own).
+  label           String?
+  icon            String?
+  visible         Boolean  @default(true)
+  /// Role slugs that see it; empty = every role.
+  roles           String[] @default([])
+
+  configuration OsConfiguration   @relation(fields: [configurationId], references: [id], onDelete: Cascade)
+  module        OsOperationModule @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+
+  @@unique([configurationId, moduleId])
+  @@index([moduleId])
+  @@map("os_configuration_items")
+}
+
+model OsConfigurationVersion {
+  id              String   @id @default(uuid()) @db.Uuid
+  configurationId String   @db.Uuid
+  version         Int
+  name            String
+  /// Frozen operations: [{ key, kind, label, icon, visible, roles, route, permission, schema }].
+  items           Json
+  note            String?
+  publishedById   String?  @db.Uuid
+  publishedAt     DateTime @default(now())
+
+  configuration OsConfiguration @relation(fields: [configurationId], references: [id], onDelete: Cascade)
+
+  @@unique([configurationId, version])
+  @@map("os_configuration_versions")
+}
+
+// ── Consulting OS (industry product) ─────────────────────────────────────────
+// For the 14 Consulting sub-categories. Clients are generic Customers; projects
+// and tasks are the generic Operations tables; leads, employees, invoices and
+// expenses are the shared department modules. cs_records holds every
+// schema-driven operation (assessments, listings, audits, tenders, custom…),
+// keyed by the operation's module key. RLS policies: prisma/rls.sql.
+
+model CsRecord {
+  id          String       @id @default(uuid()) @db.Uuid
+  businessId  String       @db.Uuid
+  moduleKey   String
+  /// Sequential per business + operation (shown with the operation's prefix: BL-0007).
+  number      Int
+  title       String
+  status      String
+  priority    TaskPriority @default(MEDIUM)
+  customerId  String?      @db.Uuid
+  ownerUserId String?      @db.Uuid
+  dueDate     DateTime?
+  /// Values of the operation's own fields.
+  data        Json         @default("{}")
+  /// Lower-cased title + text values + client name, for search.
+  searchText  String       @default("")
+  createdById String?      @db.Uuid
+  updatedById String?      @db.Uuid
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  business  Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer  Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  events    CsRecordEvent[]
+  documents CsDocument[]
+  meetings  CsMeeting[]
+
+  @@unique([businessId, moduleKey, number])
+  @@index([businessId, moduleKey, status])
+  @@index([businessId, moduleKey, updatedAt])
+  @@index([customerId])
+  @@index([ownerUserId])
+  @@map("cs_records")
+}
+
+/// History of a record: created, edits, status moves, notes, files.
+model CsRecordEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @db.Uuid
+  recordId    String   @db.Uuid
+  /// CREATED | UPDATED | STATUS | NOTE | FILE
+  kind        String
+  content     String?
+  changes     Json?
+  actorUserId String?  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  record   CsRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@index([recordId, createdAt])
+  @@index([businessId])
+  @@map("cs_record_events")
+}
+
+enum CsMeetingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum CsMeetingMode {
+  IN_PERSON
+  VIDEO
+  PHONE
+}
+
+/// Consultations, advisory sessions, client meetings and appointments.
+model CsMeeting {
+  id               String          @id @default(uuid()) @db.Uuid
+  businessId       String          @db.Uuid
+  title            String
+  /// Consultation, Advisory session, Review, Discovery call, Workshop…
+  kind             String
+  customerId       String?         @db.Uuid
+  /// The consultant running it.
+  consultantUserId String?         @db.Uuid
+  /// Optional link to an engagement / assessment record.
+  recordId         String?         @db.Uuid
+  startAt          DateTime
+  endAt            DateTime
+  mode             CsMeetingMode   @default(IN_PERSON)
+  location         String?
+  status           CsMeetingStatus @default(SCHEDULED)
+  agenda           String?
+  /// Consultation notes.
+  notes            String?
+  outcome          String?
+  createdById      String?         @db.Uuid
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  record   CsRecord? @relation(fields: [recordId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, startAt])
+  @@index([consultantUserId, startAt])
+  @@index([customerId])
+  @@map("cs_meetings")
+}
+
+enum CsDocAccess {
+  /// Everyone with document access.
+  ALL_STAFF
+  /// Only the listed roles (plus the uploader and document managers).
+  RESTRICTED
+  /// Only the uploader and document managers.
+  PRIVATE
+}
+
+model CsDocument {
+  id           String      @id @default(uuid()) @db.Uuid
+  businessId   String      @db.Uuid
+  title        String
+  category     String
+  description  String?
+  customerId   String?     @db.Uuid
+  /// Attached to an operation record (assessment, listing, contract…).
+  recordId     String?     @db.Uuid
+  access       CsDocAccess @default(ALL_STAFF)
+  accessRoles  String[]    @default([])
+  /// Current file (also kept as the latest cs_document_versions row).
+  version      Int         @default(1)
+  fileName     String
+  mimeType     String
+  size         Int
+  storageKey   String
+  uploadedById String?     @db.Uuid
+  updatedById  String?     @db.Uuid
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  business Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  record   CsRecord?           @relation(fields: [recordId], references: [id], onDelete: SetNull)
+  versions CsDocumentVersion[]
+
+  @@index([businessId, category])
+  @@index([customerId])
+  @@index([recordId])
+  @@map("cs_documents")
+}
+
+model CsDocumentVersion {
+  id           String   @id @default(uuid()) @db.Uuid
+  businessId   String   @db.Uuid
+  documentId   String   @db.Uuid
+  version      Int
+  fileName     String
+  mimeType     String
+  size         Int
+  storageKey   String
+  note         String?
+  uploadedById String?  @db.Uuid
+  createdAt    DateTime @default(now())
+
+  business Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  document CsDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, version])
+  @@index([businessId])
+  @@map("cs_document_versions")
 }

@@ -2,6 +2,7 @@
 // industry. Mirrors apps/api/src/common/products.ts (keep in sync).
 
 import { CREATIVE_KEYS, techProductFor } from './tech-products';
+import { consultingProductName } from './consulting-products';
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
@@ -14,7 +15,8 @@ export const AUTOMOTIVE = 'automotive' as const;
 export const PROPERTY_SERVICES = 'property-services' as const;
 export const TECH = 'tech' as const;
 export const PRINT = 'print' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT;
+export const CONSULTING = 'consulting' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING;
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -59,6 +61,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: PROPERTY_SERVICES, categories: [], keys: PROPERTY_SERVICES_KEYS },
   { key: TECH, categories: ['computer-and-programming'], keys: CREATIVE_KEYS },
   { key: PRINT, categories: [], keys: PRINT_KEYS },
+  { key: CONSULTING, categories: ['consulting'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -271,6 +274,21 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     ],
     roles: ['Admin', 'Shop Manager', 'Front Desk / Estimator', 'Designer (pre-press)', 'Machine Operator', 'Accountant'],
   },
+  consulting: {
+    key: 'consulting',
+    // Generic name; each sub-category shows its own (Business Broker OS, Tendering OS…), see activeProduct().
+    name: 'Consulting OS',
+    tagline: 'Clients, engagements, meetings, documents and the operations your practice runs: configured for your kind of consulting.',
+    features: [
+      'Operations chosen for your kind of consulting by the Drawlead team',
+      'Clients with contacts, engagements, meetings, documents and full history',
+      'Meetings and consultations with consultant calendars that never double-book',
+      'Documents with categories, version history and access control',
+      'Projects and tasks with assignees, deadlines and progress',
+      'Reports by date range, exportable to CSV',
+    ],
+    roles: ['Admin', 'Practice Manager', 'Consultant', 'Associate', 'Accountant'],
+  },
 };
 
 export function activeProduct(industryKey?: string | null): ProductInfo | null {
@@ -280,5 +298,6 @@ export function activeProduct(industryKey?: string | null): ProductInfo | null {
     const p = techProductFor(industryKey);
     return { ...PRODUCTS.tech, name: p.name, tagline: p.description };
   }
+  if (first === CONSULTING) return { ...PRODUCTS.consulting, name: consultingProductName(industryKey) };
   return PRODUCTS[first];
 }

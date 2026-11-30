@@ -13,6 +13,7 @@ const TABS = [
   { href: '/admin/businesses', label: 'Businesses' },
   { href: '/admin/users', label: 'Users' },
   { href: '/admin/industries', label: 'Industries' },
+  { href: '/admin/os-config', label: 'OS Configuration' },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

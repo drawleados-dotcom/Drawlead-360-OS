@@ -11,6 +11,7 @@ import { join } from 'node:path';
 // Permission catalog + system role templates live in src/rbac/catalog.ts
 // (shared with the API); industry-only roles in src/common/products.ts.
 import { PERMISSIONS, ROLE_TEMPLATES } from '../src/rbac/catalog';
+import { bootstrapOsConfig } from '../src/consulting/os-bootstrap';
 import { roleAppliesToIndustry } from '../src/common/products';
 import { seedConstructionDemo } from './seed-construction';
 import { seedHealthDemo } from './seed-health';
@@ -644,6 +645,8 @@ async function main() {
   await seedPermissions();
   await seedSystemRoles();
   await seedIndustries();
+  const os = await bootstrapOsConfig(prisma);
+  console.log(`✓ OS configuration: ${os.modules} operations, ${os.configurations} sub-category configurations added`);
   await seedSuperAdmin();
   if (process.env.SEED_DEMO !== 'false') {
     await seedDemoTenant();

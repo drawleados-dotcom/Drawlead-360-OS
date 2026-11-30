@@ -294,6 +294,26 @@ export const PERMISSIONS: Perm[] = [
   { key: 'tech.settings.manage', department: 'TECH', description: 'Organisation profile, tax, invoice, project, task & notification settings' },
   { key: 'tech.data.department', department: 'TECH', description: 'See records of your departments & teams (not only your own)' },
   { key: 'tech.data.all', department: 'TECH', description: 'See every record in the organisation' },
+
+  // Consulting OS (which operations a workspace shows is set per sub-category in the OS Configuration Manager)
+  { key: 'consult.dashboard.view', department: 'CONSULTING', description: 'Open the workspace and its dashboard (figures limited to what you can see)' },
+  { key: 'consult.client.read', department: 'CONSULTING', description: 'View clients, their records, meetings, documents and history' },
+  { key: 'consult.client.manage', department: 'CONSULTING', description: 'Add and edit clients' },
+  { key: 'consult.client.delete', department: 'CONSULTING', description: 'Delete clients' },
+  { key: 'consult.record.read', department: 'CONSULTING', description: 'View operation records (assessments, listings, audits, tenders and so on)' },
+  { key: 'consult.record.create', department: 'CONSULTING', description: 'Create operation records' },
+  { key: 'consult.record.update', department: 'CONSULTING', description: 'Edit records, move their status, add notes and files' },
+  { key: 'consult.record.delete', department: 'CONSULTING', description: 'Delete operation records' },
+  { key: 'consult.project.read', department: 'CONSULTING', description: 'View projects and tasks' },
+  { key: 'consult.project.manage', department: 'CONSULTING', description: 'Create and edit projects and tasks, assign people' },
+  { key: 'consult.meeting.read', department: 'CONSULTING', description: 'View meetings and the calendar' },
+  { key: 'consult.meeting.manage', department: 'CONSULTING', description: 'Book, reschedule and complete meetings, write consultation notes' },
+  { key: 'consult.document.read', department: 'CONSULTING', description: 'View and download documents (the access set on each document still applies)' },
+  { key: 'consult.document.manage', department: 'CONSULTING', description: 'Upload, replace, categorise and delete documents, set who can open them' },
+  { key: 'consult.report.read', department: 'CONSULTING', description: 'View reports and analytics' },
+  { key: 'consult.report.export', department: 'CONSULTING', description: 'Export reports to CSV' },
+  { key: 'consult.settings.manage', department: 'CONSULTING', description: 'Organisation workspace settings: hide operations for this organisation' },
+  { key: 'consult.data.all', department: 'CONSULTING', description: 'See every record, meeting and project (not only your own)' },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -386,6 +406,19 @@ const TECH_DELIVERY = [
   'tech.customer.read', 'tech.project.read', 'tech.task.read', 'tech.task.create', 'tech.task.update',
   'tech.employee.read', 'tech.team.read',
 ];
+/** Consulting OS. */
+const CONSULT_ALL = ALL.filter((k) => k.startsWith('consult.'));
+/** Non-financial visibility for generic managers. */
+const CONSULT_OPS_READ = [
+  'consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.project.read', 'consult.meeting.read',
+  'consult.document.read', 'consult.report.read', 'consult.data.all',
+];
+/** Client work a consultant does on their own clients, records and meetings. */
+const CONSULT_WORK = [
+  'consult.dashboard.view', 'consult.client.read', 'consult.client.manage', 'consult.record.read', 'consult.record.create',
+  'consult.record.update', 'consult.project.read', 'consult.project.manage', 'consult.meeting.read', 'consult.meeting.manage',
+  'consult.document.read', 'consult.document.manage', 'consult.report.read',
+];
 /** Everyday agency production work: projects + the task board. */
 const AGENCY_WORK = ['operations.project.read', 'operations.task.read', 'operations.task.manage'];
 
@@ -438,6 +471,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       ...PSVC_OPS_READ,
       ...TECH_OPS_READ,
       ...PRINT_OPS_READ,
+      ...CONSULT_OPS_READ,
     ],
   },
   {
@@ -490,6 +524,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'tech.expense.read', 'tech.expense.manage', 'tech.expense.approve',
       'tech.subscription.read', 'tech.subscription.manage', 'tech.report.read', 'tech.report.export', 'tech.data.all',
       'print.dashboard.view', 'print.customer.read', 'print.order.read', 'print.billing.read', 'print.billing.manage', 'print.data.all',
+      'consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.report.read', 'consult.report.export', 'consult.data.all',
     ],
   },
   {
@@ -498,7 +533,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
       ...READS.filter(
-        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && !k.startsWith('psvc.') && !k.startsWith('tech.') && !k.startsWith('print.') && k !== 'hr.payroll.read',
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && !k.startsWith('psvc.') && !k.startsWith('tech.') && !k.startsWith('print.') && !k.startsWith('consult.') && k !== 'hr.payroll.read',
       ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
@@ -517,6 +552,9 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'realestate.dashboard.view', 'realestate.property.read', 'realestate.visit.read',
       // Computer & Programming OS: own tasks & projects, attendance, leave, timesheets, expense claims.
       ...TECH_SELF, 'tech.project.read', 'tech.task.read', 'tech.task.update', 'tech.team.read',
+      // Consulting OS: their own records, tasks and meetings; documents they may open.
+      'consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.update', 'consult.project.read',
+      'consult.meeting.read', 'consult.document.read',
     ],
   },
   // Real Estate OS only (see PRODUCT_ONLY_ROLES)
@@ -961,6 +999,40 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     slug: 'print-operator',
     description: 'Production floor: sees the jobs assigned to them and moves them through production and finishing.',
     permissions: ['print.dashboard.view', 'print.order.read', 'print.order.work'],
+  },
+  // Consulting OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Practice Manager',
+    slug: 'practice-manager',
+    description: 'Runs the practice: every client, operation record, project, meeting and document, reports and the workspace settings.',
+    permissions: [
+      ...CONSULT_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+      'operations.project.read', 'operations.task.read', 'operations.task.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.attendance.read', 'management.report.read',
+    ],
+  },
+  {
+    name: 'Consultant',
+    slug: 'consultant',
+    description: 'Works with clients: their own records, meetings, projects and documents; adds clients and leads.',
+    permissions: [
+      ...CONSULT_WORK,
+      'sales.dashboard.view', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read',
+      'finance.expense.read', 'hr.employee.read',
+    ],
+  },
+  {
+    name: 'Associate',
+    slug: 'consulting-associate',
+    description: 'Supports engagements: works on the records and tasks assigned to them, sees meetings and shared documents.',
+    permissions: [
+      'consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update',
+      'consult.project.read', 'consult.meeting.read', 'consult.document.read', 'hr.employee.read',
+    ],
   },
   // Computer & Programming OS only (see PRODUCT_ONLY_ROLES)
   {

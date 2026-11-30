@@ -1,0 +1,318 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { CsRecord, Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { NotificationsService } from '../notifications/notifications.module';
+import { AuthUser, RequestMeta, TenantContext } from '../common/types';
+import { ConsultingAccess, RecordsOp, isPlainObject } from './consulting-access';
+import { CreateRecordDto, NoteDto, RecordDto, RecordQuery } from './consulting.dto';
+import { RecordSchema, searchTextFor, validateData } from './os-schema';
+
+const DAY_MS = 86_400_000;
+const today = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+const dayOf = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+
+export function recordRef(schema: RecordSchema, n: number) {
+  return `${schema.prefix}-${String(n).padStart(4, '0')}`;
+}
+
+export function closedKeys(schema: RecordSchema): string[] {
+  return schema.statuses.filter((s) => s.closed).map((s) => s.key);
+}
+
+type RecordWithClient = CsRecord & { customer: { id: string; name: string } | null };
+
+/**
+ * Every schema-driven operation (assessments, listings, audits, tenders,
+ * custom operations…). The operation must be in the user's published
+ * workspace; values are validated against the schema frozen in that version.
+ */
+@Injectable()
+export class ConsultingRecordsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: ConsultingAccess,
+    private readonly notifications: NotificationsService,
+    private readonly audit: AuditService,
+  ) {}
+
+  opView(op: RecordsOp) {
+    return { key: op.key, label: op.label, icon: op.icon, description: op.description, schema: op.schema };
+  }
+
+  view(op: RecordsOp, r: RecordWithClient, names: Map<string, string>) {
+    const closed = closedKeys(op.schema).includes(r.status);
+    return {
+      id: r.id,
+      moduleKey: r.moduleKey,
+      number: r.number,
+      ref: recordRef(op.schema, r.number),
+      title: r.title,
+      status: r.status,
+      closed,
+      priority: r.priority,
+      customer: r.customer ? { id: r.customer.id, name: r.customer.name } : null,
+      owner: r.ownerUserId ? { id: r.ownerUserId, name: names.get(r.ownerUserId) ?? '—' } : null,
+      dueDate: dayOf(r.dueDate),
+      overdue: !closed && !!r.dueDate && r.dueDate < today(),
+      data: isPlainObject(r.data) ? r.data : {},
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+    };
+  }
+
+  async list(t: TenantContext, u: AuthUser, key: string, q: RecordQuery) {
+    const op = await this.access.recordsOp(t, u, key);
+    this.access.need(t, u, 'consult.record.read');
+    const closed = closedKeys(op.schema);
+    const base: Prisma.CsRecordWhereInput[] = [{ businessId: t.businessId, moduleKey: key }, this.access.recordScope(t, u)];
+    const filters: Prisma.CsRecordWhereInput[] = [];
+    if (q.q?.trim()) filters.push({ searchText: { contains: q.q.trim().toLowerCase() } });
+    if (q.status) filters.push({ status: q.status });
+    if (q.state === 'open') filters.push({ status: { notIn: closed } });
+    if (q.state === 'closed') filters.push({ status: { in: closed } });
+    if (q.clientId) filters.push({ customerId: q.clientId });
+    if (q.ownerId) filters.push({ ownerUserId: q.ownerId });
+    if (q.priority) filters.push({ priority: q.priority });
+    if (q.overdue) filters.push({ dueDate: { lt: today() }, status: { notIn: closed } });
+    if (q.dueFrom) filters.push({ dueDate: { gte: new Date(`${q.dueFrom}T00:00:00Z`) } });
+    if (q.dueTo) filters.push({ dueDate: { lt: new Date(new Date(`${q.dueTo}T00:00:00Z`).getTime() + DAY_MS) } });
+    const where: Prisma.CsRecordWhereInput = { AND: [...base, ...filters] };
+
+    const dir = q.dir ?? (q.sort === 'title' || q.sort === 'due' ? 'asc' : 'desc');
+    const orderBy: Prisma.CsRecordOrderByWithRelationInput[] =
+      q.sort === 'title' ? [{ title: dir }]
+      : q.sort === 'due' ? [{ dueDate: { sort: dir, nulls: 'last' } }]
+      : q.sort === 'created' ? [{ createdAt: dir }]
+      : q.sort === 'number' ? [{ number: dir }]
+      : [{ updatedAt: dir }];
+    const pageSize = q.pageSize ?? 25;
+    const page = q.page ?? 1;
+
+    const [rows, total, byStatus, overdue] = await Promise.all([
+      this.prisma.csRecord.findMany({ where, orderBy, skip: (page - 1) * pageSize, take: pageSize, include: { customer: { select: { id: true, name: true } } } }),
+      this.prisma.csRecord.count({ where }),
+      this.prisma.csRecord.groupBy({ by: ['status'], where: { AND: base }, _count: { _all: true } }),
+      this.prisma.csRecord.count({ where: { AND: [...base, { dueDate: { lt: today() }, status: { notIn: closed } }] } }),
+    ]);
+    const names = await this.access.names(rows.map((r) => r.ownerUserId));
+    return {
+      operation: this.opView(op),
+      rows: rows.map((r) => this.view(op, r, names)),
+      total,
+      page,
+      pageSize,
+      pages: Math.max(1, Math.ceil(total / pageSize)),
+      statusCounts: Object.fromEntries(byStatus.map((s) => [s.status, s._count._all])),
+      overdue,
+    };
+  }
+
+  private async findVisible(t: TenantContext, u: AuthUser, id: string) {
+    const r = await this.prisma.csRecord.findFirst({
+      where: { AND: [{ id, businessId: t.businessId }, this.access.recordScope(t, u)] },
+      include: { customer: { select: { id: true, name: true } } },
+    });
+    if (!r) throw new NotFoundException('Record not found');
+    const op = await this.access.recordsOp(t, u, r.moduleKey);
+    return { r, op };
+  }
+
+  async get(t: TenantContext, u: AuthUser, id: string) {
+    this.access.need(t, u, 'consult.record.read');
+    const { r, op } = await this.findVisible(t, u, id);
+    const [events, documents, meetings] = await Promise.all([
+      this.prisma.csRecordEvent.findMany({ where: { recordId: id, businessId: t.businessId }, orderBy: { createdAt: 'desc' }, take: 200 }),
+      this.access.can(t, u, 'consult.document.read')
+        ? this.prisma.csDocument.findMany({ where: { AND: [{ businessId: t.businessId, recordId: id }, await this.access.documentScope(t, u)] }, orderBy: { updatedAt: 'desc' } })
+        : Promise.resolve([]),
+      this.access.can(t, u, 'consult.meeting.read')
+        ? this.prisma.csMeeting.findMany({ where: { AND: [{ businessId: t.businessId, recordId: id }, this.access.meetingScope(t, u)] }, orderBy: { startAt: 'desc' }, take: 50 })
+        : Promise.resolve([]),
+    ]);
+    const names = await this.access.names([r.ownerUserId, r.createdById, ...events.map((e) => e.actorUserId), ...documents.map((d) => d.uploadedById)]);
+    return {
+      operation: this.opView(op),
+      record: { ...this.view(op, r, names), createdBy: r.createdById ? names.get(r.createdById) ?? null : null },
+      events: events.map((e) => ({
+        id: e.id,
+        kind: e.kind,
+        content: e.content,
+        changes: e.changes,
+        actor: e.actorUserId ? names.get(e.actorUserId) ?? '—' : 'System',
+        createdAt: e.createdAt,
+      })),
+      documents: documents.map((d) => ({
+        id: d.id, title: d.title, fileName: d.fileName, category: d.category, size: d.size, mimeType: d.mimeType, version: d.version,
+        uploadedBy: d.uploadedById ? names.get(d.uploadedById) ?? null : null, updatedAt: d.updatedAt,
+      })),
+      meetings: meetings.map((m) => ({ id: m.id, title: m.title, startAt: m.startAt, endAt: m.endAt, status: m.status })),
+      permissions: {
+        update: this.access.can(t, u, 'consult.record.update'),
+        delete: this.access.can(t, u, 'consult.record.delete'),
+        attach: this.access.can(t, u, 'consult.record.update'),
+      },
+    };
+  }
+
+  /** Shared validation of the record's own columns. */
+  private async columns(t: TenantContext, op: RecordsOp, dto: RecordDto, current?: CsRecord) {
+    const schema = op.schema;
+    const status = dto.status ?? current?.status ?? schema.statuses[0].key;
+    if (!schema.statuses.some((s) => s.key === status)) {
+      throw new BadRequestException(`Status must be one of: ${schema.statuses.map((s) => s.label).join(', ')}`);
+    }
+    let customerId = dto.customerId !== undefined ? dto.customerId : current?.customerId ?? null;
+    if (schema.client === 'none') customerId = null;
+    if (schema.client === 'required' && !customerId) throw new BadRequestException('Choose the client');
+    const client = customerId ? await this.access.assertClient(t, customerId) : null;
+    const ownerUserId = dto.ownerUserId !== undefined ? dto.ownerUserId : current?.ownerUserId ?? null;
+    if (ownerUserId && ownerUserId !== current?.ownerUserId && !(await this.access.isMember(t, ownerUserId))) {
+      throw new BadRequestException('The owner must be a member of this organisation');
+    }
+    let dueDate = dto.dueDate !== undefined ? (dto.dueDate ? new Date(`${dto.dueDate}T00:00:00Z`) : null) : current?.dueDate ?? null;
+    if (!schema.dueLabel) dueDate = null;
+    if (dueDate && Number.isNaN(dueDate.getTime())) throw new BadRequestException(`${schema.dueLabel} is not a valid date`);
+    const title = (dto.title ?? current?.title ?? '').trim();
+    if (!title) throw new BadRequestException(`${schema.titleLabel} is required`);
+    const merged = { ...(isPlainObject(current?.data) ? current!.data : {}), ...(dto.data ?? {}) };
+    const data = validateData(schema, merged);
+    return { status, customerId, client, ownerUserId, dueDate, title, data, priority: dto.priority ?? current?.priority ?? 'MEDIUM' };
+  }
+
+  async create(t: TenantContext, u: AuthUser, key: string, dto: CreateRecordDto) {
+    const op = await this.access.recordsOp(t, u, key);
+    this.access.need(t, u, 'consult.record.create');
+    const c = await this.columns(t, op, { ...dto, ownerUserId: dto.ownerUserId === undefined ? u.id : dto.ownerUserId });
+    let created: CsRecord | null = null;
+    for (let attempt = 0; attempt < 4 && !created; attempt += 1) {
+      try {
+        created = await this.prisma.$transaction(async (tx) => {
+          const agg = await tx.csRecord.aggregate({ where: { businessId: t.businessId, moduleKey: key }, _max: { number: true } });
+          const r = await tx.csRecord.create({
+            data: {
+              businessId: t.businessId,
+              moduleKey: key,
+              number: (agg._max.number ?? 0) + 1,
+              title: c.title,
+              status: c.status,
+              priority: c.priority,
+              customerId: c.customerId,
+              ownerUserId: c.ownerUserId,
+              dueDate: c.dueDate,
+              data: c.data as Prisma.InputJsonValue,
+              searchText: searchTextFor(op.schema, c.title, c.data, c.client?.name),
+              createdById: u.id,
+              updatedById: u.id,
+            },
+          });
+          await tx.csRecordEvent.create({ data: { businessId: t.businessId, recordId: r.id, kind: 'CREATED', content: `${op.label} created`, actorUserId: u.id } });
+          return r;
+        });
+      } catch (err) {
+        // Two people numbered a record at the same moment: take the next number.
+        if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err;
+      }
+    }
+    if (!created) throw new BadRequestException('Could not number the record, please try again');
+    if (c.ownerUserId && c.ownerUserId !== u.id) {
+      await this.notifications.notify({
+        businessId: t.businessId,
+        userIds: [c.ownerUserId],
+        type: 'consulting.record.assigned',
+        title: `${op.label}: ${c.title}`,
+        body: `You are the owner of ${recordRef(op.schema, created.number)}.`,
+        link: `/consulting/m/${key}?open=${created.id}`,
+      });
+    }
+    return this.get(t, u, created.id);
+  }
+
+  async update(t: TenantContext, u: AuthUser, id: string, dto: RecordDto) {
+    this.access.need(t, u, 'consult.record.update');
+    const { r, op } = await this.findVisible(t, u, id);
+    const c = await this.columns(t, op, dto, r);
+    const schema = op.schema;
+    const label = (key: string) => schema.statuses.find((s) => s.key === key)?.label ?? key;
+    const before = isPlainObject(r.data) ? r.data : {};
+    const changes: { field: string; from: unknown; to: unknown }[] = [];
+    const diff = (field: string, from: unknown, to: unknown) => {
+      if ((from ?? null) !== (to ?? null)) changes.push({ field, from: from ?? null, to: to ?? null });
+    };
+    diff(schema.titleLabel, r.title, c.title);
+    diff('Priority', r.priority, c.priority);
+    diff('Client', r.customer?.name, c.client?.name);
+    if (r.ownerUserId !== c.ownerUserId) {
+      const names = await this.access.names([r.ownerUserId, c.ownerUserId]);
+      diff('Owner', r.ownerUserId ? names.get(r.ownerUserId) : null, c.ownerUserId ? names.get(c.ownerUserId) : null);
+    }
+    if (schema.dueLabel) diff(schema.dueLabel, dayOf(r.dueDate), dayOf(c.dueDate));
+    for (const f of schema.fields) diff(f.label, before[f.key], c.data[f.key]);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.csRecord.update({
+        where: { id },
+        data: {
+          title: c.title,
+          status: c.status,
+          priority: c.priority,
+          customerId: c.customerId,
+          ownerUserId: c.ownerUserId,
+          dueDate: c.dueDate,
+          data: c.data as Prisma.InputJsonValue,
+          searchText: searchTextFor(schema, c.title, c.data, c.client?.name),
+          updatedById: u.id,
+        },
+      });
+      if (c.status !== r.status) {
+        await tx.csRecordEvent.create({
+          data: { businessId: t.businessId, recordId: id, kind: 'STATUS', content: `${label(r.status)} → ${label(c.status)}`, changes: { from: r.status, to: c.status }, actorUserId: u.id },
+        });
+      }
+      if (changes.length) {
+        await tx.csRecordEvent.create({
+          data: { businessId: t.businessId, recordId: id, kind: 'UPDATED', content: `Changed ${changes.map((x) => x.field).join(', ')}`, changes: changes as unknown as Prisma.InputJsonValue, actorUserId: u.id },
+        });
+      }
+    });
+    if (c.ownerUserId && c.ownerUserId !== r.ownerUserId && c.ownerUserId !== u.id) {
+      await this.notifications.notify({
+        businessId: t.businessId,
+        userIds: [c.ownerUserId],
+        type: 'consulting.record.assigned',
+        title: `${op.label}: ${c.title}`,
+        body: `${recordRef(schema, r.number)} was assigned to you.`,
+        link: `/consulting/m/${r.moduleKey}?open=${id}`,
+      });
+    }
+    return this.get(t, u, id);
+  }
+
+  async remove(t: TenantContext, u: AuthUser, id: string, meta: RequestMeta) {
+    this.access.need(t, u, 'consult.record.delete');
+    const { r, op } = await this.findVisible(t, u, id);
+    await this.prisma.csRecord.delete({ where: { id } });
+    await this.audit.log({
+      action: 'consulting.record.deleted',
+      entityType: 'CsRecord',
+      entityId: id,
+      accountId: t.accountId,
+      businessId: t.businessId,
+      actorUserId: u.id,
+      metadata: { operation: op.label, ref: recordRef(op.schema, r.number), title: r.title },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return { ok: true };
+  }
+
+  async addNote(t: TenantContext, u: AuthUser, id: string, dto: NoteDto) {
+    this.access.need(t, u, 'consult.record.update');
+    await this.findVisible(t, u, id);
+    await this.prisma.$transaction([
+      this.prisma.csRecordEvent.create({ data: { businessId: t.businessId, recordId: id, kind: 'NOTE', content: dto.content.trim(), actorUserId: u.id } }),
+      this.prisma.csRecord.update({ where: { id }, data: { updatedById: u.id } }),
+    ]);
+    return this.get(t, u, id);
+  }
+}

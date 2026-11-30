@@ -1,0 +1,366 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { AuthUser, RequestMeta, TenantContext } from '../common/types';
+import { ConsultingAccess, isPlainObject, RecordsOp } from './consulting-access';
+import { RangeQuery, WorkspaceSettingsDto } from './consulting.dto';
+import { closedKeys, recordRef } from './consulting-records.service';
+
+const DAY_MS = 86_400_000;
+const todayUtc = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+
+function range(q: RangeQuery, maxDays: number) {
+  const from = new Date(`${q.from}T00:00:00Z`);
+  const to = new Date(new Date(`${q.to}T00:00:00Z`).getTime() + DAY_MS); // inclusive end day
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to <= from) throw new BadRequestException('Choose a valid date range');
+  if ((to.getTime() - from.getTime()) / DAY_MS > maxDays) throw new BadRequestException(`The range can be up to ${maxDays} days`);
+  return { from, to };
+}
+
+/** Workspace identity, sidebar, dashboard, calendar, reports and organisation settings. */
+@Injectable()
+export class ConsultingService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly access: ConsultingAccess,
+    private readonly audit: AuditService,
+  ) {}
+
+  /** What the sidebar shows: the published operations this user may open. */
+  async workspace(t: TenantContext, u: AuthUser) {
+    const ws = await this.access.workspace(t, u);
+    const strip = (o: (typeof ws.ops)[number]) => ({ key: o.key, kind: o.kind, label: o.label, icon: o.icon, href: o.href, description: o.description });
+    return {
+      industryKey: ws.industryKey,
+      name: ws.name,
+      subcategory: ws.subcategory,
+      version: ws.version,
+      publishedAt: ws.publishedAt,
+      published: ws.version > 0,
+      dashboard: ws.ops.find((o) => o.kind === 'DASHBOARD') ? strip(ws.ops.find((o) => o.kind === 'DASHBOARD')!) : null,
+      operations: ws.ops.filter((o) => o.kind !== 'DASHBOARD').map(strip),
+      // Record operations carry their schema so their pages can render forms.
+      schemas: Object.fromEntries(ws.ops.filter((o) => o.kind === 'RECORDS').map((o) => [o.key, o.schema])),
+      canManageSettings: this.access.can(t, u, 'consult.settings.manage'),
+    };
+  }
+
+  /** Pickers: clients and people of this organisation. */
+  async lookups(t: TenantContext, u: AuthUser) {
+    this.access.need(t, u, 'consult.dashboard.view');
+    const [clients, people] = await Promise.all([
+      this.prisma.customer.findMany({ where: { businessId: t.businessId }, select: { id: true, name: true, company: true }, orderBy: { name: 'asc' }, take: 2000 }),
+      this.access.people(t),
+    ]);
+    return { clients, people: people.map(({ id, name, role, roleSlug }) => ({ id, name, role, roleSlug })), me: u.id };
+  }
+
+  async dashboard(t: TenantContext, u: AuthUser) {
+    await this.access.op(t, u, 'DASHBOARD');
+    const ws = await this.access.workspace(t, u);
+    const has = (kind: string) => ws.ops.some((o) => o.kind === kind);
+    const ops = await this.access.recordOps(t, u);
+    const keys = ops.map((o) => o.key);
+    const scope = this.access.recordScope(t, u);
+    const today = todayUtc();
+    const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+    const canRecords = this.access.can(t, u, 'consult.record.read') && keys.length > 0;
+
+    const [byStatus, overdueRows, dueSoon, recent] = canRecords
+      ? await Promise.all([
+          this.prisma.csRecord.groupBy({ by: ['moduleKey', 'status'], where: { AND: [{ businessId: t.businessId, moduleKey: { in: keys } }, scope] }, _count: { _all: true } }),
+          this.prisma.csRecord.findMany({ where: { AND: [{ businessId: t.businessId, moduleKey: { in: keys }, dueDate: { lt: today } }, scope] }, select: { moduleKey: true, status: true }, take: 5000 }),
+          this.prisma.csRecord.findMany({
+            where: { AND: [{ businessId: t.businessId, moduleKey: { in: keys }, dueDate: { gte: today, lt: new Date(today.getTime() + 14 * DAY_MS) } }, scope] },
+            orderBy: { dueDate: 'asc' },
+            take: 60,
+            include: { customer: { select: { name: true } } },
+          }),
+          this.prisma.csRecordEvent.findMany({
+            where: { businessId: t.businessId, record: { AND: [{ moduleKey: { in: keys } }, scope] } },
+            orderBy: { createdAt: 'desc' },
+            take: 12,
+            include: { record: { select: { id: true, title: true, moduleKey: true, number: true } } },
+          }),
+        ])
+      : [[], [], [], []];
+    const opByKey = new Map(ops.map((o) => [o.key, o]));
+    const isClosed = (key: string, status: string) => closedKeys(opByKey.get(key)!.schema).includes(status);
+    const operations = ops.map((o) => {
+      const rows = byStatus.filter((s) => s.moduleKey === o.key);
+      return {
+        key: o.key,
+        label: o.label,
+        icon: o.icon,
+        total: rows.reduce((n, s) => n + s._count._all, 0),
+        open: rows.filter((s) => !isClosed(o.key, s.status)).reduce((n, s) => n + s._count._all, 0),
+        overdue: overdueRows.filter((r) => r.moduleKey === o.key && !isClosed(o.key, r.status)).length,
+      };
+    });
+
+    const clients = has('CLIENTS') && this.access.can(t, u, 'consult.client.read')
+      ? { total: await this.prisma.customer.count({ where: { businessId: t.businessId } }), newThisMonth: await this.prisma.customer.count({ where: { businessId: t.businessId, createdAt: { gte: monthStart } } }) }
+      : null;
+
+    let meetings: { thisWeek: number; upcoming: unknown[] } | null = null;
+    if (has('MEETINGS') && this.access.can(t, u, 'consult.meeting.read')) {
+      const mScope = this.access.meetingScope(t, u);
+      const now = new Date();
+      const [thisWeek, upcoming] = await Promise.all([
+        this.prisma.csMeeting.count({ where: { AND: [{ businessId: t.businessId, status: 'SCHEDULED', startAt: { gte: now, lt: new Date(now.getTime() + 7 * DAY_MS) } }, mScope] } }),
+        this.prisma.csMeeting.findMany({ where: { AND: [{ businessId: t.businessId, status: 'SCHEDULED', startAt: { gte: now } }, mScope] }, orderBy: { startAt: 'asc' }, take: 6, include: { customer: { select: { name: true } } } }),
+      ]);
+      const names = await this.access.names(upcoming.map((m) => m.consultantUserId));
+      meetings = {
+        thisWeek,
+        upcoming: upcoming.map((m) => ({ id: m.id, title: m.title, kind: m.kind, startAt: m.startAt, endAt: m.endAt, client: m.customer?.name ?? null, consultant: m.consultantUserId ? names.get(m.consultantUserId) ?? null : null })),
+      };
+    }
+
+    let projects: { active: number; myOpenTasks: number; overdueTasks: number } | null = null;
+    if (has('PROJECTS') && this.access.can(t, u, 'consult.project.read')) {
+      const pScope = this.access.projectScope(t, u);
+      const [active, myOpenTasks, overdueTasks] = await Promise.all([
+        this.prisma.project.count({ where: { AND: [{ businessId: t.businessId, status: { in: ['PLANNING', 'ACTIVE'] } }, pScope] } }),
+        this.prisma.task.count({ where: { businessId: t.businessId, assigneeUserId: u.id, status: { not: 'DONE' } } }),
+        this.prisma.task.count({ where: { businessId: t.businessId, status: { not: 'DONE' }, dueDate: { lt: today }, project: { AND: [{ businessId: t.businessId }, pScope] } } }),
+      ]);
+      projects = { active, myOpenTasks, overdueTasks };
+    }
+
+    const documents = has('DOCUMENTS') && this.access.can(t, u, 'consult.document.read')
+      ? await this.prisma.csDocument.count({ where: { AND: [{ businessId: t.businessId }, await this.access.documentScope(t, u)] } })
+      : null;
+
+    let finance: { invoicedThisMonth: number; outstanding: number; collectedThisMonth: number } | null = null;
+    if (this.access.can(t, u, 'finance.invoice.read')) {
+      const [inv, open, paid] = await Promise.all([
+        this.prisma.invoice.aggregate({ where: { businessId: t.businessId, issueDate: { gte: monthStart }, status: { notIn: ['DRAFT', 'VOID'] } }, _sum: { total: true } }),
+        this.prisma.invoice.findMany({ where: { businessId: t.businessId, status: { in: ['SENT', 'PARTIAL'] } }, select: { total: true, amountPaid: true } }),
+        this.prisma.payment.aggregate({ where: { businessId: t.businessId, date: { gte: monthStart } }, _sum: { amount: true } }),
+      ]);
+      finance = { invoicedThisMonth: inv._sum.total ?? 0, outstanding: open.reduce((n, i) => n + (i.total - i.amountPaid), 0), collectedThisMonth: paid._sum.amount ?? 0 };
+    }
+
+    const names = await this.access.names(recent.map((e) => e.actorUserId));
+    return {
+      name: ws.name,
+      subcategory: ws.subcategory,
+      totals: {
+        open: operations.reduce((n, o) => n + o.open, 0),
+        overdue: operations.reduce((n, o) => n + o.overdue, 0),
+      },
+      operations,
+      dueSoon: dueSoon
+        .filter((r) => !isClosed(r.moduleKey, r.status))
+        .slice(0, 8)
+        .map((r) => {
+          const o = opByKey.get(r.moduleKey)!;
+          return { id: r.id, moduleKey: r.moduleKey, operation: o.label, ref: recordRef(o.schema, r.number), title: r.title, dueDate: r.dueDate, client: r.customer?.name ?? null };
+        }),
+      recent: recent.map((e) => {
+        const o = opByKey.get(e.record.moduleKey)!;
+        return { id: e.id, kind: e.kind, content: e.content, at: e.createdAt, by: e.actorUserId ? names.get(e.actorUserId) ?? '—' : 'System', record: { id: e.record.id, moduleKey: e.record.moduleKey, title: e.record.title, ref: recordRef(o.schema, e.record.number), operation: o.label } };
+      }),
+      clients,
+      meetings,
+      projects,
+      documents,
+      finance,
+    };
+  }
+
+  /** Meetings, task deadlines and operation dates in a date range (a month view). */
+  async calendar(t: TenantContext, u: AuthUser, q: RangeQuery) {
+    await this.access.op(t, u, 'CALENDAR');
+    const { from, to } = range(q, 62);
+    const ws = await this.access.workspace(t, u);
+    const has = (kind: string) => ws.ops.some((o) => o.kind === kind);
+    const events: { id: string; type: 'meeting' | 'task' | 'record'; title: string; start: Date; end: Date | null; allDay: boolean; status: string; label: string; href: string; done: boolean }[] = [];
+
+    if (this.access.can(t, u, 'consult.meeting.read')) {
+      const meetings = await this.prisma.csMeeting.findMany({
+        where: { AND: [{ businessId: t.businessId, startAt: { gte: from, lt: to } }, this.access.meetingScope(t, u)] },
+        include: { customer: { select: { name: true } } },
+        orderBy: { startAt: 'asc' },
+      });
+      for (const m of meetings) {
+        events.push({
+          id: m.id, type: 'meeting', title: m.customer ? `${m.title} · ${m.customer.name}` : m.title, start: m.startAt, end: m.endAt, allDay: false,
+          status: m.status, label: m.kind, href: has('MEETINGS') ? `/consulting/meetings?open=${m.id}` : '/consulting/calendar', done: m.status !== 'SCHEDULED',
+        });
+      }
+    }
+    if (has('PROJECTS') && this.access.can(t, u, 'consult.project.read')) {
+      const tasks = await this.prisma.task.findMany({
+        where: { businessId: t.businessId, dueDate: { gte: from, lt: to }, project: { AND: [{ businessId: t.businessId }, this.access.projectScope(t, u)] } },
+        include: { project: { select: { id: true, name: true } } },
+      });
+      for (const x of tasks) {
+        events.push({ id: x.id, type: 'task', title: x.title, start: x.dueDate!, end: null, allDay: true, status: x.status, label: x.project?.name ?? 'Task', href: `/consulting/projects/${x.projectId}`, done: x.status === 'DONE' });
+      }
+    }
+    const ops = await this.access.recordOps(t, u);
+    if (ops.length && this.access.can(t, u, 'consult.record.read')) {
+      const opByKey = new Map(ops.map((o) => [o.key, o]));
+      const recs = await this.prisma.csRecord.findMany({
+        where: { AND: [{ businessId: t.businessId, moduleKey: { in: ops.map((o) => o.key) }, dueDate: { gte: from, lt: to } }, this.access.recordScope(t, u)] },
+        take: 1000,
+      });
+      for (const r of recs) {
+        const o = opByKey.get(r.moduleKey)!;
+        events.push({
+          id: r.id, type: 'record', title: `${recordRef(o.schema, r.number)} ${r.title}`, start: r.dueDate!, end: null, allDay: true,
+          status: o.schema.statuses.find((s) => s.key === r.status)?.label ?? r.status, label: `${o.label} · ${o.schema.dueLabel ?? 'Date'}`,
+          href: `/consulting/m/${r.moduleKey}?open=${r.id}`, done: closedKeys(o.schema).includes(r.status),
+        });
+      }
+    }
+    events.sort((a, b) => +a.start - +b.start);
+    return { from: q.from, to: q.to, events };
+  }
+
+  /** Figures for a date range across every operation the user can open. */
+  async reports(t: TenantContext, u: AuthUser, q: RangeQuery) {
+    await this.access.op(t, u, 'REPORTS');
+    this.access.need(t, u, 'consult.report.read');
+    const { from, to } = range(q, 3 * 366);
+    const ws = await this.access.workspace(t, u);
+    const has = (kind: string) => ws.ops.some((o) => o.kind === kind);
+    const ops: RecordsOp[] = this.access.can(t, u, 'consult.record.read') ? await this.access.recordOps(t, u) : [];
+    const scope = this.access.recordScope(t, u);
+    const today = todayUtc();
+
+    const operations = [];
+    for (const o of ops) {
+      const rows = await this.prisma.csRecord.findMany({
+        where: { AND: [{ businessId: t.businessId, moduleKey: o.key }, scope] },
+        select: { status: true, createdAt: true, updatedAt: true, dueDate: true, data: true },
+      });
+      const closed = closedKeys(o.schema);
+      const inRange = rows.filter((r) => r.createdAt >= from && r.createdAt < to);
+      const moneyFields = o.schema.fields.filter((f) => f.type === 'money');
+      operations.push({
+        key: o.key,
+        label: o.label,
+        total: rows.length,
+        created: inRange.length,
+        open: rows.filter((r) => !closed.includes(r.status)).length,
+        closedInRange: rows.filter((r) => closed.includes(r.status) && r.updatedAt >= from && r.updatedAt < to).length,
+        overdue: rows.filter((r) => !closed.includes(r.status) && r.dueDate && r.dueDate < today).length,
+        byStatus: o.schema.statuses.map((s) => ({ key: s.key, label: s.label, tone: s.tone, count: rows.filter((r) => r.status === s.key).length })),
+        money: moneyFields.map((f) => ({
+          field: f.label,
+          total: Math.round(inRange.reduce((n, r) => n + (isPlainObject(r.data) && typeof r.data[f.key] === 'number' ? (r.data[f.key] as number) : 0), 0) * 100) / 100,
+        })),
+      });
+    }
+
+    let meetings: unknown = null;
+    if (has('MEETINGS') && this.access.can(t, u, 'consult.meeting.read')) {
+      const rows = await this.prisma.csMeeting.findMany({
+        where: { AND: [{ businessId: t.businessId, startAt: { gte: from, lt: to } }, this.access.meetingScope(t, u)] },
+        select: { status: true, consultantUserId: true, startAt: true, endAt: true, kind: true },
+      });
+      const names = await this.access.names(rows.map((r) => r.consultantUserId));
+      const byConsultant = new Map<string, { name: string; meetings: number; hours: number }>();
+      for (const r of rows) {
+        const key = r.consultantUserId ?? 'none';
+        const cur = byConsultant.get(key) ?? { name: r.consultantUserId ? names.get(r.consultantUserId) ?? '—' : 'Unassigned', meetings: 0, hours: 0 };
+        cur.meetings += 1;
+        if (r.status === 'COMPLETED') cur.hours += (r.endAt.getTime() - r.startAt.getTime()) / 3_600_000;
+        byConsultant.set(key, cur);
+      }
+      meetings = {
+        total: rows.length,
+        byStatus: ['SCHEDULED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'].map((s) => ({ status: s, count: rows.filter((r) => r.status === s).length })),
+        byKind: [...new Set(rows.map((r) => r.kind))].map((k) => ({ kind: k, count: rows.filter((r) => r.kind === k).length })),
+        byConsultant: [...byConsultant.values()].map((c) => ({ ...c, hours: Math.round(c.hours * 10) / 10 })).sort((a, b) => b.meetings - a.meetings),
+      };
+    }
+
+    const clients = has('CLIENTS') && this.access.can(t, u, 'consult.client.read')
+      ? { total: await this.prisma.customer.count({ where: { businessId: t.businessId } }), added: await this.prisma.customer.count({ where: { businessId: t.businessId, createdAt: { gte: from, lt: to } } }) }
+      : null;
+
+    let projects: unknown = null;
+    if (has('PROJECTS') && this.access.can(t, u, 'consult.project.read')) {
+      const pScope = this.access.projectScope(t, u);
+      const [byStatus, tasksDone] = await Promise.all([
+        this.prisma.project.groupBy({ by: ['status'], where: { AND: [{ businessId: t.businessId }, pScope] }, _count: { _all: true } }),
+        this.prisma.task.count({ where: { businessId: t.businessId, status: 'DONE', completedAt: { gte: from, lt: to }, project: { AND: [{ businessId: t.businessId }, pScope] } } }),
+      ]);
+      projects = { byStatus: byStatus.map((s) => ({ status: s.status, count: s._count._all })), tasksCompleted: tasksDone };
+    }
+
+    let finance: unknown = null;
+    if (this.access.can(t, u, 'finance.invoice.read')) {
+      const [inv, pay] = await Promise.all([
+        this.prisma.invoice.aggregate({ where: { businessId: t.businessId, issueDate: { gte: from, lt: to }, status: { notIn: ['DRAFT', 'VOID'] } }, _sum: { total: true }, _count: { _all: true } }),
+        this.prisma.payment.aggregate({ where: { businessId: t.businessId, date: { gte: from, lt: to } }, _sum: { amount: true } }),
+      ]);
+      finance = { invoices: inv._count._all, invoiced: inv._sum.total ?? 0, collected: pay._sum.amount ?? 0 };
+    }
+
+    return { from: q.from, to: q.to, name: ws.name, operations, meetings, clients, projects, finance, canExport: this.access.can(t, u, 'consult.report.export') };
+  }
+
+  async reportsCsv(t: TenantContext, u: AuthUser, q: RangeQuery, meta: RequestMeta): Promise<string> {
+    this.access.need(t, u, 'consult.report.export');
+    const r = await this.reports(t, u, q);
+    const lines: string[][] = [['Section', 'Item', 'Measure', 'Value']];
+    for (const o of r.operations) {
+      lines.push([o.label, 'All', 'Total records', String(o.total)], [o.label, 'All', `Created ${q.from} to ${q.to}`, String(o.created)], [o.label, 'All', 'Open', String(o.open)], [o.label, 'All', 'Overdue', String(o.overdue)]);
+      for (const s of o.byStatus) lines.push([o.label, s.label, 'Records', String(s.count)]);
+      for (const m of o.money) lines.push([o.label, m.field, `Sum (created in range)`, String(m.total)]);
+    }
+    const m = r.meetings as { total: number; byStatus: { status: string; count: number }[]; byConsultant: { name: string; meetings: number; hours: number }[] } | null;
+    if (m) {
+      lines.push(['Meetings', 'All', 'Meetings in range', String(m.total)]);
+      for (const s of m.byStatus) lines.push(['Meetings', s.status, 'Meetings', String(s.count)]);
+      for (const c of m.byConsultant) lines.push(['Meetings', c.name, 'Meetings / hours completed', `${c.meetings} / ${c.hours}`]);
+    }
+    if (r.clients) lines.push(['Clients', 'All', 'Total', String(r.clients.total)], ['Clients', 'All', 'Added in range', String(r.clients.added)]);
+    const f = r.finance as { invoices: number; invoiced: number; collected: number } | null;
+    if (f) lines.push(['Finance', 'Invoices', 'Issued in range', String(f.invoices)], ['Finance', 'Invoices', 'Amount invoiced', String(f.invoiced)], ['Finance', 'Payments', 'Collected', String(f.collected)]);
+    await this.audit.log({ action: 'consulting.report.exported', entityType: 'Report', accountId: t.accountId, businessId: t.businessId, actorUserId: u.id, metadata: { from: q.from, to: q.to }, ip: meta.ip, userAgent: meta.userAgent });
+    // Quote every cell; neutralise spreadsheet formulas.
+    const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
+    return lines.map((l) => l.map(cell).join(',')).join('\r\n');
+  }
+
+  // ── Organisation workspace settings (Org Admin) ──────────────────────────────
+  async settings(t: TenantContext, u: AuthUser) {
+    this.access.need(t, u, 'consult.settings.manage');
+    const ws = await this.access.workspace(t, u);
+    return {
+      name: ws.name,
+      subcategory: ws.subcategory,
+      version: ws.version,
+      publishedAt: ws.publishedAt,
+      operations: ws.all.map((o) => ({ key: o.key, kind: o.kind, label: o.label, icon: o.icon, description: o.description, visible: o.visible, roles: o.roles, hidden: ws.hidden.includes(o.key) })),
+    };
+  }
+
+  async updateSettings(t: TenantContext, u: AuthUser, dto: WorkspaceSettingsDto, meta: RequestMeta) {
+    this.access.need(t, u, 'consult.settings.manage');
+    const ws = await this.access.workspace(t, u);
+    const known = new Set(ws.all.map((o) => o.key));
+    const hidden = [...new Set(dto.hidden)];
+    const unknown = hidden.filter((k) => !known.has(k));
+    if (unknown.length) throw new BadRequestException(`Not part of this workspace: ${unknown.join(', ')}`);
+    await this.prisma.$transaction(async (tx) => {
+      const biz = await tx.business.findUniqueOrThrow({ where: { id: t.businessId }, select: { settings: true } });
+      const settings = isPlainObject(biz.settings) ? biz.settings : {};
+      const consulting = isPlainObject(settings.consulting) ? settings.consulting : {};
+      await tx.business.update({ where: { id: t.businessId }, data: { settings: { ...settings, consulting: { ...consulting, hidden } } as Prisma.InputJsonValue } });
+    });
+    await this.audit.log({
+      action: 'consulting.settings.updated', entityType: 'Business', entityId: t.businessId, accountId: t.accountId, businessId: t.businessId,
+      actorUserId: u.id, metadata: { hidden: hidden.map((k) => ws.all.find((o) => o.key === k)?.label ?? k) }, ip: meta.ip, userAgent: meta.userAgent,
+    });
+    this.access.forget(t);
+    return this.settings(t, u);
+  }
+}

@@ -23,7 +23,8 @@ export const AUTOMOTIVE = 'automotive' as const;
 export const PROPERTY_SERVICES = 'property-services' as const;
 export const TECH = 'tech' as const;
 export const PRINT = 'print' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT;
+export const CONSULTING = 'consulting' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING;
 
 /** Printers, embroidery, promotional products and sign makers (Advertising & Marketing category). */
 export const PRINT_KEYS = [
@@ -236,6 +237,15 @@ export const PRODUCTS: ProductDef[] = [
     categories: [],
     keys: PRINT_KEYS,
     roles: ['print-manager', 'print-front-desk', 'prepress-designer', 'print-operator'],
+  },
+  {
+    // Consulting OS: all 14 Consulting sub-categories. Which operations each one
+    // shows is not hard-coded: the Super Admin's OS Configuration Manager
+    // publishes a configuration per sub-category (see src/consulting/).
+    key: CONSULTING,
+    categories: ['consulting'],
+    keys: [],
+    roles: ['practice-manager', 'consultant', 'consulting-associate'],
   },
 ];
 
