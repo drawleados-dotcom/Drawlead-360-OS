@@ -8,7 +8,7 @@ import { useSession } from '@/lib/session';
 import { api } from '@/lib/api';
 import { industryByKey } from '@/lib/industries';
 import { DEPARTMENTS } from '@/lib/departments';
-import { ADVERTISING, AGRICULTURE, HEALTH, PRODUCTS, REAL_ESTATE, RETAIL, TRANSPORT, isConstruction } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, HEALTH, PRODUCTS, REAL_ESTATE, RETAIL, TRANSPORT, isConstruction } from '@/lib/products';
 import { ManagementOverview } from '@/lib/dept-types';
 import { iconFor } from '@/components/icons';
 import { Card } from '@/components/ui';
@@ -34,6 +34,7 @@ export default function DashboardPage() {
   const farmHome = hasProduct(AGRICULTURE) && hasPermission('agri.dashboard.view');
   const transportHome = hasProduct(TRANSPORT) && hasPermission('transport.dashboard.view');
   const retailHome = hasProduct(RETAIL) && hasPermission('retail.dashboard.view');
+  const autoHome = hasProduct(AUTOMOTIVE) && hasPermission('auto.dashboard.view');
   const driverHome = hasProduct(TRANSPORT) && hasPermission('transport.delivery.update') && !hasPermission('transport.data.all');
   const [detail, setDetail] = useState<BusinessDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,7 +50,8 @@ export default function DashboardPage() {
     else if (driverHome) router.replace('/transport/driver');
     else if (transportHome) router.replace('/transport');
     else if (retailHome) router.replace('/retail');
-  }, [isPortalOnly, healthHome, estateHome, agencyHome, farmHome, driverHome, transportHome, retailHome, router]);
+    else if (autoHome) router.replace('/auto');
+  }, [isPortalOnly, healthHome, estateHome, agencyHome, farmHome, driverHome, transportHome, retailHome, autoHome, router]);
 
   useEffect(() => {
     if (!activeBusinessId) {

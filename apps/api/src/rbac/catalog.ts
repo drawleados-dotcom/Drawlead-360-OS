@@ -207,6 +207,23 @@ export const PERMISSIONS: Perm[] = [
   { key: 'retail.report.read', department: 'RETAIL', description: 'View Retail OS reports & export them' },
   { key: 'retail.settings.manage', department: 'RETAIL', description: 'Store settings: tax, units, order & stock rules, loyalty, payments, notifications' },
   { key: 'retail.data.all', department: 'RETAIL', description: 'See every order & WhatsApp chat (not just the ones assigned to you)' },
+  // Car & Motorcycle OS (only reachable for car & motorcycle businesses - product-gated)
+  { key: 'auto.dashboard.view', department: 'AUTOMOTIVE', description: 'View the workshop dashboard' },
+  { key: 'auto.customer.read', department: 'AUTOMOTIVE', description: 'View customers, their vehicles & service history' },
+  { key: 'auto.customer.manage', department: 'AUTOMOTIVE', description: 'Add / edit customers & vehicles' },
+  { key: 'auto.appointment.read', department: 'AUTOMOTIVE', description: 'View service bookings' },
+  { key: 'auto.appointment.manage', department: 'AUTOMOTIVE', description: 'Book, confirm, reschedule & cancel service bookings' },
+  { key: 'auto.jobcard.read', department: 'AUTOMOTIVE', description: 'View job cards' },
+  { key: 'auto.jobcard.manage', department: 'AUTOMOTIVE', description: 'Open job cards, prepare estimates, record approval, assign mechanics' },
+  { key: 'auto.jobcard.work', department: 'AUTOMOTIVE', description: 'Mechanic: start work, tick tasks done, send for quality check' },
+  { key: 'auto.qc.perform', department: 'AUTOMOTIVE', description: 'Run the quality check and pass or send back for rework' },
+  { key: 'auto.delivery.manage', department: 'AUTOMOTIVE', description: 'Hand vehicles back to customers (delivery)' },
+  { key: 'auto.parts.read', department: 'AUTOMOTIVE', description: 'View spare parts & stock' },
+  { key: 'auto.parts.manage', department: 'AUTOMOTIVE', description: 'Add spare parts, stock in & adjust stock' },
+  { key: 'auto.billing.read', department: 'AUTOMOTIVE', description: 'View job card invoices & payments' },
+  { key: 'auto.billing.manage', department: 'AUTOMOTIVE', description: 'Raise invoices from job cards & record payments' },
+  { key: 'auto.settings.manage', department: 'AUTOMOTIVE', description: 'Workshop settings: services, labour rate, tax, bays, QC checklist' },
+  { key: 'auto.data.all', department: 'AUTOMOTIVE', description: 'See every job card (not just the ones assigned to you)' },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -265,6 +282,16 @@ const RETAIL_COUNTER = [
   'retail.pos.use', 'retail.whatsapp.read', 'retail.whatsapp.reply', 'retail.customer.read', 'retail.customer.manage',
   'retail.delivery.read', 'retail.return.read', 'retail.promotion.read', 'retail.data.all',
 ];
+/** Non-financial Car & Motorcycle OS visibility for generic managers. */
+const AUTO_OPS_READ = [
+  'auto.dashboard.view', 'auto.customer.read', 'auto.appointment.read', 'auto.jobcard.read', 'auto.parts.read', 'auto.data.all',
+];
+const AUTO_ALL = ALL.filter((k) => k.startsWith('auto.'));
+/** Front desk: customers, bookings, job cards & estimates. */
+const AUTO_ADVISOR = [
+  'auto.dashboard.view', 'auto.customer.read', 'auto.customer.manage', 'auto.appointment.read', 'auto.appointment.manage',
+  'auto.jobcard.read', 'auto.jobcard.manage', 'auto.delivery.manage', 'auto.parts.read', 'auto.billing.read', 'auto.data.all',
+];
 /** Everyday agency production work: projects + the task board. */
 const AGENCY_WORK = ['operations.project.read', 'operations.task.read', 'operations.task.manage'];
 
@@ -313,6 +340,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       ...AGRI_OPS_READ,
       ...TRANSPORT_OPS_READ,
       ...RETAIL_OPS_READ,
+      ...AUTO_OPS_READ,
     ],
   },
   {
@@ -358,6 +386,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'transport.billing.read', 'transport.billing.manage', 'transport.report.read', 'transport.data.all',
       'retail.dashboard.view', 'retail.order.read', 'retail.customer.read', 'retail.supplier.read', 'retail.delivery.read',
       'retail.return.read', 'retail.finance.read', 'retail.finance.manage', 'retail.report.read', 'retail.data.all',
+      'auto.dashboard.view', 'auto.customer.read', 'auto.jobcard.read', 'auto.parts.read', 'auto.billing.read', 'auto.billing.manage', 'auto.data.all',
     ],
   },
   {
@@ -366,7 +395,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
       ...READS.filter(
-        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && k !== 'hr.payroll.read',
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && k !== 'hr.payroll.read',
       ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
@@ -717,6 +746,46 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     slug: 'delivery-person',
     description: 'Delivery app: own deliveries, call & navigate, collect cash on delivery, proof of delivery.',
     permissions: ['retail.delivery.update'],
+  },
+  // Car & Motorcycle OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Workshop Manager',
+    slug: 'workshop-manager',
+    description: 'Runs the workshop: bookings, job cards, mechanics, quality checks, spare parts, billing and settings.',
+    permissions: [
+      ...AUTO_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+      'operations.inventory.read', 'operations.inventory.manage',
+      'finance.invoice.read', 'finance.payment.read', 'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.employee.manage', 'hr.attendance.read', 'hr.attendance.manage',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Service Advisor',
+    slug: 'service-advisor',
+    description: 'Front desk: customers & vehicles, bookings, vehicle check-in, estimates, customer approval and delivery.',
+    permissions: [...AUTO_ADVISOR, 'auto.billing.manage', 'sales.customer.read', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update'],
+  },
+  {
+    name: 'Mechanic',
+    slug: 'mechanic',
+    description: 'Workshop floor: own job cards, start work, tick tasks done and send the vehicle for quality check.',
+    permissions: ['auto.dashboard.view', 'auto.jobcard.read', 'auto.jobcard.work', 'auto.parts.read'],
+  },
+  {
+    name: 'Quality Inspector',
+    slug: 'quality-inspector',
+    description: 'Final inspection: runs the QC checklist and passes the vehicle or sends it back for rework.',
+    permissions: ['auto.dashboard.view', 'auto.jobcard.read', 'auto.qc.perform', 'auto.data.all'],
+  },
+  {
+    name: 'Spare Parts Manager',
+    slug: 'parts-manager',
+    description: 'Spare parts store: parts list, prices, stock in, adjustments and low-stock alerts.',
+    permissions: ['auto.dashboard.view', 'auto.parts.read', 'auto.parts.manage', 'auto.jobcard.read', 'auto.data.all', 'operations.inventory.read', 'operations.inventory.manage'],
   },
   // Health OS only (see PRODUCT_ONLY_ROLES)
   {

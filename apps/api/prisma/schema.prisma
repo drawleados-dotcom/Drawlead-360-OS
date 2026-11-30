@@ -56,6 +56,7 @@ enum Department {
   AGRICULTURE // Agriculture OS modules
   TRANSPORT // Transport & Shipping OS modules
   RETAIL // Retail OS modules
+  AUTOMOTIVE // Car & Motorcycle OS modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -304,6 +305,11 @@ model Business {
   retailCashEntries      RetailCashEntry[]
   retailDeliveries       RetailDelivery[]
   retailReturns          RetailReturn[]
+  autoVehicles           AutoVehicle[]
+  autoAppointments       AutoAppointment[]
+  autoJobCards           AutoJobCard[]
+  autoJobLines           AutoJobLine[]
+  autoJobEvents          AutoJobEvent[]
   retailReturnItems      RetailReturnItem[]
   retailRefunds          RetailRefund[]
   retailPromotions       RetailPromotion[]
@@ -574,6 +580,9 @@ model Customer {
   retailFeedback      RetailFeedback[]
   retailOrders        RetailOrder[]
   retailConversations RetailWaConversation[]
+  autoVehicles        AutoVehicle[]
+  autoAppointments    AutoAppointment[]
+  autoJobCards        AutoJobCard[]
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -830,9 +839,10 @@ model InventoryItem {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  business  Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  movements StockMovement[]
-  poLines   PurchaseOrderLine[]
+  business     Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  movements    StockMovement[]
+  poLines      PurchaseOrderLine[]
+  autoJobLines AutoJobLine[]
 
   @@unique([businessId, sku])
   @@index([businessId])
@@ -1135,6 +1145,7 @@ model Invoice {
   shipments       Shipment[]
   freightBooking  FreightBooking?
   retailOrder     RetailOrder?
+  autoJobCard     AutoJobCard?
 
   @@unique([businessId, number])
   @@index([businessId, status])
@@ -4633,4 +4644,179 @@ model RetailCampaign {
 
   @@index([businessId, status])
   @@map("retail_campaigns")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Car & Motorcycle OS (product "automotive"): customers' vehicles, service
+// appointments, job cards with estimate → approval → work → QC → delivery.
+// Customers, invoices & payments are the generic Sales / Finance models and
+// spare parts are Operations inventory items.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum AutoJobStatus {
+  RECEIVED // vehicle checked in
+  INSPECTION // being inspected, estimate in preparation
+  ESTIMATE_SENT // waiting for the customer's approval
+  APPROVED
+  REJECTED
+  IN_PROGRESS
+  WAITING_PARTS
+  QUALITY_CHECK
+  READY // passed QC, ready for delivery
+  DELIVERED
+  CANCELLED
+}
+
+model AutoVehicle {
+  id              String    @id @default(uuid()) @db.Uuid
+  businessId      String    @db.Uuid
+  customerId      String    @db.Uuid
+  type            String    @default("CAR") // CAR | MOTORCYCLE | SCOOTER | COMMERCIAL
+  regNumber       String // normalised: upper case, no spaces
+  make            String
+  model           String
+  variant         String?
+  year            Int?
+  fuel            String? // Petrol | Diesel | CNG | Electric | Hybrid
+  transmission    String? // Manual | Automatic
+  color           String?
+  vin             String?
+  engineNumber    String?
+  odometer        Int       @default(0)
+  insuranceExpiry DateTime? @db.Date
+  lastServiceAt   DateTime?
+  nextServiceDate DateTime? @db.Date
+  notes           String?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  business     Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer     Customer          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  appointments AutoAppointment[]
+  jobCards     AutoJobCard[]
+
+  @@unique([businessId, regNumber])
+  @@index([businessId])
+  @@index([customerId])
+  @@map("auto_vehicles")
+}
+
+model AutoAppointment {
+  id            String   @id @default(uuid()) @db.Uuid
+  businessId    String   @db.Uuid
+  customerId    String   @db.Uuid
+  vehicleId     String   @db.Uuid
+  scheduledAt   DateTime
+  service       String
+  notes         String?
+  status        String   @default("BOOKED") // BOOKED | CONFIRMED | CHECKED_IN | NO_SHOW | CANCELLED
+  source        String   @default("STAFF") // STAFF | PORTAL
+  advisorUserId String?  @db.Uuid
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  business Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  vehicle  AutoVehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  jobCard  AutoJobCard?
+
+  @@index([businessId, scheduledAt])
+  @@index([vehicleId])
+  @@map("auto_appointments")
+}
+
+model AutoJobCard {
+  id                String        @id @default(uuid()) @db.Uuid
+  businessId        String        @db.Uuid
+  number            String // JC-0001
+  customerId        String        @db.Uuid
+  vehicleId         String        @db.Uuid
+  appointmentId     String?       @unique @db.Uuid
+  status            AutoJobStatus @default(RECEIVED)
+  odometerIn        Int           @default(0)
+  fuelLevel         String? // E | 1/4 | 1/2 | 3/4 | F
+  complaints        String
+  inspectionNotes   String?
+  advisorUserId     String?       @db.Uuid
+  mechanicUserId    String?       @db.Uuid
+  promisedAt        DateTime?
+  // Estimate: lines live in AutoJobLine; totals are recomputed on every change.
+  discount          Int           @default(0)
+  taxRate           Float         @default(0)
+  subtotal          Int           @default(0)
+  taxAmount         Int           @default(0)
+  total             Int           @default(0)
+  estimateRevision  Int           @default(0)
+  approvedAt        DateTime?
+  approvedBy        String? // who approved: "Customer (portal)" or a staff name
+  // Quality check: { items: [{ label, ok }], remarks, passed }
+  qc                Json?
+  qcByUserId        String?       @db.Uuid
+  qcAt              DateTime?
+  completedAt       DateTime?
+  deliveredAt       DateTime?
+  deliveredByUserId String?       @db.Uuid
+  invoiceId         String?       @unique @db.Uuid
+  createdByUserId   String?       @db.Uuid
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  business    Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer    Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  vehicle     AutoVehicle      @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  appointment AutoAppointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  invoice     Invoice?         @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  lines       AutoJobLine[]
+  events      AutoJobEvent[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([vehicleId])
+  @@index([customerId])
+  @@index([mechanicUserId])
+  @@map("auto_job_cards")
+}
+
+model AutoJobLine {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @db.Uuid
+  jobCardId   String   @db.Uuid
+  kind        String // LABOUR | PART
+  description String
+  itemId      String?  @db.Uuid // spare part from Operations inventory
+  quantity    Float    @default(1)
+  rate        Int      @default(0)
+  amount      Int      @default(0)
+  // Stock already taken out for this line (parts are issued when work starts).
+  issuedQty   Float    @default(0)
+  done        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  jobCard  AutoJobCard    @relation(fields: [jobCardId], references: [id], onDelete: Cascade)
+  item     InventoryItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@index([jobCardId])
+  @@index([businessId])
+  @@map("auto_job_lines")
+}
+
+model AutoJobEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @db.Uuid
+  jobCardId   String   @db.Uuid
+  status      String? // new status, when the event is a status change
+  action      String // created | status | estimate_sent | approved | rejected | qc_passed | qc_failed | invoiced | payment | delivered
+  note        String?
+  actorUserId String?  @db.Uuid
+  actorName   String?
+  createdAt   DateTime @default(now())
+
+  business Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  jobCard  AutoJobCard @relation(fields: [jobCardId], references: [id], onDelete: Cascade)
+
+  @@index([jobCardId, createdAt])
+  @@index([businessId])
+  @@map("auto_job_events")
 }

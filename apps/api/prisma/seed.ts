@@ -19,6 +19,7 @@ import { seedAgencyDemo } from './seed-agency';
 import { seedAgricultureDemo } from './seed-agriculture';
 import { seedTransportDemo } from './seed-transport';
 import { seedRetailDemo } from './seed-retail';
+import { seedAutomotiveDemo } from './seed-automotive';
 
 
 const prisma = new PrismaClient();
@@ -519,6 +520,39 @@ async function seedRetailTenant() {
   });
 }
 
+async function seedAutomotiveTenant() {
+  // Car & Motorcycle OS demo — fleet owners and walk-ins asking about servicing.
+  await seedDemoBusiness({
+    email: 'auto@drawlead.os',
+    firstName: 'Ravi',
+    accountName: 'Demo Auto',
+    accountSlug: 'demo-auto',
+    businessName: 'Speedway Auto Care',
+    businessSlug: 'speedway-auto-care',
+    industryKey: 'car-and-motorcycle.auto-car-repair',
+    city: 'Coimbatore',
+    sources: ['Walk-in', 'Phone', 'Google Maps', 'Referral', 'WhatsApp', 'Website'],
+    leads: [
+      { name: 'Kovai Cabs', phone: '+91 98430 71001', company: 'Kovai Cabs Pvt Ltd', stage: 'PROPOSAL', value: 960000, sourceIdx: 3, fields: { requirement: 'Annual maintenance for 24 Ertiga & Dzire taxis' } },
+      { name: 'Sree Logistics', phone: '+91 98430 71002', company: 'Sree Logistics', stage: 'QUALIFIED', value: 420000, sourceIdx: 1, fields: { requirement: 'Servicing for 8 Bolero pickups every 3 months' } },
+      { name: 'Nithya Prakash', phone: '+91 98430 71003', stage: 'CONTACTED', value: 18000, sourceIdx: 2, fields: { requirement: 'Denting & painting after a minor accident (i20)' } },
+      { name: 'PSG Staff Society', phone: '+91 98430 71004', company: 'PSG Staff Co-op Society', stage: 'NEW', value: 150000, sourceIdx: 5, fields: { requirement: 'Two-wheeler service camp for 120 members' } },
+      { name: 'Hotel Annapoorna', phone: '+91 98430 71005', company: 'Annapoorna Hotels', stage: 'WON', value: 210000, sourceIdx: 0, fields: { requirement: 'Delivery bike fleet servicing contract' } },
+      { name: 'Vinoth R', phone: '+91 98430 71006', stage: 'LOST', value: 9500, sourceIdx: 4, fields: { requirement: 'Tyre change, went to the tyre shop instead' } },
+    ],
+    siteTagline: 'Car & two-wheeler service, repairs and detailing · RS Puram, Coimbatore',
+    siteAbout:
+      'Speedway Auto Care is a multi-brand workshop for cars and two-wheelers: periodic service, brakes, AC, electricals, tyres, batteries and detailing, with a written estimate before every job and live job tracking for customers.',
+    posts: [
+      {
+        title: 'How often should you service your car?',
+        excerpt: 'Every 10,000 km or 6 months, whichever comes first.',
+        content: 'Most petrol cars need an oil and filter change every 10,000 km or six months. City driving with lots of idling is harder on oil, so book a little earlier if you mostly drive in traffic. Two-wheelers need a service every 3,000 to 4,000 km.',
+      },
+    ],
+  });
+}
+
 async function syncTenantRoles() {
   const templates = await prisma.role.findMany({
     where: { isSystem: true, accountId: null, businessId: null },
@@ -584,6 +618,7 @@ async function main() {
     await seedAgricultureTenant();
     await seedTransportTenant();
     await seedRetailTenant();
+    await seedAutomotiveTenant();
     await syncTenantRoles();
     await seedConstructionDemo(prisma);
     await seedHealthDemo(prisma);
@@ -592,6 +627,7 @@ async function main() {
     await seedAgricultureDemo(prisma);
     await seedTransportDemo(prisma);
     await seedRetailDemo(prisma);
+    await seedAutomotiveDemo(prisma);
   } else {
     console.log('• SEED_DEMO=false — skipping demo tenant');
     await syncTenantRoles();

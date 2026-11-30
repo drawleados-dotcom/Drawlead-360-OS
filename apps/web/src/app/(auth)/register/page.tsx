@@ -7,8 +7,8 @@ import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
 import { Button, Input, Label, PasswordInput } from '@/components/ui';
 import { IndustryPicker } from '@/components/industry-picker';
-import { HardHat, HeartPulse, Building2, Megaphone, Sprout, Store, Truck } from 'lucide-react';
-import { PRODUCTS, isAdvertising, isAgriculture, isConstruction, isHealth, isRealEstate, isRetail, isTransport } from '@/lib/products';
+import { Car, HardHat, HeartPulse, Building2, Megaphone, Sprout, Store, Truck } from 'lucide-react';
+import { PRODUCTS, isAdvertising, isAgriculture, isConstruction, isHealth, isRealEstate, isRetail, isTransport, isAutomotive } from '@/lib/products';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -145,6 +145,14 @@ export default function RegisterPage() {
               <span>
                 <b>{PRODUCTS.retail.name}</b> will be activated: products &amp; stock for every store, POS, WhatsApp Business orders,
                 one order book for every sales channel, suppliers, deliveries, returns and loyalty.
+              </span>
+            </div>
+          ) : isAutomotive(industryKey) ? (
+            <div className="mt-2 flex gap-2 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs text-cyan-800">
+              <Car className="h-4 w-4 shrink-0" />
+              <span>
+                <b>{PRODUCTS.automotive.name}</b> will be activated: customers &amp; their cars and bikes, service bookings,
+                job cards with estimate approval, spare parts stock, billing and a customer portal.
               </span>
             </div>
           ) : isTransport(industryKey) ? (

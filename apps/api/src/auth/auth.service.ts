@@ -432,6 +432,7 @@ const SEEDED_DEMOS: Record<string, string> = {
   agriculture: 'farm@drawlead.os',
   'transport-and-shipping': 'transport@drawlead.os',
   retail: 'retail@drawlead.os',
+  'car-and-motorcycle': 'auto@drawlead.os',
 };
 
 /** Exact industry key → seeded demo (these products cover only part of their category). */

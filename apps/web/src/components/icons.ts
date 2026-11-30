@@ -18,6 +18,10 @@ import {
   FileBadge,
   Receipt,
   PackageSearch,
+  Car,
+  Bike,
+  CalendarClock,
+  ClipboardPen,
   TrendingUp,
   Megaphone,
   Boxes,
@@ -113,6 +117,10 @@ export const ICONS: Record<string, LucideIcon> = {
   FileBadge,
   Receipt,
   PackageSearch,
+  Car,
+  Bike,
+  CalendarClock,
+  ClipboardPen,
 };
 
 export function iconFor(name: string): LucideIcon {

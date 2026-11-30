@@ -17,7 +17,8 @@ export const ADVERTISING = 'advertising' as const;
 export const AGRICULTURE = 'agriculture' as const;
 export const TRANSPORT = 'transport' as const;
 export const RETAIL = 'retail' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL;
+export const AUTOMOTIVE = 'automotive' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE;
 
 interface ProductDef {
   key: ProductKey;
@@ -161,6 +162,14 @@ export const PRODUCTS: ProductDef[] = [
       // Customer portal login (the shared "client" role).
       'client',
     ],
+  },
+  {
+    // Every car & motorcycle business: service centres, garages, body shops,
+    // detailing, tyres, dealers, rentals, parts shops and the rest of the category.
+    key: AUTOMOTIVE,
+    categories: ['car-and-motorcycle'],
+    keys: [],
+    roles: ['workshop-manager', 'service-advisor', 'mechanic', 'quality-inspector', 'parts-manager', 'client'],
   },
 ];
 

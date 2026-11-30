@@ -8,7 +8,8 @@ export const ADVERTISING = 'advertising' as const;
 export const AGRICULTURE = 'agriculture' as const;
 export const TRANSPORT = 'transport' as const;
 export const RETAIL = 'retail' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL;
+export const AUTOMOTIVE = 'automotive' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE;
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -36,6 +37,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: AGRICULTURE, categories: ['agriculture'], keys: [] },
   { key: TRANSPORT, categories: ['transport-and-shipping'], keys: [] },
   { key: RETAIL, categories: ['retail'], keys: [] },
+  { key: AUTOMOTIVE, categories: ['car-and-motorcycle'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -70,6 +72,10 @@ export function isTransport(industryKey?: string | null): boolean {
 
 export function isRetail(industryKey?: string | null): boolean {
   return productsForIndustry(industryKey).includes(RETAIL);
+}
+
+export function isAutomotive(industryKey?: string | null): boolean {
+  return productsForIndustry(industryKey).includes(AUTOMOTIVE);
 }
 
 export interface ProductInfo {
@@ -178,6 +184,20 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
       'Suppliers & purchases, deliveries, returns, promotions and loyalty',
     ],
     roles: ['Admin', 'Store Manager', 'Branch Manager', 'Sales Executive', 'Inventory Manager', 'Purchase Manager', 'Accountant', 'Delivery Person', 'Customer (portal)'],
+  },
+  automotive: {
+    key: 'automotive',
+    name: 'Car & Motorcycle OS',
+    tagline: 'Customers, vehicles, bookings, job cards, spare parts and billing: one workspace for your workshop.',
+    features: [
+      'Customers with every car and bike they own, and full service history',
+      'Service bookings with bay capacity, so slots never clash',
+      'Job cards: check-in, inspection, estimate, customer approval, work, QC, delivery',
+      'Spare parts stock, taken out automatically when work starts',
+      'Invoices with cash, card and UPI payments',
+      'Customer portal: track the repair, approve estimates, see invoices',
+    ],
+    roles: ['Admin', 'Workshop Manager', 'Service Advisor', 'Mechanic', 'Quality Inspector', 'Spare Parts Manager', 'Accountant', 'Customer (portal)'],
   },
 };
 
