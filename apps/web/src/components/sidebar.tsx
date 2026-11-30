@@ -233,6 +233,8 @@ export function Sidebar() {
   const showRetailDashboard = retail && allowed(RETAIL_DASHBOARD);
   const showAutoDashboard = auto && allowed(AUTO_DASHBOARD);
   const showPsDashboard = psvc && allowed(PS_DASHBOARD);
+  const techDashboard = TECH_NAV.find((i) => i.href === '/tech')!;
+  const showTechDashboard = tech && allowed(techDashboard);
   // Drivers (no "all data") land on the driver app instead of the office dashboard.
   const showTransportDashboard = transport && allowed(TRANSPORT_DASHBOARD) && hasPermission('transport.data.all');
 
@@ -258,6 +260,8 @@ export function Sidebar() {
               ? AUTO_NAV.filter(allowed)
             : psvc
               ? PS_NAV.filter(allowed)
+            : tech
+              ? TECH_NAV.filter((i) => i.href !== '/tech').filter(allowed)
             : construction
           ? CONSTRUCTION_OPS_NAV.filter(allowed)
           : [];
@@ -384,23 +388,20 @@ export function Sidebar() {
           </div>
         )}
         {!isPortalOnly && (<>
-        {!tech && (
         <div className="space-y-1">
           <NavLink
             item={{ href: '/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' }}
             active={pathname === '/dashboard'}
           />
         </div>
-        )}
 
-        {techProduct && (
+        {/* Computer & Programming OS: same pattern as Retail OS — its dashboard on top, modules in the Operations dropdown. */}
+        {techProduct && showTechDashboard && (
           <div className="space-y-1">
             <p className="md:group-data-[collapsed=true]/side:hidden truncate px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: techProduct.color }}>
               {techProduct.name}
             </p>
-            {TECH_NAV.filter(allowed).map((item) => (
-              <NavLink key={item.href} item={item} active={item.href === '/tech' ? pathname === '/tech' : pathname === item.href || pathname.startsWith(item.href + '/')} />
-            ))}
+            <NavLink item={techDashboard} active={pathname === '/tech'} />
           </div>
         )}
 
@@ -470,7 +471,6 @@ export function Sidebar() {
           </div>
         )}
 
-        {!tech && (
         <div className="space-y-1">
           <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Departments
@@ -493,7 +493,6 @@ export function Sidebar() {
             ),
           )}
         </div>
-        )}
 
         {hasPermission('website.view') && (
           <div className="space-y-1">

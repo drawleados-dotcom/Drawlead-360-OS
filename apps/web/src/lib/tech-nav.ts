@@ -1,6 +1,8 @@
-// Computer & Programming OS: the 15 shared modules in the sidebar, in the
-// order the spec lists them. Items appear once their module is built
-// (`ready`) and only for users holding the module's permission.
+// Computer & Programming OS: the 15 shared modules, in the order the spec
+// lists them. As in Retail OS, the sidebar shows the Dashboard under the
+// product name and puts the other modules in the Operations dropdown. Items
+// appear once their module is built (`ready`) and only for users holding the
+// module's permission.
 
 export interface TechNavItem {
   href: string;
