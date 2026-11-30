@@ -219,30 +219,6 @@ function NavGroup({ item, items, pathname }: { item: NavItem; items: GroupChild[
   );
 }
 
-/**
- * A titled sidebar section that folds open / closed (Consulting OS operations).
- * When the sidebar is collapsed to icons the title is hidden and the items stay.
- */
-function NavSection({ title, items, pathname, collapsed }: { title: string; items: GroupChild[]; pathname: string; collapsed: boolean }) {
-  const [open, setOpen] = useState(true);
-  if (!items.length) return null;
-  return (
-    <div className="space-y-1">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="lg:group-data-[collapsed=true]/side:hidden flex w-full items-center justify-between px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300"
-      >
-        <span>{title}</span>
-        <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', !open && '-rotate-90')} />
-      </button>
-      {(open || collapsed) &&
-        items.map((c) => <NavLink key={c.href + c.label} item={c} active={isActive(c.href, pathname, c.exact)} />)}
-    </div>
-  );
-}
-
 export function Sidebar() {
   const pathname = usePathname();
   const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness } = useSession();
@@ -306,6 +282,9 @@ export function Sidebar() {
               ? TECH_NAV.filter((i) => i.href !== '/tech' && (!i.creative || techProduct?.creative)).filter(allowed)
             : print
               ? PRINT_NAV.filter(allowed)
+            : consulting
+              // Consulting OS: the operations published for this sub-category (already filtered for this user by the API).
+              ? consultingOps
             : construction
           ? CONSTRUCTION_OPS_NAV.filter(allowed)
           : [];
@@ -566,9 +545,6 @@ export function Sidebar() {
             ),
           )}
         </div>
-
-        {/* Consulting OS: only the operations published for this sub-category (and allowed for this user). */}
-        <NavSection title="Operations" items={consultingOps} pathname={pathname} collapsed={collapsed} />
 
         {hasPermission('website.view') && (
           <div className="space-y-1">

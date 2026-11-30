@@ -11,8 +11,8 @@ import { Meta, PreviewView } from './types';
 
 /**
  * The sidebar a workspace of this sub-category gets, drawn with the same
- * look as the real one: Drawlead OS, the OS + Dashboard, Departments, the
- * configured Operations, Online and Settings.
+ * look as the real one: Drawlead OS, the OS + Dashboard, Departments (the
+ * configured operations are the Operations dropdown), Online and Settings.
  */
 export function PreviewModal({ industryKey, meta, hasPublished, onClose }: { industryKey: string; meta: Meta; hasPublished: boolean; onClose: () => void }) {
   const [source, setSource] = useState<'draft' | 'published'>('draft');
@@ -39,6 +39,7 @@ export function PreviewModal({ industryKey, meta, hasPublished, onClose }: { ind
     );
   };
   const Heading = ({ children }: { children: React.ReactNode }) => <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{children}</p>;
+  const OpsIcon = iconFor('Boxes');
 
   return (
     <Modal open onClose={onClose} size="lg" title="Sidebar preview">
@@ -74,13 +75,25 @@ export function PreviewModal({ industryKey, meta, hasPublished, onClose }: { ind
               )}
               <div className="space-y-1">
                 <Heading>Departments</Heading>
-                {DEPARTMENTS.filter((d) => d.key !== 'management').map((d) => <Item key={d.key} icon={d.icon} label={d.label} />)}
-              </div>
-              <div className="space-y-1">
-                <button onClick={() => setOpsOpen((o) => !o)} className="flex w-full items-center justify-between px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  Operations <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', !opsOpen && '-rotate-90')} />
-                </button>
-                {opsOpen && (data.operations.length ? data.operations.map((o) => <Item key={o.key} icon={o.icon} label={o.label} />) : <p className="px-3 text-xs text-slate-500">No operations</p>)}
+                {DEPARTMENTS.map((d) =>
+                  d.key === 'operations' ? (
+                    // The configured operations are the Operations department's dropdown.
+                    <div key={d.key}>
+                      <button onClick={() => setOpsOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-white">
+                        <OpsIcon className="h-[18px] w-[18px] shrink-0" />
+                        <span className="flex-1">{d.label}</span>
+                        <ChevronDown className={cn('h-4 w-4 text-slate-500 transition-transform', opsOpen && 'rotate-180')} />
+                      </button>
+                      {opsOpen && (
+                        <div className="ml-5 mt-1 space-y-0.5 border-l border-slate-700 pl-2">
+                          {data.operations.length ? data.operations.map((o) => <Item key={o.key} icon={o.icon} label={o.label} />) : <p className="px-3 py-1 text-xs text-slate-500">No operations</p>}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <Item key={d.key} icon={d.icon} label={d.label} />
+                  ),
+                )}
               </div>
               <div className="space-y-1"><Heading>Online</Heading><Item icon="Globe" label="Website" /></div>
               <div className="space-y-1">
@@ -91,7 +104,7 @@ export function PreviewModal({ industryKey, meta, hasPublished, onClose }: { ind
           </div>
           <div className="min-w-0 flex-1 text-sm">
             <p className="text-slate-600">
-              {data.source === 'draft' ? 'Draft (not live yet).' : 'What workspaces see now.'} {data.operations.length} operations in the Operations section{data.dashboard ? ', plus the dashboard' : ''}.
+              {data.source === 'draft' ? 'Draft (not live yet).' : 'What workspaces see now.'} {data.operations.length} operations in the Operations department{data.dashboard ? ', plus the dashboard' : ''}.
             </p>
             <p className="mt-2 text-xs text-slate-500">Departments, Online and Settings are shared by every OS and are not part of the configuration. Each person also needs the permission an operation uses, so roles can see fewer operations.</p>
             {data.notShown.length > 0 && (
