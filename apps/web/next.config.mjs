@@ -3,7 +3,8 @@ import { fileURLToPath } from 'node:url';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // Production deploys (deploy/build.sh sets DEPLOY_BUILD=1):
+  // Production deploys (deploy/build.sh sets DEPLOY_BUILD=1 and builds with
+  // `next build --turbopack`; local `pnpm build` still uses webpack):
   //  - ship .next/standalone: a server.js plus only the node_modules it needs,
   //    instead of the whole workspace. Tracing starts at the repo root so
   //    pnpm's packages are found.
@@ -16,9 +17,6 @@ const nextConfig = {
     outputFileTracingRoot: fileURLToPath(new URL('../../', import.meta.url)),
     typescript: { ignoreBuildErrors: true },
     eslint: { ignoreDuringBuilds: true },
-    // Start tracing standalone's files as soon as the server bundle is
-    // compiled, alongside the client compile, instead of after everything.
-    experimental: { parallelServerBuildTraces: true },
     // Build/editor tools that Next's build-only files mention. The running
     // server never loads them, but tracing them (webpack + its toolchain,
     // the 9 MB typescript.js) was most of "Collecting build traces".

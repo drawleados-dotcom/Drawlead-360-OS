@@ -47,7 +47,7 @@ export function Topbar() {
         <div className="relative" ref={ref}>
           <button
             onClick={() => setOpen((v) => !v)}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-500 text-sm font-semibold text-white"
           >
             {initials}
           </button>

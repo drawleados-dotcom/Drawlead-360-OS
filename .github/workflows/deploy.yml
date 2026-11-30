@@ -172,17 +172,8 @@ jobs:
             pnpm install --frozen-lockfile --filter @drawlead/web
           fi
 
-      # Next.js reuses compiled modules from its cache; saved after the deploy.
-      - name: Restore Next.js build cache
-        id: next-cache
-        if: steps.plan.outputs.build_web == 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: apps/web/.next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/web/src/**', 'apps/web/*.mjs', 'apps/web/*.ts', 'apps/web/*.json') }}
-          restore-keys: |
-            nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-
+      # The web app builds with Turbopack, which does not use webpack's
+      # .next/cache, so there is no Next.js build cache to restore or save.
       - name: Build
         if: steps.plan.outputs.build_any == 'true'
         env:
@@ -230,13 +221,6 @@ jobs:
         run: |
           ssh vps "bash $(printf '%q ' "$APP_DIR/deploy/activate.sh" "$APP_DIR" "$API_REL" "$WEB_REL" "$FULL")"
           echo "Deployed ${GITHUB_SHA::7} — api: ${API_REL}, web: ${WEB_REL} (- = unchanged)" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Save Next.js build cache
-        if: steps.plan.outputs.build_web == 'true' && steps.next-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: apps/web/.next/cache
-          key: ${{ steps.next-cache.outputs.cache-primary-key }}
 
       - name: Close SSH connection
         if: always()
