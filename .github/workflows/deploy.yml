@@ -134,8 +134,10 @@ jobs:
           version: 9.15.0
       # Node 24 is preinstalled on the runner, so nothing is downloaded. The VPS
       # still runs the built apps on Node 20; neither app has native addons.
+      # Only API builds pin it (the pnpm store cache key names node24);
+      # website-only builds use the runner's default Node as is.
       - uses: actions/setup-node@v4
-        if: steps.plan.outputs.build_any == 'true'
+        if: steps.plan.outputs.build_api == 'true'
         with:
           node-version: 24
       # The API bundle is made with `pnpm deploy`, which needs the full pnpm

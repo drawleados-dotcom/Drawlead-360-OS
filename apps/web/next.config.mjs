@@ -26,6 +26,30 @@ const nextConfig = {
         '**/node_modules/typescript/**',
         '**/node_modules/terser/**',
         '**/node_modules/uglify-js/**',
+        // Build-time-only parts of Next that the production server never
+        // loads here (no AMP, next/font, next/og, next/image, edge runtime or
+        // middleware in this app). Big minified files: parsing them was most
+        // of the remaining trace time, and sharp alone was ~20 MB of upload.
+        '**/next/dist/compiled/amphtml-validator/**',
+        '**/next/dist/compiled/babel/**',
+        '**/next/dist/compiled/babel-packages/**',
+        '**/next/dist/compiled/@next/font/**',
+        '**/next/dist/compiled/@vercel/og/**',
+        '**/next/dist/compiled/@vercel/nft/**',
+        '**/next/dist/compiled/postcss-preset-env/**',
+        '**/next/dist/compiled/cssnano-simple/**',
+        '**/next/dist/compiled/schema-utils3/**',
+        '**/next/dist/compiled/@edge-runtime/**',
+        '**/next/dist/compiled/edge-runtime/**',
+        '**/next/dist/compiled/@ampproject/**',
+        // Next drops React's development builds from the output anyway;
+        // excluding them here also stops them being parsed.
+        '**/node_modules/react{,-dom}/**/*.development.js',
+        '**/node_modules/postcss/**',
+        '**/node_modules/caniuse-lite/**',
+        '**/node_modules/source-map-js/**',
+        '**/node_modules/sharp/**',
+        '**/node_modules/@img/**',
       ],
     },
   }),
