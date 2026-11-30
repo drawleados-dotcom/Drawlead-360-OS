@@ -3,7 +3,8 @@ import { fileURLToPath } from 'node:url';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // Production deploys (deploy/build.sh sets DEPLOY_BUILD=1):
+  // Production deploys (deploy/build.sh sets DEPLOY_BUILD=1 and builds with
+  // `next build --turbopack`; local `pnpm build` still uses webpack):
   //  - ship .next/standalone: a server.js plus only the node_modules it needs,
   //    instead of the whole workspace. Tracing starts at the repo root so
   //    pnpm's packages are found.
