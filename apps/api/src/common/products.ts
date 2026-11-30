@@ -18,7 +18,8 @@ export const AGRICULTURE = 'agriculture' as const;
 export const TRANSPORT = 'transport' as const;
 export const RETAIL = 'retail' as const;
 export const AUTOMOTIVE = 'automotive' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE;
+export const PROPERTY_SERVICES = 'property-services' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES;
 
 interface ProductDef {
   key: ProductKey;
@@ -61,6 +62,29 @@ export const REAL_ESTATE_KEYS = [
   'real-estate-rentals',
   'real-estate-investments',
   'real-estate-development',
+].map((k) => `real-estate-services.${k}`);
+
+/**
+ * The rest of the Real Estate Services category: cleaners, waste disposal,
+ * inspectors, valuers, stagers, caretakers, consultants, title & tax services,
+ * utility dealers. They run service jobs, not property deals.
+ */
+export const PROPERTY_SERVICES_KEYS = [
+  'carpet-upholstery-cleaner',
+  'cleaning-service',
+  'commercial-cleaning',
+  'window-cleaning',
+  'waste-disposal',
+  'home-inspection',
+  'real-estate-inspector',
+  'real-estate-appraisal',
+  'home-staging',
+  'real-estate-maintenance-care-taker',
+  'real-estate-planning-consultant',
+  'real-estate-tax-exemption',
+  'title-services',
+  'electricity-and-gas-dealers',
+  'other',
 ].map((k) => `real-estate-services.${k}`);
 
 /**
@@ -170,6 +194,12 @@ export const PRODUCTS: ProductDef[] = [
     categories: ['car-and-motorcycle'],
     keys: [],
     roles: ['workshop-manager', 'service-advisor', 'mechanic', 'quality-inspector', 'parts-manager', 'client'],
+  },
+  {
+    key: PROPERTY_SERVICES,
+    categories: [],
+    keys: PROPERTY_SERVICES_KEYS,
+    roles: ['service-manager', 'service-coordinator', 'field-technician', 'client'],
   },
 ];
 

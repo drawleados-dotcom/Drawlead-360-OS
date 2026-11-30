@@ -20,6 +20,7 @@ import { seedAgricultureDemo } from './seed-agriculture';
 import { seedTransportDemo } from './seed-transport';
 import { seedRetailDemo } from './seed-retail';
 import { seedAutomotiveDemo } from './seed-automotive';
+import { seedPropertyServicesDemo } from './seed-property-services';
 
 
 const prisma = new PrismaClient();
@@ -553,6 +554,39 @@ async function seedAutomotiveTenant() {
   });
 }
 
+async function seedPropertyServicesTenant() {
+  // Property Services OS demo — homeowners, offices and builders asking for cleaning, inspection & repairs.
+  await seedDemoBusiness({
+    email: 'services@drawlead.os',
+    firstName: 'Vijay',
+    accountName: 'Demo Property Services',
+    accountSlug: 'demo-property-services',
+    businessName: 'Urban Nest Property Services',
+    businessSlug: 'urban-nest-services',
+    industryKey: 'real-estate-services.cleaning-service',
+    city: 'Chennai',
+    sources: ['Website', 'Phone', 'Google Maps', 'Referral', 'WhatsApp', 'Builder tie-up'],
+    leads: [
+      { name: 'Casagrand Builders', phone: '+91 98840 71001', company: 'Casagrand', stage: 'PROPOSAL', value: 680000, sourceIdx: 5, fields: { requirement: 'Handover cleaning & snagging for 120 flats' } },
+      { name: 'Tidel Park facilities', phone: '+91 98840 71002', company: 'Tidel Park Ltd', stage: 'QUALIFIED', value: 420000, sourceIdx: 1, fields: { requirement: 'Quarterly deep cleaning, 3 floors' } },
+      { name: 'Harini Shankar', phone: '+91 98840 71003', stage: 'CONTACTED', value: 6500, sourceIdx: 0, fields: { requirement: 'Pre-purchase inspection of a resale flat in Adyar' } },
+      { name: 'Anna Nagar RWA', phone: '+91 98840 71004', company: 'Anna Nagar West RWA', stage: 'NEW', value: 90000, sourceIdx: 3, fields: { requirement: 'Terrace waterproofing for 6 blocks' } },
+      { name: 'Kumaran Hospital', phone: '+91 98840 71005', company: 'Kumaran Hospital', stage: 'WON', value: 240000, sourceIdx: 2, fields: { requirement: 'Window & facade cleaning every 2 months' } },
+      { name: 'Ravi Teja', phone: '+91 98840 71006', stage: 'LOST', value: 4800, sourceIdx: 4, fields: { requirement: 'Sofa shampoo, chose a cheaper vendor' } },
+    ],
+    siteTagline: 'Cleaning, inspection & home repairs across Chennai',
+    siteAbout:
+      'Urban Nest Property Services keeps Chennai homes and offices in shape: deep cleaning, move-in / move-out cleaning, pre-purchase and handover inspections, plumbing, electrical, waterproofing and caretaker visits, with a written quote before every job.',
+    posts: [
+      {
+        title: 'What a pre-purchase home inspection checks',
+        excerpt: 'Dampness, wiring, plumbing and structure before you sign.',
+        content: 'A good inspection checks structure for cracks, dampness with a moisture meter, plumbing pressure and leaks, electrical earthing and the distribution board, doors and windows, and terrace waterproofing, with photos of every defect.',
+      },
+    ],
+  });
+}
+
 async function syncTenantRoles() {
   const templates = await prisma.role.findMany({
     where: { isSystem: true, accountId: null, businessId: null },
@@ -619,6 +653,7 @@ async function main() {
     await seedTransportTenant();
     await seedRetailTenant();
     await seedAutomotiveTenant();
+    await seedPropertyServicesTenant();
     await syncTenantRoles();
     await seedConstructionDemo(prisma);
     await seedHealthDemo(prisma);
@@ -628,6 +663,7 @@ async function main() {
     await seedTransportDemo(prisma);
     await seedRetailDemo(prisma);
     await seedAutomotiveDemo(prisma);
+    await seedPropertyServicesDemo(prisma);
   } else {
     console.log('• SEED_DEMO=false — skipping demo tenant');
     await syncTenantRoles();

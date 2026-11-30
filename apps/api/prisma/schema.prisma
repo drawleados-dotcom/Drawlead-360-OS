@@ -57,6 +57,7 @@ enum Department {
   TRANSPORT // Transport & Shipping OS modules
   RETAIL // Retail OS modules
   AUTOMOTIVE // Car & Motorcycle OS modules
+  PROPERTY_SERVICES // Property Services OS modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -310,6 +311,9 @@ model Business {
   autoJobCards           AutoJobCard[]
   autoJobLines           AutoJobLine[]
   autoJobEvents          AutoJobEvent[]
+  psJobs                 PsJob[]
+  psJobLines             PsJobLine[]
+  psJobEvents            PsJobEvent[]
   retailReturnItems      RetailReturnItem[]
   retailRefunds          RetailRefund[]
   retailPromotions       RetailPromotion[]
@@ -583,6 +587,7 @@ model Customer {
   autoVehicles        AutoVehicle[]
   autoAppointments    AutoAppointment[]
   autoJobCards        AutoJobCard[]
+  psJobs              PsJob[]
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -1146,6 +1151,7 @@ model Invoice {
   freightBooking  FreightBooking?
   retailOrder     RetailOrder?
   autoJobCard     AutoJobCard?
+  psJob           PsJob?
 
   @@unique([businessId, number])
   @@index([businessId, status])
@@ -4819,4 +4825,114 @@ model AutoJobEvent {
   @@index([jobCardId, createdAt])
   @@index([businessId])
   @@map("auto_job_events")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Property Services OS (product "property-services"): cleaners, waste
+// disposal, inspectors, valuers, stagers, caretakers, consultants, title &
+// tax services. Request → quote → accepted → scheduled team → checklist →
+// completed → invoiced. Customers / invoices / payments are the generic models.
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum PsJobStatus {
+  REQUESTED // new request, quote being prepared
+  QUOTED // quote sent, waiting for the customer
+  ACCEPTED
+  DECLINED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model PsJob {
+  id                String      @id @default(uuid()) @db.Uuid
+  businessId        String      @db.Uuid
+  number            String // SJ-0001
+  customerId        String      @db.Uuid
+  service           String
+  description       String
+  siteAddress       String
+  siteType          String? // Home | Apartment | Villa | Office | Shop | Warehouse | Land
+  siteArea          Float? // sq ft
+  status            PsJobStatus @default(REQUESTED)
+  source            String      @default("STAFF") // STAFF | PORTAL
+  preferredDate     DateTime?   @db.Date
+  scheduledStart    DateTime?
+  scheduledEnd      DateTime?
+  leadUserId        String?     @db.Uuid
+  teamUserIds       String[]    @default([]) @db.Uuid
+  // Quote: lines in PsJobLine; totals recomputed on every change.
+  discount          Int         @default(0)
+  taxRate           Float       @default(0)
+  subtotal          Int         @default(0)
+  taxAmount         Int         @default(0)
+  total             Int         @default(0)
+  quoteRevision     Int         @default(0)
+  quotedAt          DateTime?
+  quoteValidUntil   DateTime?   @db.Date
+  acceptedAt        DateTime?
+  acceptedBy        String?
+  // [{ label, done }] copied from the service's checklist when the job is scheduled
+  checklist         Json?
+  remarks           String?
+  startedAt         DateTime?
+  completedAt       DateTime?
+  completedByUserId String?     @db.Uuid
+  invoiceId         String?     @unique @db.Uuid
+  rating            Int? // 1-5 from the customer portal
+  feedback          String?
+  createdByUserId   String?     @db.Uuid
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  business Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  invoice  Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  lines    PsJobLine[]
+  events   PsJobEvent[]
+
+  @@unique([businessId, number])
+  @@index([businessId, status])
+  @@index([businessId, scheduledStart])
+  @@index([customerId])
+  @@map("ps_jobs")
+}
+
+model PsJobLine {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @db.Uuid
+  jobId       String   @db.Uuid
+  description String
+  quantity    Float    @default(1)
+  unit        String   @default("job")
+  rate        Int      @default(0)
+  amount      Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  job      PsJob    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@index([businessId])
+  @@map("ps_job_lines")
+}
+
+model PsJobEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @db.Uuid
+  jobId       String   @db.Uuid
+  status      String?
+  action      String
+  note        String?
+  actorUserId String?  @db.Uuid
+  actorName   String?
+  createdAt   DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  job      PsJob    @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, createdAt])
+  @@index([businessId])
+  @@map("ps_job_events")
 }

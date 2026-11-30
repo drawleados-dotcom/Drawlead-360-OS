@@ -854,3 +854,23 @@ DROP POLICY IF EXISTS tenant_isolation ON "auto_job_events";
 CREATE POLICY tenant_isolation ON "auto_job_events"
   USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
   WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+-- Property Services OS
+
+ALTER TABLE "ps_jobs" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "ps_jobs";
+CREATE POLICY tenant_isolation ON "ps_jobs"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "ps_job_lines" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "ps_job_lines";
+CREATE POLICY tenant_isolation ON "ps_job_lines"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "ps_job_events" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "ps_job_events";
+CREATE POLICY tenant_isolation ON "ps_job_events"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);

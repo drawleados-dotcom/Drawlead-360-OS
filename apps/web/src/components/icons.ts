@@ -22,6 +22,7 @@ import {
   Bike,
   CalendarClock,
   ClipboardPen,
+  Sparkles,
   TrendingUp,
   Megaphone,
   Boxes,
@@ -121,6 +122,7 @@ export const ICONS: Record<string, LucideIcon> = {
   Bike,
   CalendarClock,
   ClipboardPen,
+  Sparkles,
 };
 
 export function iconFor(name: string): LucideIcon {

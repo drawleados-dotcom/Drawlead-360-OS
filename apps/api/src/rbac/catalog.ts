@@ -224,6 +224,17 @@ export const PERMISSIONS: Perm[] = [
   { key: 'auto.billing.manage', department: 'AUTOMOTIVE', description: 'Raise invoices from job cards & record payments' },
   { key: 'auto.settings.manage', department: 'AUTOMOTIVE', description: 'Workshop settings: services, labour rate, tax, bays, QC checklist' },
   { key: 'auto.data.all', department: 'AUTOMOTIVE', description: 'See every job card (not just the ones assigned to you)' },
+  // Property Services OS (cleaning, inspection, valuation, staging, caretaker, advisory… - product-gated)
+  { key: 'psvc.dashboard.view', department: 'PROPERTY_SERVICES', description: 'View the property services dashboard' },
+  { key: 'psvc.customer.read', department: 'PROPERTY_SERVICES', description: 'View customers & their job history' },
+  { key: 'psvc.customer.manage', department: 'PROPERTY_SERVICES', description: 'Add / edit customers' },
+  { key: 'psvc.job.read', department: 'PROPERTY_SERVICES', description: 'View service jobs & the team schedule' },
+  { key: 'psvc.job.manage', department: 'PROPERTY_SERVICES', description: 'Take requests, prepare quotes, record acceptance, schedule teams' },
+  { key: 'psvc.job.work', department: 'PROPERTY_SERVICES', description: 'Field team: start own jobs, tick the checklist, mark complete' },
+  { key: 'psvc.billing.read', department: 'PROPERTY_SERVICES', description: 'View job invoices & payments' },
+  { key: 'psvc.billing.manage', department: 'PROPERTY_SERVICES', description: 'Raise invoices from jobs & record payments' },
+  { key: 'psvc.settings.manage', department: 'PROPERTY_SERVICES', description: 'Services & prices, checklists, tax, working hours' },
+  { key: 'psvc.data.all', department: 'PROPERTY_SERVICES', description: 'See every job (not just the ones you are on)' },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -292,6 +303,9 @@ const AUTO_ADVISOR = [
   'auto.dashboard.view', 'auto.customer.read', 'auto.customer.manage', 'auto.appointment.read', 'auto.appointment.manage',
   'auto.jobcard.read', 'auto.jobcard.manage', 'auto.delivery.manage', 'auto.parts.read', 'auto.billing.read', 'auto.data.all',
 ];
+/** Non-financial Property Services OS visibility for generic managers. */
+const PSVC_OPS_READ = ['psvc.dashboard.view', 'psvc.customer.read', 'psvc.job.read', 'psvc.data.all'];
+const PSVC_ALL = ALL.filter((k) => k.startsWith('psvc.'));
 /** Everyday agency production work: projects + the task board. */
 const AGENCY_WORK = ['operations.project.read', 'operations.task.read', 'operations.task.manage'];
 
@@ -341,6 +355,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       ...TRANSPORT_OPS_READ,
       ...RETAIL_OPS_READ,
       ...AUTO_OPS_READ,
+      ...PSVC_OPS_READ,
     ],
   },
   {
@@ -387,6 +402,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'retail.dashboard.view', 'retail.order.read', 'retail.customer.read', 'retail.supplier.read', 'retail.delivery.read',
       'retail.return.read', 'retail.finance.read', 'retail.finance.manage', 'retail.report.read', 'retail.data.all',
       'auto.dashboard.view', 'auto.customer.read', 'auto.jobcard.read', 'auto.parts.read', 'auto.billing.read', 'auto.billing.manage', 'auto.data.all',
+      'psvc.dashboard.view', 'psvc.customer.read', 'psvc.job.read', 'psvc.billing.read', 'psvc.billing.manage', 'psvc.data.all',
     ],
   },
   {
@@ -395,7 +411,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
       ...READS.filter(
-        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && k !== 'hr.payroll.read',
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && !k.startsWith('psvc.') && k !== 'hr.payroll.read',
       ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
@@ -786,6 +802,38 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     slug: 'parts-manager',
     description: 'Spare parts store: parts list, prices, stock in, adjustments and low-stock alerts.',
     permissions: ['auto.dashboard.view', 'auto.parts.read', 'auto.parts.manage', 'auto.jobcard.read', 'auto.data.all', 'operations.inventory.read', 'operations.inventory.manage'],
+  },
+  // Property Services OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Service Manager',
+    slug: 'service-manager',
+    description: 'Runs the service business: requests, quotes, team schedule, jobs, billing and settings.',
+    permissions: [
+      ...PSVC_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+      'operations.inventory.read', 'operations.inventory.manage',
+      'finance.invoice.read', 'finance.payment.read', 'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.employee.manage', 'hr.attendance.read', 'hr.attendance.manage',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Service Coordinator',
+    slug: 'service-coordinator',
+    description: 'Front office: takes requests, prepares quotes, records acceptance, schedules the field team and bills customers.',
+    permissions: [
+      'psvc.dashboard.view', 'psvc.customer.read', 'psvc.customer.manage', 'psvc.job.read', 'psvc.job.manage',
+      'psvc.billing.read', 'psvc.billing.manage', 'psvc.data.all',
+      'sales.customer.read', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+    ],
+  },
+  {
+    name: 'Field Technician',
+    slug: 'field-technician',
+    description: 'On site: sees own jobs, starts them, ticks the checklist and marks them complete.',
+    permissions: ['psvc.dashboard.view', 'psvc.job.read', 'psvc.job.work'],
   },
   // Health OS only (see PRODUCT_ONLY_ROLES)
   {

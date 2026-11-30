@@ -9,7 +9,8 @@ export const AGRICULTURE = 'agriculture' as const;
 export const TRANSPORT = 'transport' as const;
 export const RETAIL = 'retail' as const;
 export const AUTOMOTIVE = 'automotive' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE;
+export const PROPERTY_SERVICES = 'property-services' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES;
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -21,6 +22,12 @@ const REAL_ESTATE_KEYS = [
   'real-estate-agency-broker', 'residential-real-estate-agent', 'buying-agent', 'commercial-real-estate',
   'property-management', 'commercial-property-management', 'apartment-administrator', 'real-estate-rentals',
   'real-estate-investments', 'real-estate-development',
+].map((k) => `real-estate-services.${k}`);
+
+const PROPERTY_SERVICES_KEYS = [
+  'carpet-upholstery-cleaner', 'cleaning-service', 'commercial-cleaning', 'window-cleaning', 'waste-disposal',
+  'home-inspection', 'real-estate-inspector', 'real-estate-appraisal', 'home-staging', 'real-estate-maintenance-care-taker',
+  'real-estate-planning-consultant', 'real-estate-tax-exemption', 'title-services', 'electricity-and-gas-dealers', 'other',
 ].map((k) => `real-estate-services.${k}`);
 
 const ADVERTISING_KEYS = [
@@ -38,6 +45,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: TRANSPORT, categories: ['transport-and-shipping'], keys: [] },
   { key: RETAIL, categories: ['retail'], keys: [] },
   { key: AUTOMOTIVE, categories: ['car-and-motorcycle'], keys: [] },
+  { key: PROPERTY_SERVICES, categories: [], keys: PROPERTY_SERVICES_KEYS },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -76,6 +84,10 @@ export function isRetail(industryKey?: string | null): boolean {
 
 export function isAutomotive(industryKey?: string | null): boolean {
   return productsForIndustry(industryKey).includes(AUTOMOTIVE);
+}
+
+export function isPropertyServices(industryKey?: string | null): boolean {
+  return productsForIndustry(industryKey).includes(PROPERTY_SERVICES);
 }
 
 export interface ProductInfo {
@@ -198,6 +210,20 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
       'Customer portal: track the repair, approve estimates, see invoices',
     ],
     roles: ['Admin', 'Workshop Manager', 'Service Advisor', 'Mechanic', 'Quality Inspector', 'Spare Parts Manager', 'Accountant', 'Customer (portal)'],
+  },
+  'property-services': {
+    key: 'property-services',
+    name: 'Property Services OS',
+    tagline: 'Requests, quotes, scheduled jobs, field teams and billing: one workspace for your property service business.',
+    features: [
+      'Service requests from the office or the customer portal',
+      'Quotes the customer accepts online',
+      'Team schedule that never double-books a technician',
+      'Job checklists ticked off on site',
+      'Invoices with cash, card and UPI payments',
+      'Customer portal: request, accept quotes, track jobs, rate the work',
+    ],
+    roles: ['Admin', 'Service Manager', 'Service Coordinator', 'Field Technician', 'Accountant', 'Customer (portal)'],
   },
 };
 

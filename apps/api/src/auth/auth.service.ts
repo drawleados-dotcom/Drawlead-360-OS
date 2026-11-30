@@ -16,7 +16,7 @@ import { AuditService } from '../audit/audit.service';
 import { slugify } from '../common/slug';
 import { AuthUser, RequestMeta } from '../common/types';
 import { AccessService } from '../rbac/access.service';
-import { ADVERTISING_KEYS, REAL_ESTATE_KEYS } from '../common/products';
+import { ADVERTISING_KEYS, PROPERTY_SERVICES_KEYS, REAL_ESTATE_KEYS } from '../common/products';
 import { LoginDto, RegisterDto } from './auth.dto';
 import { fillBusinessSample, SAMPLE_DATA_VERSION } from '../sample-data';
 
@@ -439,6 +439,7 @@ const SEEDED_DEMOS: Record<string, string> = {
 const SEEDED_DEMOS_BY_KEY: Record<string, string> = Object.fromEntries([
   ...REAL_ESTATE_KEYS.map((k) => [k, 'realestate@drawlead.os']),
   ...ADVERTISING_KEYS.map((k) => [k, 'agency@drawlead.os']),
+  ...PROPERTY_SERVICES_KEYS.map((k) => [k, 'services@drawlead.os']),
 ]);
 
 /** Parses "15m" | "24h" | "30d" | "3600s" to milliseconds. */

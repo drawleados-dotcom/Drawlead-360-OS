@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, Car, ChevronDown, HardHat, HeartPulse, Megaphone, Sprout, Store, Truck } from 'lucide-react';
+import { Building2, Car, ChevronDown, Sparkles, HardHat, HeartPulse, Megaphone, Sprout, Store, Truck } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE, RETAIL, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, HEALTH, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TRANSPORT } from '@/lib/products';
 import { iconFor } from './icons';
 import { CONSTRUCTION_OPS_NAV } from '@/lib/ops-teams-nav';
 import { FINANCE_NAV, MANAGEMENT_NAV, hrNav } from '@/lib/dept-nav';
@@ -104,6 +104,15 @@ const AUTO_NAV: NavItem[] = [
   { href: '/auto/vehicles', label: 'Vehicles', icon: 'Car', permission: 'auto.customer.read' },
   { href: '/auto/parts', label: 'Spare Parts', icon: 'Boxes', permission: 'auto.parts.read' },
   { href: '/auto/settings', label: 'Workshop Settings', icon: 'Settings2', permission: 'auto.settings.manage' },
+];
+
+// Property Services OS: dashboard on top, modules in the Operations dropdown.
+const PS_DASHBOARD: NavItem = { href: '/services', label: 'Services Dashboard', icon: 'Sparkles', permission: 'psvc.dashboard.view' };
+const PS_NAV: NavItem[] = [
+  { href: '/services/jobs', label: 'Jobs', icon: 'ClipboardList', permission: 'psvc.job.read' },
+  { href: '/services/schedule', label: 'Team Schedule', icon: 'CalendarDays', permission: 'psvc.job.read' },
+  { href: '/services/customers', label: 'Customers', icon: 'Users', permission: 'psvc.customer.read' },
+  { href: '/services/settings', label: 'Service Settings', icon: 'Settings2', permission: 'psvc.settings.manage' },
 ];
 
 const RETAIL_DASHBOARD: NavItem = { href: '/retail', label: 'Retail Dashboard', icon: 'Store', permission: 'retail.dashboard.view' };
@@ -205,6 +214,7 @@ export function Sidebar() {
   const transport = hasProduct(TRANSPORT);
   const retail = hasProduct(RETAIL);
   const auto = hasProduct(AUTOMOTIVE);
+  const psvc = hasProduct(PROPERTY_SERVICES);
   const allowed = (i: NavItem) => !i.permission || hasPermission(i.permission);
   const showHealthDashboard = health && allowed(HEALTH_DASHBOARD);
   const showEstateDashboard = estate && allowed(ESTATE_DASHBOARD);
@@ -212,6 +222,7 @@ export function Sidebar() {
   const showFarmDashboard = farm && allowed(FARM_DASHBOARD);
   const showRetailDashboard = retail && allowed(RETAIL_DASHBOARD);
   const showAutoDashboard = auto && allowed(AUTO_DASHBOARD);
+  const showPsDashboard = psvc && allowed(PS_DASHBOARD);
   // Drivers (no "all data") land on the driver app instead of the office dashboard.
   const showTransportDashboard = transport && allowed(TRANSPORT_DASHBOARD) && hasPermission('transport.data.all');
 
@@ -235,6 +246,8 @@ export function Sidebar() {
               ? RETAIL_NAV.filter(allowed)
             : auto
               ? AUTO_NAV.filter(allowed)
+            : psvc
+              ? PS_NAV.filter(allowed)
             : construction
           ? CONSTRUCTION_OPS_NAV.filter(allowed)
           : [];
@@ -299,6 +312,11 @@ export function Sidebar() {
           <Store className="h-4 w-4" /> {PRODUCTS.retail.name}
         </div>
       )}
+      {psvc && (
+        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-300">
+          <Sparkles className="h-4 w-4" /> {PRODUCTS['property-services'].name}
+        </div>
+      )}
       {auto && (
         <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-300">
           <Car className="h-4 w-4" /> {PRODUCTS.automotive.name}
@@ -329,6 +347,8 @@ export function Sidebar() {
                           ? { href: '/portal', label: 'My Orders', icon: 'ShoppingCart' }
                         : auto
                           ? { href: '/portal', label: 'My Vehicles', icon: 'Car' }
+                        : psvc
+                          ? { href: '/portal', label: 'My Services', icon: 'Sparkles' }
                         : { href: '/portal', label: 'My Projects', icon: 'HardHat' }
               }
               active={pathname.startsWith('/portal')}
@@ -365,6 +385,13 @@ export function Sidebar() {
           <div className="space-y-1">
             <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-rose-400/80">Retail OS</p>
             <NavLink item={RETAIL_DASHBOARD} active={pathname === '/retail'} />
+          </div>
+        )}
+
+        {showPsDashboard && (
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-violet-400/80">Property Services OS</p>
+            <NavLink item={PS_DASHBOARD} active={pathname === '/services'} />
           </div>
         )}
 
