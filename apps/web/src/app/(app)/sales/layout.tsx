@@ -32,7 +32,7 @@ export default function SalesLayout({ children }: { children: React.ReactNode })
             <span className="text-sm text-slate-400">· {industry.label}</span>
           )}
         </div>
-        <nav className="mt-4 flex gap-1 border-b border-slate-200">
+        <nav className="mt-4 flex gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-slate-200">
           {TABS.map((tab) => {
             const active =
               tab.href === '/sales'

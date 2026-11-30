@@ -41,7 +41,7 @@ export default function PrintOrderPage() {
 
       <Card className="p-5">
         <div className="flex flex-wrap items-start gap-4">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-64">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold text-slate-900">{o.number}</h1>
               <StatusPill status={o.status} labels={labels} />

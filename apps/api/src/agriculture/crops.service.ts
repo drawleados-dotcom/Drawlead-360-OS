@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, RequestMeta, TenantContext } from '../common/types';
 import { AgriAudit, assertAgriRefs, createWithCode, day, optDay, perAcre, round, todayUtc, userNames } from './agri-common';
 import { CreateSeasonDto, ListSeasonsQuery, SeasonDto, SeasonStatusDto } from './agriculture.dto';
+import type { InputLine } from './activities.service';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -105,6 +106,7 @@ export class CropsService {
       ...s,
       activities: s.activities.map((a) => ({
         ...a,
+        inputs: (a.inputs as InputLine[] | null) ?? [],
         assignee: a.assigneeUserId ? names.get(a.assigneeUserId) ?? null : null,
         doneBy: a.doneByUserId ? names.get(a.doneByUserId) ?? null : null,
         cost: a.labourCost + a.inputCost + a.otherCost,

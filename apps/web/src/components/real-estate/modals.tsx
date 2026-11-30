@@ -537,7 +537,7 @@ export function DealModal({
             ) : (
               <div className="space-y-2">
                 {plan.map((r, i) => (
-                  <div key={i} className="grid grid-cols-[1fr_9rem_9rem_auto] items-center gap-2">
+                  <div key={i} className="grid grid-cols-[minmax(0,1fr)_9rem_9rem_auto] items-center gap-2">
                     <Input className="h-9" value={r.label} onChange={(e) => setPlan(plan.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
                     <Input className="h-9" type="date" value={r.dueDate} onChange={(e) => setPlan(plan.map((x, j) => (j === i ? { ...x, dueDate: e.target.value } : x)))} />
                     <Input className="h-9" type="number" min={1} value={r.amount} onChange={(e) => setPlan(plan.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />

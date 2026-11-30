@@ -167,54 +167,56 @@ export default function TeamPage() {
         ) : members.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-400">No members yet.</div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
-                <th className="px-5 py-3 font-medium">Name</th>
-                <th className="px-5 py-3 font-medium">Email</th>
-                <th className="px-5 py-3 font-medium">Role</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-                {canManage && <th className="px-5 py-3" />}
-              </tr>
-            </thead>
-            <tbody>
-              {members.map((m) => (
-                <tr key={m.id} className="border-b border-slate-50 last:border-0">
-                  <td className="px-5 py-3 font-medium text-slate-800">
-                    {m.user.firstName} {m.user.lastName}
-                  </td>
-                  <td className="px-5 py-3 text-slate-600">{m.user.email}</td>
-                  <td className="px-5 py-3 text-slate-600">{m.role.name}</td>
-                  <td className="px-5 py-3">
-                    <Badge
-                      className={
-                        m.status === 'ACTIVE'
-                          ? 'bg-green-50 text-green-700'
-                          : m.status === 'INVITED'
-                            ? 'bg-amber-50 text-amber-700'
-                            : 'bg-slate-100 text-slate-500'
-                      }
-                    >
-                      {m.status}
-                    </Badge>
-                  </td>
-                  {canManage && (
-                    <td className="px-5 py-3 text-right">
-                      {m.status !== 'REVOKED' && (
-                        <button
-                          onClick={() => revoke(m.id)}
-                          className="text-slate-400 hover:text-red-600"
-                          title="Revoke access"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
-                    </td>
-                  )}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                  <th className="px-5 py-3 font-medium">Name</th>
+                  <th className="px-5 py-3 font-medium">Email</th>
+                  <th className="px-5 py-3 font-medium">Role</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  {canManage && <th className="px-5 py-3" />}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {members.map((m) => (
+                  <tr key={m.id} className="border-b border-slate-50 last:border-0">
+                    <td className="px-5 py-3 font-medium text-slate-800">
+                      {m.user.firstName} {m.user.lastName}
+                    </td>
+                    <td className="px-5 py-3 text-slate-600">{m.user.email}</td>
+                    <td className="px-5 py-3 text-slate-600">{m.role.name}</td>
+                    <td className="px-5 py-3">
+                      <Badge
+                        className={
+                          m.status === 'ACTIVE'
+                            ? 'bg-green-50 text-green-700'
+                            : m.status === 'INVITED'
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-slate-100 text-slate-500'
+                        }
+                      >
+                        {m.status}
+                      </Badge>
+                    </td>
+                    {canManage && (
+                      <td className="px-5 py-3 text-right">
+                        {m.status !== 'REVOKED' && (
+                          <button
+                            onClick={() => revoke(m.id)}
+                            className="text-slate-400 hover:text-red-600"
+                            title="Revoke access"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
     </div>

@@ -30,8 +30,8 @@ export default function PsCustomerPage() {
       <Link href="/services/customers" className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-700"><ArrowLeft className="h-3.5 w-3.5" /> Customers</Link>
       <Card className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-violet-100 text-lg font-bold text-violet-800">{initials(c.name)}</div>
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-violet-100 text-lg font-bold text-violet-800">{initials(c.name)}</div>
             <div>
               <h1 className="text-xl font-bold text-slate-900">{c.name}</h1>
               <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
@@ -42,7 +42,7 @@ export default function PsCustomerPage() {
               {c.notes && <p className="mt-1 text-xs italic text-slate-500">{c.notes}</p>}
             </div>
           </div>
-          <div className="flex items-start gap-6 text-right">
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-3 text-right">
             <div><div className="text-xs text-slate-500">Jobs</div><div className="text-lg font-bold text-slate-900">{c.psJobs.length}</div></div>
             <div><div className="text-xs text-slate-500">Paid so far</div><div className="text-lg font-bold text-slate-900">{money(c.spent)}</div></div>
             <div><div className="text-xs text-slate-500">Balance due</div><div className={c.outstanding ? 'text-lg font-bold text-amber-700' : 'text-lg font-bold text-slate-400'}>{money(c.outstanding)}</div></div>

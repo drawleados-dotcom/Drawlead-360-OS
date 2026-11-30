@@ -45,7 +45,7 @@ export default function TechCustomerPage() {
       <Link href="/tech/crm" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"><ArrowLeft className="h-4 w-4" /> Customers</Link>
       <Card className="p-5">
         <div className="flex flex-wrap items-start gap-4">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-64">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold text-slate-900">{c.name}</h1>
               <Pill defs={CUSTOMER_STATUS} value={c.status} />

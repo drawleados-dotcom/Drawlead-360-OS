@@ -237,7 +237,7 @@ function InputsEditor({ lines, onChange }: { lines: InputLine[]; onChange: (l: I
       {lines.map((l, i) => {
         const item = items.find((x) => x.id === l.itemId);
         return (
-          <div key={i} className="grid grid-cols-[1fr_90px_90px_32px] items-center gap-2">
+          <div key={i} className="grid grid-cols-[minmax(0,1fr)_90px_90px_32px] items-center gap-2">
             {items.length ? (
               <Select
                 value={l.itemId ?? `name:${l.name}`}
@@ -506,7 +506,7 @@ export function SaleModal({ seasonId, crop, unit, onClose, onSaved }: { seasonId
       <form id="sale-form" onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
         <Field label="Buyer" className="sm:col-span-2">
           {newBuyer ? (
-            <div className="grid gap-2 sm:grid-cols-[1fr_180px_auto]">
+            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px_auto]">
               <Input required value={f.buyerName} onChange={set('buyerName')} placeholder="Trader / mill / company name" />
               <Input value={f.buyerPhone} onChange={set('buyerPhone')} placeholder="Phone" />
               <Button type="button" variant="ghost" onClick={() => setNewBuyer(false)}>Pick existing</Button>

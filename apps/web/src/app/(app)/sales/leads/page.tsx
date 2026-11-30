@@ -107,52 +107,54 @@ export default function LeadsPage() {
             No {cfg.leadLabelPlural.toLowerCase()} match your filters.
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
-                <th className="px-5 py-3 font-medium">{cfg.leadLabel}</th>
-                <th className="px-5 py-3 font-medium">Source</th>
-                <th className="px-5 py-3 font-medium">Stage</th>
-                <th className="px-5 py-3 font-medium">Value</th>
-                <th className="px-5 py-3 font-medium">Owner</th>
-                <th className="px-5 py-3 font-medium">Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {leads.map((lead) => {
-                const sm = stageMeta(lead.stage);
-                return (
-                  <tr
-                    key={lead.id}
-                    onClick={() => setSelectedId(lead.id)}
-                    className="cursor-pointer border-b border-slate-50 last:border-0 hover:bg-slate-50"
-                  >
-                    <td className="px-5 py-3">
-                      <div className="font-medium text-slate-800">{lead.name}</div>
-                      <div className="text-xs text-slate-400">
-                        {lead.company || lead.phone || lead.email || '—'}
-                      </div>
-                    </td>
-                    <td className="px-5 py-3 text-slate-600">
-                      {lead.source?.name ?? (lead.sourceId ? sourceName.get(lead.sourceId) : '—') ?? '—'}
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${sm.badge}`}>
-                        {stageLabel(lead.stage, cfg)}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 text-slate-600">
-                      {formatMoney(lead.value, currency)}
-                    </td>
-                    <td className="px-5 py-3 text-slate-600">
-                      {lead.owner ? `${lead.owner.firstName} ${lead.owner.lastName}` : '—'}
-                    </td>
-                    <td className="px-5 py-3 text-slate-400">{formatDate(lead.createdAt)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                  <th className="px-5 py-3 font-medium">{cfg.leadLabel}</th>
+                  <th className="px-5 py-3 font-medium">Source</th>
+                  <th className="px-5 py-3 font-medium">Stage</th>
+                  <th className="px-5 py-3 font-medium">Value</th>
+                  <th className="px-5 py-3 font-medium">Owner</th>
+                  <th className="px-5 py-3 font-medium">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {leads.map((lead) => {
+                  const sm = stageMeta(lead.stage);
+                  return (
+                    <tr
+                      key={lead.id}
+                      onClick={() => setSelectedId(lead.id)}
+                      className="cursor-pointer border-b border-slate-50 last:border-0 hover:bg-slate-50"
+                    >
+                      <td className="px-5 py-3">
+                        <div className="font-medium text-slate-800">{lead.name}</div>
+                        <div className="text-xs text-slate-400">
+                          {lead.company || lead.phone || lead.email || '—'}
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 text-slate-600">
+                        {lead.source?.name ?? (lead.sourceId ? sourceName.get(lead.sourceId) : '—') ?? '—'}
+                      </td>
+                      <td className="px-5 py-3">
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${sm.badge}`}>
+                          {stageLabel(lead.stage, cfg)}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-slate-600">
+                        {formatMoney(lead.value, currency)}
+                      </td>
+                      <td className="px-5 py-3 text-slate-600">
+                        {lead.owner ? `${lead.owner.firstName} ${lead.owner.lastName}` : '—'}
+                      </td>
+                      <td className="px-5 py-3 text-slate-400">{formatDate(lead.createdAt)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
 

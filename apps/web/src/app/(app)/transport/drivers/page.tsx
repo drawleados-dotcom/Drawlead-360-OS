@@ -35,7 +35,7 @@ export default function DriversPage() {
       <PageTitle title="Drivers" sub="Profiles, licences, vehicle assignment, attendance and performance">
         {hasPermission('transport.driver.manage') && <Button onClick={() => setAdding(true)}><Plus className="h-4 w-4" /> Add driver</Button>}
       </PageTitle>
-      <div className="flex gap-4 border-b border-slate-200">
+      <div className="flex gap-4 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-slate-200">
         {(['drivers', 'attendance'] as const).map((t) => <button key={t} onClick={() => setTab(t)} className={cn('-mb-px border-b-2 px-1 pb-2 text-sm font-medium', tab === t ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500')}>{t === 'drivers' ? 'Drivers' : 'Attendance'}</button>)}
       </div>
       {tab === 'drivers' ? (

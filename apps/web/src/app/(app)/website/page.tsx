@@ -107,16 +107,16 @@ export default function WebsiteOverviewPage() {
           )}
 
           {canManage && (
-            <div className="flex items-end gap-2">
-              <div className="flex-1">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="min-w-0 flex-1 basis-64">
                 <Label htmlFor="slug">Public link name</Label>
-                <div className="flex items-center gap-1 text-sm text-slate-500">
-                  <span className="shrink-0">{origin}/s/</span>
+                <div className="flex min-w-0 items-center gap-1 text-sm text-slate-500">
+                  <span className="min-w-0 truncate">{origin}/s/</span>
                   <Input
                     id="slug"
                     value={slug}
                     onChange={(e) => setSlug(e.target.value.toLowerCase())}
-                    className="h-9"
+                    className="h-9 min-w-[7rem] flex-1"
                   />
                 </div>
               </div>

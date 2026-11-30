@@ -105,7 +105,7 @@ function SocialView() {
       </div>
 
       {view === 'calendar' && (
-        <div className="grid gap-5 xl:grid-cols-[1fr_280px]">
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
               <div className="flex items-center gap-1">
@@ -282,7 +282,7 @@ function PostPanel({ id, onClose, onEdit, onChanged }: { id: string; onClose: ()
             {p.needsClientOk && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">Client approval</span>}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
+          <div className="grid gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
             <div>
               {p.asset ? <AssetPreview url={p.asset.thumbUrl} kind={p.asset.kind} className="aspect-square w-full rounded-lg" /> : <div className="flex aspect-square items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-400">No creative</div>}
               {p.asset && <div className="mt-1 truncate text-[11px] text-slate-500">{p.asset.code} · {p.asset.title}</div>}

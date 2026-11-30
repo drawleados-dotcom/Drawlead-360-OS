@@ -51,7 +51,7 @@ export default function LiveTrackingPage() {
       </PageTitle>
       <StateCard loading={loading && !data} error={error} forbidden={forbidden}>
         {data && (
-          <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
             <TransportMap markers={markers} lines={lines} height="calc(100vh - 220px)" onMarkerClick={(id) => data.trips.some((t) => t.id === id) && setSelected(id)} fitKey={selected ?? 'all'} />
             <div className="space-y-3 xl:max-h-[calc(100vh-220px)] xl:overflow-y-auto">
               {selected && <button onClick={() => setSelected(null)} className="text-xs font-medium text-blue-600">← Show all vehicles</button>}

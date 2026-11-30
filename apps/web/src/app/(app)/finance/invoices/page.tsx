@@ -187,19 +187,21 @@ function InvoiceView({ id, onClose, onChanged }: { id: string; onClose: () => vo
             </div>
           </div>
           <Card className="overflow-hidden">
-            <table className="w-full text-sm">
-              <thead><tr className="bg-slate-50 text-left text-xs uppercase text-slate-400"><th className="px-3 py-2">Item</th><th className="px-3 py-2 text-right">Qty</th><th className="px-3 py-2 text-right">Rate</th><th className="px-3 py-2 text-right">Amount</th></tr></thead>
-              <tbody>
-                {inv.items.map((it, i) => (
-                  <tr key={i} className="border-t border-slate-50">
-                    <td className="px-3 py-2 text-slate-700">{it.description}</td>
-                    <td className="px-3 py-2 text-right">{it.quantity}</td>
-                    <td className="px-3 py-2 text-right">{money(it.rate)}</td>
-                    <td className="px-3 py-2 text-right">{money(it.quantity * it.rate)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px] text-sm">
+                <thead><tr className="bg-slate-50 text-left text-xs uppercase text-slate-400"><th className="px-3 py-2">Item</th><th className="px-3 py-2 text-right">Qty</th><th className="px-3 py-2 text-right">Rate</th><th className="px-3 py-2 text-right">Amount</th></tr></thead>
+                <tbody>
+                  {inv.items.map((it, i) => (
+                    <tr key={i} className="border-t border-slate-50">
+                      <td className="px-3 py-2 text-slate-700">{it.description}</td>
+                      <td className="px-3 py-2 text-right">{it.quantity}</td>
+                      <td className="px-3 py-2 text-right">{money(it.rate)}</td>
+                      <td className="px-3 py-2 text-right">{money(it.quantity * it.rate)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <div className="space-y-1 border-t border-slate-100 bg-slate-50 px-3 py-2 text-right text-sm">
               <div className="text-slate-500">Subtotal {money(inv.subtotal)} · Tax ({inv.taxRate}%) {money(inv.taxAmount)}</div>
               <div className="font-bold text-slate-900">Total {money(inv.total)}</div>

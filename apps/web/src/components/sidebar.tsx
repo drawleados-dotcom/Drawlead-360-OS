@@ -300,16 +300,16 @@ export function Sidebar() {
 
   return (
     <>
-    {mobileOpen && <div className="fixed inset-0 z-30 bg-slate-900/50 md:hidden" onClick={() => setMobileOpen(false)} aria-hidden />}
+    {mobileOpen && <div className="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" onClick={() => setMobileOpen(false)} aria-hidden />}
     <aside
       data-collapsed={collapsed}
       className={cn(
-        'group/side fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col bg-slate-900 transition-[transform,width] duration-200 md:static md:translate-x-0',
+        'group/side fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col bg-slate-900 transition-[transform,width] duration-200 lg:static lg:translate-x-0',
         mobileOpen ? 'translate-x-0' : '-translate-x-full',
-        collapsed && 'md:w-16',
+        collapsed && 'lg:w-16',
       )}
     >
-      <div className="flex h-16 shrink-0 items-center gap-2.5 px-5 md:group-data-[collapsed=true]/side:px-4">
+      <div className="flex h-16 shrink-0 items-center gap-2.5 px-5 lg:group-data-[collapsed=true]/side:px-4">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 font-bold text-white">
           D
         </div>
@@ -320,7 +320,7 @@ export function Sidebar() {
       </div>
       {techProduct && TechIcon && (
         <div
-          className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
+          className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
           style={{ backgroundColor: `${techProduct.color}26`, color: '#e2e8f0' }}
           title={techProduct.description}
         >
@@ -328,57 +328,57 @@ export function Sidebar() {
         </div>
       )}
       {construction && (
-        <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-orange-500/15 px-3 py-2 text-xs font-semibold text-orange-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-orange-500/15 px-3 py-2 text-xs font-semibold text-orange-300">
           <HardHat className="h-4 w-4" /> {PRODUCTS.construction.name}
         </div>
       )}
       {health && (
-        <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-teal-500/15 px-3 py-2 text-xs font-semibold text-teal-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-teal-500/15 px-3 py-2 text-xs font-semibold text-teal-300">
           <HeartPulse className="h-4 w-4" /> {PRODUCTS.health.name}
         </div>
       )}
       {estate && (
-        <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-300">
           <Building2 className="h-4 w-4" /> {PRODUCTS['real-estate'].name}
         </div>
       )}
       {agency && (
-        <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-pink-500/15 px-3 py-2 text-xs font-semibold text-pink-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-pink-500/15 px-3 py-2 text-xs font-semibold text-pink-300">
           <Megaphone className="h-4 w-4" /> {PRODUCTS.advertising.name}
         </div>
       )}
       {farm && (
-        <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300">
           <Sprout className="h-4 w-4" /> {PRODUCTS.agriculture.name}
         </div>
       )}
       {retail && (
-        <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-300">
           <Store className="h-4 w-4" /> {PRODUCTS.retail.name}
         </div>
       )}
       {print && (
-        <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-fuchsia-500/15 px-3 py-2 text-xs font-semibold text-fuchsia-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-fuchsia-500/15 px-3 py-2 text-xs font-semibold text-fuchsia-300">
           <Printer className="h-4 w-4" /> {PRODUCTS.print.name}
         </div>
       )}
       {psvc && (
-        <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-300">
           <Sparkles className="h-4 w-4" /> {PRODUCTS['property-services'].name}
         </div>
       )}
       {auto && (
-        <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-300">
           <Car className="h-4 w-4" /> {PRODUCTS.automotive.name}
         </div>
       )}
       {transport && (
-        <div className="md:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300">
           <Truck className="h-4 w-4" /> {PRODUCTS.transport.name}
         </div>
       )}
 
-      <nav className="flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-3 py-4 md:group-data-[collapsed=true]/side:px-2">
+      <nav className="flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-3 py-4 lg:group-data-[collapsed=true]/side:px-2">
         {hasPermission('portal.view') && (
           <div className="space-y-1">
             <NavLink
@@ -416,7 +416,7 @@ export function Sidebar() {
         {/* Computer & Programming OS: same pattern as Retail OS — its dashboard on top, modules in the Operations dropdown. */}
         {techProduct && showTechDashboard && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden truncate px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: techProduct.color }}>
+            <p className="lg:group-data-[collapsed=true]/side:hidden truncate px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: techProduct.color }}>
               {techProduct.name}
             </p>
             <NavLink item={techDashboard} active={pathname === '/tech'} />
@@ -425,7 +425,7 @@ export function Sidebar() {
 
         {showHealthDashboard && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-teal-400/80">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-teal-400/80">
               Health OS
             </p>
             <NavLink item={HEALTH_DASHBOARD} active={pathname === '/health'} />
@@ -434,7 +434,7 @@ export function Sidebar() {
 
         {showEstateDashboard && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-400/80">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-400/80">
               Real Estate OS
             </p>
             <NavLink item={ESTATE_DASHBOARD} active={pathname === '/real-estate'} />
@@ -443,35 +443,35 @@ export function Sidebar() {
 
         {showRetailDashboard && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-rose-400/80">Retail OS</p>
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-rose-400/80">Retail OS</p>
             <NavLink item={RETAIL_DASHBOARD} active={pathname === '/retail'} />
           </div>
         )}
 
         {showPrintDashboard && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-fuchsia-400/80">Print &amp; Production OS</p>
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-fuchsia-400/80">Print &amp; Production OS</p>
             <NavLink item={PRINT_DASHBOARD} active={pathname === '/print'} />
           </div>
         )}
 
         {showPsDashboard && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-violet-400/80">Property Services OS</p>
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-violet-400/80">Property Services OS</p>
             <NavLink item={PS_DASHBOARD} active={pathname === '/services'} />
           </div>
         )}
 
         {showAutoDashboard && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-400/80">Car &amp; Motorcycle OS</p>
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-400/80">Car &amp; Motorcycle OS</p>
             <NavLink item={AUTO_DASHBOARD} active={pathname === '/auto'} />
           </div>
         )}
 
         {showTransportDashboard && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-sky-400/80">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-sky-400/80">
               Transport &amp; Shipping OS
             </p>
             <NavLink item={TRANSPORT_DASHBOARD} active={pathname === '/transport'} />
@@ -480,7 +480,7 @@ export function Sidebar() {
 
         {showFarmDashboard && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-400/80">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-400/80">
               Agriculture OS
             </p>
             <NavLink item={FARM_DASHBOARD} active={pathname === '/farm'} />
@@ -489,7 +489,7 @@ export function Sidebar() {
 
         {showAgencyDashboard && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-pink-400/80">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-pink-400/80">
               Advertising & Marketing OS
             </p>
             <NavLink item={AGENCY_DASHBOARD} active={pathname === '/agency'} />
@@ -497,7 +497,7 @@ export function Sidebar() {
         )}
 
         <div className="space-y-1">
-          <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Departments
           </p>
           {deptItems.map((item) =>
@@ -521,7 +521,7 @@ export function Sidebar() {
 
         {hasPermission('website.view') && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Online
             </p>
             <NavLink
@@ -533,7 +533,7 @@ export function Sidebar() {
 
         {settingsItems.length > 0 && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Settings
             </p>
             {settingsItems.map((item) => (
@@ -546,7 +546,7 @@ export function Sidebar() {
 
         {user?.isSuperAdmin && (
           <div className="space-y-1">
-            <p className="md:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Platform
             </p>
             <NavLink
@@ -559,7 +559,7 @@ export function Sidebar() {
       <button
         type="button"
         onClick={toggleCollapsed}
-        className="hidden h-11 shrink-0 items-center gap-2 border-t border-slate-800 px-5 text-xs font-medium text-slate-400 hover:text-white md:flex md:group-data-[collapsed=true]/side:justify-center md:group-data-[collapsed=true]/side:px-0"
+        className="hidden h-11 shrink-0 items-center gap-2 border-t border-slate-800 px-5 text-xs font-medium text-slate-400 hover:text-white lg:flex lg:group-data-[collapsed=true]/side:justify-center lg:group-data-[collapsed=true]/side:px-0"
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
       >

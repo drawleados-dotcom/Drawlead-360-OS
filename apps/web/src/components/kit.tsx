@@ -502,7 +502,7 @@ export function ErrorNote({ error }: { error: string | null }) {
 
 export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">{children}</h2>
       {action}
     </div>

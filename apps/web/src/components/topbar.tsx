@@ -33,7 +33,7 @@ export function Topbar() {
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 md:hidden"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden"
           aria-label="Open menu"
         >
           <Menu className="h-5 w-5" />
@@ -42,7 +42,7 @@ export function Topbar() {
       </div>
 
       <div className="flex shrink-0 items-center gap-3">
-        <div className="relative hidden md:block">
+        <div className="relative hidden lg:block">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             placeholder="Search…"

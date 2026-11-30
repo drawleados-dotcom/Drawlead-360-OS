@@ -88,36 +88,38 @@ function ResultModal({ orderId, onClose, onChanged }: { orderId: string; onClose
           </div>
           {o.notes && <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">Note: {o.notes}</p>}
           <Card className="overflow-hidden">
-            <table className="w-full text-sm">
-              <thead><tr className="bg-slate-50 text-left text-xs uppercase text-slate-400"><th className="px-3 py-2">Test</th><th className="px-3 py-2">Result</th><th className="px-3 py-2">Ref. range</th><th className="px-3 py-2">Flag</th></tr></thead>
-              <tbody>
-                {o.items.map((i) => {
-                  const r = rows[i.id] ?? { result: '', flag: '', remarks: '' };
-                  return (
-                    <tr key={i.id} className="border-t border-slate-50">
-                      <td className="px-3 py-2 font-medium text-slate-800">{i.name}</td>
-                      <td className="px-3 py-2">
-                        {canManage && !done ? (
-                          <div className="flex items-center gap-1">
-                            <Input className="h-8" value={r.result} onChange={(e) => setRows({ ...rows, [i.id]: { ...r, result: e.target.value } })} />
-                            <span className="text-xs text-slate-400">{i.unit}</span>
-                          </div>
-                        ) : <span className={cn(i.flag && i.flag !== 'NORMAL' && 'font-semibold text-red-600')}>{i.result ?? '—'} {i.unit}</span>}
-                      </td>
-                      <td className="px-3 py-2 text-xs text-slate-500">{i.normalRange}</td>
-                      <td className="px-3 py-2">
-                        {canManage && !done ? (
-                          <Select className="h-8 w-28" value={r.flag} onChange={(e) => setRows({ ...rows, [i.id]: { ...r, flag: e.target.value } })}>
-                            <option value="">—</option>
-                            {(['NORMAL', 'LOW', 'HIGH', 'ABNORMAL', 'CRITICAL'] as LabFlag[]).map((f) => <option key={f} value={f}>{humanize(f)}</option>)}
-                          </Select>
-                        ) : i.flag ? <StatusBadge status={i.flag} /> : '—'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px] text-sm">
+                <thead><tr className="bg-slate-50 text-left text-xs uppercase text-slate-400"><th className="px-3 py-2">Test</th><th className="px-3 py-2">Result</th><th className="px-3 py-2">Ref. range</th><th className="px-3 py-2">Flag</th></tr></thead>
+                <tbody>
+                  {o.items.map((i) => {
+                    const r = rows[i.id] ?? { result: '', flag: '', remarks: '' };
+                    return (
+                      <tr key={i.id} className="border-t border-slate-50">
+                        <td className="px-3 py-2 font-medium text-slate-800">{i.name}</td>
+                        <td className="px-3 py-2">
+                          {canManage && !done ? (
+                            <div className="flex items-center gap-1">
+                              <Input className="h-8" value={r.result} onChange={(e) => setRows({ ...rows, [i.id]: { ...r, result: e.target.value } })} />
+                              <span className="text-xs text-slate-400">{i.unit}</span>
+                            </div>
+                          ) : <span className={cn(i.flag && i.flag !== 'NORMAL' && 'font-semibold text-red-600')}>{i.result ?? '—'} {i.unit}</span>}
+                        </td>
+                        <td className="px-3 py-2 text-xs text-slate-500">{i.normalRange}</td>
+                        <td className="px-3 py-2">
+                          {canManage && !done ? (
+                            <Select className="h-8 w-28" value={r.flag} onChange={(e) => setRows({ ...rows, [i.id]: { ...r, flag: e.target.value } })}>
+                              <option value="">—</option>
+                              {(['NORMAL', 'LOW', 'HIGH', 'ABNORMAL', 'CRITICAL'] as LabFlag[]).map((f) => <option key={f} value={f}>{humanize(f)}</option>)}
+                            </Select>
+                          ) : i.flag ? <StatusBadge status={i.flag} /> : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </Card>
           <ErrorNote error={error} />
           <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">

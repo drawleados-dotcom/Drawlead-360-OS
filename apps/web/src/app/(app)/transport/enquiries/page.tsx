@@ -42,7 +42,7 @@ function Enquiries() {
         <Pills value={view} onChange={setView} options={[{ value: 'open', label: 'Open' }, { value: 'closed', label: 'Resolved' }, { value: 'all', label: 'All' }]} />
         <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} className="h-4 w-4 rounded border-slate-300" /> Assigned to me</label>
       </div>
-      <div className="grid gap-5 lg:grid-cols-[380px_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[380px_minmax(0,1fr)]">
         <StateCard loading={list.loading && !list.data} error={list.error} forbidden={list.forbidden} empty={!list.data?.length} emptyText="No enquiries here.">
           <Card className="divide-y divide-slate-100">
             {(list.data ?? []).map((e) => (

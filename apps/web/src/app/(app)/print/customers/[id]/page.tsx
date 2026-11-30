@@ -30,7 +30,7 @@ export default function PrintCustomerPage() {
     <div className="space-y-4">
       <Link href="/print/customers" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"><ArrowLeft className="h-4 w-4" /> Customers</Link>
       <Card className="flex flex-wrap items-start gap-4 p-5">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-64">
           <h1 className="text-xl font-bold text-slate-900">{c.name}</h1>
           <p className="mt-1 text-sm text-slate-500">{[c.company !== c.name ? c.company : null, c.phone, c.email, c.address].filter(Boolean).join(' · ')}</p>
           {c.notes && <p className="mt-2 text-sm text-slate-600">{c.notes}</p>}

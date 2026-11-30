@@ -56,8 +56,8 @@ export default function PsSettingsPage() {
         <div className="space-y-2">
           {s.services.map((x, i) => (
             <div key={i} className="rounded-lg border border-slate-200">
-              <div className="grid grid-cols-[1fr_110px_110px_90px_28px_24px] items-center gap-2 p-2">
-                <Input value={x.name} onChange={(e) => setSvc(i, { name: e.target.value })} placeholder="Service name" />
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_28px_24px] items-center gap-2 p-2 sm:grid-cols-[minmax(0,1fr)_110px_110px_90px_28px_24px]">
+                <Input value={x.name} onChange={(e) => setSvc(i, { name: e.target.value })} placeholder="Service name" className="col-span-5 sm:col-span-1" />
                 <Select value={x.unit} onChange={(e) => setSvc(i, { unit: e.target.value })}>{[...new Set([x.unit, ...UNITS])].map((u) => <option key={u}>{u}</option>)}</Select>
                 <Input type="number" value={x.rate} onChange={(e) => setSvc(i, { rate: Number(e.target.value) })} aria-label="Rate" />
                 <Input type="number" value={x.minutes} onChange={(e) => setSvc(i, { minutes: Number(e.target.value) })} aria-label="Minutes" title="Typical duration (minutes)" />

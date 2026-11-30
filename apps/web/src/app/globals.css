@@ -15,6 +15,19 @@ body {
   @apply bg-slate-50 text-slate-900 antialiased;
 }
 
+/*
+ * Responsive grids: a grid with no base column count (e.g. "grid gap-4
+ * lg:grid-cols-3") stacks into one column on phones and tablets. Its implicit
+ * column is sized to its widest content, so one wide table or long line pushed
+ * the whole page sideways. Give it a single column that can shrink; :where()
+ * keeps this at zero specificity, so every grid-cols-* utility still wins.
+ */
+@layer base {
+  :where(.grid:not([class^='grid-cols-']):not([class*=' grid-cols-']):not([class*='grid-flow-col'])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Thin, unobtrusive scrollbars for the app shell */
 * {
   scrollbar-width: thin;

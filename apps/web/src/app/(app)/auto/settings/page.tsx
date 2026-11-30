@@ -68,9 +68,9 @@ export default function AutoSettingsPage() {
       <Card className="p-5">
         <SectionTitle action={<Button size="sm" variant="secondary" onClick={() => set({ services: [...s.services, { name: '', labour: s.labourRate, minutes: 60 }] })}><Plus className="h-3.5 w-3.5" /> Add service</Button>}>Services &amp; labour charges</SectionTitle>
         <div className="space-y-2">
-          <div className="grid grid-cols-[1fr_120px_120px_24px] gap-2 text-[11px] font-medium uppercase text-slate-400"><span>Service</span><span>Labour charge</span><span>Minutes</span><span /></div>
+          <div className="grid grid-cols-[minmax(0,1fr)_120px_120px_24px] gap-2 text-[11px] font-medium uppercase text-slate-400"><span>Service</span><span>Labour charge</span><span>Minutes</span><span /></div>
           {s.services.map((x, i) => (
-            <div key={i} className="grid grid-cols-[1fr_120px_120px_24px] items-center gap-2">
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_120px_120px_24px] items-center gap-2">
               <Input value={x.name} onChange={(e) => set({ services: s.services.map((y, k) => (k === i ? { ...y, name: e.target.value } : y)) })} />
               <Input type="number" value={x.labour} onChange={(e) => set({ services: s.services.map((y, k) => (k === i ? { ...y, labour: Number(e.target.value) } : y)) })} />
               <Input type="number" value={x.minutes} onChange={(e) => set({ services: s.services.map((y, k) => (k === i ? { ...y, minutes: Number(e.target.value) } : y)) })} />

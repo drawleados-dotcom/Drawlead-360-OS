@@ -46,7 +46,7 @@ export default function TechQuotePage() {
     <div className="space-y-4">
       <Link href="/tech/quotes" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"><ArrowLeft className="h-4 w-4" /> Quotes</Link>
       <Card className="flex flex-wrap items-start gap-4 p-5">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-64">
           <div className="flex items-center gap-2"><h1 className="text-xl font-bold text-slate-900">{q.number}</h1><QuotePill status={q.status} /></div>
           <p className="mt-0.5 text-sm text-slate-700">{q.title}</p>
           <p className="mt-1 text-sm text-slate-500"><Link href={`/tech/crm/${q.customer.id}`} className="text-brand-700 hover:underline">{q.customer.name}</Link>{q.validUntil ? ` · valid until ${fmtDate(q.validUntil)}` : ''}{q.sentAt ? ` · sent ${fmtDate(q.sentAt)}` : ''}</p>

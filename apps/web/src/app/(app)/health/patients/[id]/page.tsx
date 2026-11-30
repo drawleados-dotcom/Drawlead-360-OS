@@ -105,7 +105,7 @@ export default function PatientPage() {
               <div className="mt-3"><ErrorNote error={actionError} /></div>
             </Card>
 
-            <nav className="flex gap-1 border-b border-slate-200">
+            <nav className="flex gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-slate-200">
               {tabs.filter((t) => t.show).map((t) => (
                 <button key={t.key} onClick={() => setTab(t.key)}
                   className={cn('-mb-px border-b-2 px-4 py-2 text-sm font-medium', tab === t.key ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-800')}>

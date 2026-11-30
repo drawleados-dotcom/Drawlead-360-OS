@@ -153,7 +153,7 @@ export default function TechSettingsPage() {
         {body && <Button onClick={save} disabled={act.busy || !dirty}>{act.busy ? 'Saving…' : 'Save changes'}</Button>}
       </PageTitle>
 
-      <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
         <nav className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible" aria-label="Settings sections">
           {SECTIONS.map((x) => (
             <button
@@ -265,7 +265,7 @@ export default function TechSettingsPage() {
               <div className="mt-3"><Check checked={s.tax.pricesIncludeTax} onChange={(v) => set('tax', { pricesIncludeTax: v })} title="Prices include tax" hint="Unit prices on invoices already contain the tax." /></div>
               <div className="mt-4 space-y-2">
                 {s.tax.rates.map((r, i) => (
-                  <div key={i} className="grid grid-cols-[1fr_120px_28px] items-center gap-2">
+                  <div key={i} className="grid grid-cols-[minmax(0,1fr)_120px_28px] items-center gap-2">
                     <Input value={r.name} placeholder="Name, e.g. GST 18%" onChange={(e) => set('tax', { rates: s.tax.rates.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)) })} />
                     <Input type="number" min={0} max={100} value={r.rate} aria-label="Rate %" onChange={(e) => set('tax', { rates: s.tax.rates.map((x, k) => (k === i ? { ...x, rate: Number(e.target.value) } : x)) })} />
                     <button onClick={() => set('tax', { rates: s.tax.rates.filter((_, k) => k !== i) })} className="text-slate-300 hover:text-red-600" aria-label="Remove rate"><Trash2 className="h-4 w-4" /></button>
@@ -369,7 +369,7 @@ export default function TechSettingsPage() {
                 <SectionTitle action={<Button size="sm" variant="secondary" onClick={() => set('employee', { leaveTypes: [...s.employee.leaveTypes, { name: '', daysPerYear: 0 }] })}><Plus className="h-3.5 w-3.5" /> Add leave type</Button>}>Leave types</SectionTitle>
                 <div className="space-y-2">
                   {s.employee.leaveTypes.map((l, i) => (
-                    <div key={i} className="grid grid-cols-[1fr_140px_28px] items-center gap-2">
+                    <div key={i} className="grid grid-cols-[minmax(0,1fr)_140px_28px] items-center gap-2">
                       <Input value={l.name} placeholder="Leave type" onChange={(e) => set('employee', { leaveTypes: s.employee.leaveTypes.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)) })} />
                       <Input type="number" min={0} value={l.daysPerYear} aria-label="Days per year" title="Days per year (0 = no limit)" onChange={(e) => set('employee', { leaveTypes: s.employee.leaveTypes.map((x, k) => (k === i ? { ...x, daysPerYear: Number(e.target.value) } : x)) })} />
                       <button onClick={() => set('employee', { leaveTypes: s.employee.leaveTypes.filter((_, k) => k !== i) })} className="text-slate-300 hover:text-red-600" aria-label="Remove leave type"><Trash2 className="h-4 w-4" /></button>

@@ -67,36 +67,38 @@ export default function AdminIndustriesPage() {
           </div>
         ) : (
           <div className="max-h-[65vh] overflow-y-auto">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 z-10 bg-white">
-                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
-                  <th className="px-5 py-3 font-medium">Category</th>
-                  <th className="px-5 py-3 font-medium">Sub-industry</th>
-                  <th className="px-5 py-3 font-medium">Businesses</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((r) => (
-                <tr
-                  key={r.key}
-                  onClick={() => setSelected(r)}
-                  className="cursor-pointer border-b border-slate-50 last:border-0 hover:bg-slate-50"
-                >
-                  <td className="px-5 py-3 text-slate-600">{r.category}</td>
-                  <td className="px-5 py-3 font-medium text-slate-800">{r.subIndustry}</td>
-                  <td className="px-5 py-3">
-                    {r.businessCount > 0 ? (
-                      <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
-                        {r.businessCount}
-                      </span>
-                    ) : (
-                      <span className="text-slate-300">0</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[600px] text-sm">
+                <thead className="sticky top-0 z-10 bg-white">
+                  <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                    <th className="px-5 py-3 font-medium">Category</th>
+                    <th className="px-5 py-3 font-medium">Sub-industry</th>
+                    <th className="px-5 py-3 font-medium">Businesses</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((r) => (
+                  <tr
+                    key={r.key}
+                    onClick={() => setSelected(r)}
+                    className="cursor-pointer border-b border-slate-50 last:border-0 hover:bg-slate-50"
+                  >
+                    <td className="px-5 py-3 text-slate-600">{r.category}</td>
+                    <td className="px-5 py-3 font-medium text-slate-800">{r.subIndustry}</td>
+                    <td className="px-5 py-3">
+                      {r.businessCount > 0 ? (
+                        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
+                          {r.businessCount}
+                        </span>
+                      ) : (
+                        <span className="text-slate-300">0</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
         {!loading && filtered.length > 0 && (

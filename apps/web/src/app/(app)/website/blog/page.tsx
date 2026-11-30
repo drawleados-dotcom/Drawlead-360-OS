@@ -47,41 +47,43 @@ export default function BlogPage() {
         ) : posts.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-400">No posts yet.</div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
-                <th className="px-5 py-3 font-medium">Title</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-                <th className="px-5 py-3 font-medium">Created</th>
-                {canManage && <th className="px-5 py-3" />}
-              </tr>
-            </thead>
-            <tbody>
-              {posts.map((p) => (
-                <tr key={p.id} className="border-b border-slate-50 last:border-0">
-                  <td className="px-5 py-3 font-medium text-slate-800">{p.title}</td>
-                  <td className="px-5 py-3">
-                    <Badge className={p.published ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-500'}>
-                      {p.published ? 'Published' : 'Draft'}
-                    </Badge>
-                  </td>
-                  <td className="px-5 py-3 text-slate-400">{formatDate(p.createdAt)}</td>
-                  {canManage && (
-                    <td className="px-5 py-3 text-right">
-                      <div className="flex justify-end gap-2">
-                        <button onClick={() => setEditing(p)} className="text-slate-400 hover:text-brand-600">
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button onClick={() => remove(p.id)} className="text-slate-400 hover:text-red-600">
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  )}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                  <th className="px-5 py-3 font-medium">Title</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium">Created</th>
+                  {canManage && <th className="px-5 py-3" />}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {posts.map((p) => (
+                  <tr key={p.id} className="border-b border-slate-50 last:border-0">
+                    <td className="px-5 py-3 font-medium text-slate-800">{p.title}</td>
+                    <td className="px-5 py-3">
+                      <Badge className={p.published ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-500'}>
+                        {p.published ? 'Published' : 'Draft'}
+                      </Badge>
+                    </td>
+                    <td className="px-5 py-3 text-slate-400">{formatDate(p.createdAt)}</td>
+                    {canManage && (
+                      <td className="px-5 py-3 text-right">
+                        <div className="flex justify-end gap-2">
+                          <button onClick={() => setEditing(p)} className="text-slate-400 hover:text-brand-600">
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button onClick={() => remove(p.id)} className="text-slate-400 hover:text-red-600">
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
 

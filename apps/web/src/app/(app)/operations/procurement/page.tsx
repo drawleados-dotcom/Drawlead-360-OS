@@ -175,28 +175,30 @@ export default function ProcurementPage() {
                   </div>
                   {expanded && (
                     <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 md:pl-12">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr className="text-[11px] uppercase tracking-wide text-slate-400">
-                            <th className="py-1 text-left font-medium">Material</th>
-                            <th className="py-1 text-right font-medium">Qty</th>
-                            <th className="py-1 text-right font-medium">Rate</th>
-                            <th className="py-1 text-right font-medium">Amount</th>
-                            <th className="py-1 text-right font-medium">In stock now</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {o.lines.map((l) => (
-                            <tr key={l.id} className="text-slate-700">
-                              <td className="py-1">{l.item.name}</td>
-                              <td className="py-1 text-right tabular-nums">{fmtNum(l.quantity)} {l.item.unit}</td>
-                              <td className="py-1 text-right tabular-nums">{formatMoney(l.unitCost, currency)}</td>
-                              <td className="py-1 text-right tabular-nums">{formatMoney(l.total, currency)}</td>
-                              <td className="py-1 text-right tabular-nums text-slate-500">{fmtNum(l.item.quantity)} {l.item.unit}</td>
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[600px] text-sm">
+                          <thead>
+                            <tr className="text-[11px] uppercase tracking-wide text-slate-400">
+                              <th className="py-1 text-left font-medium">Material</th>
+                              <th className="py-1 text-right font-medium">Qty</th>
+                              <th className="py-1 text-right font-medium">Rate</th>
+                              <th className="py-1 text-right font-medium">Amount</th>
+                              <th className="py-1 text-right font-medium">In stock now</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody>
+                            {o.lines.map((l) => (
+                              <tr key={l.id} className="text-slate-700">
+                                <td className="py-1">{l.item.name}</td>
+                                <td className="py-1 text-right tabular-nums">{fmtNum(l.quantity)} {l.item.unit}</td>
+                                <td className="py-1 text-right tabular-nums">{formatMoney(l.unitCost, currency)}</td>
+                                <td className="py-1 text-right tabular-nums">{formatMoney(l.total, currency)}</td>
+                                <td className="py-1 text-right tabular-nums text-slate-500">{fmtNum(l.item.quantity)} {l.item.unit}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   )}
                 </li>

@@ -42,7 +42,7 @@ function Customers() {
       <PageTitle title="Customers" sub="Shipment history, saved addresses, enquiries, invoices and balances per customer">
         <Link href="/sales/customers"><Button variant="secondary"><Plus className="h-4 w-4" /> Manage customers</Button></Link>
       </PageTitle>
-      <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
         <Card className="h-fit p-3">
           <div className="relative mb-2"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search customers" className="pl-9" /></div>
           <ul className="max-h-[70vh] overflow-y-auto">

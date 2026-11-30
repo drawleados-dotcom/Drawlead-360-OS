@@ -40,7 +40,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </span>
           <h1 className="text-xl font-bold text-slate-900">Super Admin</h1>
         </div>
-        <nav className="mt-4 flex gap-1 border-b border-slate-200">
+        <nav className="mt-4 flex gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-slate-200">
           {TABS.map((tab) => {
             const active =
               tab.href === '/admin' ? pathname === '/admin' : pathname.startsWith(tab.href);
