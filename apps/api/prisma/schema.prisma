@@ -58,6 +58,7 @@ enum Department {
   RETAIL // Retail OS modules
   AUTOMOTIVE // Car & Motorcycle OS modules
   PROPERTY_SERVICES // Property Services OS modules
+  TECH // Computer & Programming OS modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -108,22 +109,25 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  ownedAccounts   Account[]      @relation("AccountOwner")
+  ownedAccounts   Account[]           @relation("AccountOwner")
   memberships     Membership[]
   refreshTokens   RefreshToken[]
-  auditLogs       AuditLog[]     @relation("AuditActor")
+  auditLogs       AuditLog[]          @relation("AuditActor")
   ownedLeads      Lead[]
   salesActivities Activity[]
-  managedProjects Project[]      @relation("ProjectManager")
-  assignedTasks   Task[]         @relation("TaskAssignee")
+  managedProjects Project[]           @relation("ProjectManager")
+  assignedTasks   Task[]              @relation("TaskAssignee")
   employeeRecords Employee[]
   timeEntries     TimeEntry[]
-  portalCustomers Customer[]     @relation("CustomerPortalUser")
-  patientRecords  Patient[]      @relation("PatientPortalUser")
-  doctorProfiles  Doctor[]       @relation("DoctorUser")
-  agentProfiles   Agent[]        @relation("AgentUser")
-  agencyMembers   AgencyMember[] @relation("AgencyMemberUser")
+  portalCustomers Customer[]          @relation("CustomerPortalUser")
+  patientRecords  Patient[]           @relation("PatientPortalUser")
+  doctorProfiles  Doctor[]            @relation("DoctorUser")
+  agentProfiles   Agent[]             @relation("AgentUser")
+  agencyMembers   AgencyMember[]      @relation("AgencyMemberUser")
   notifications   Notification[]
+  techProjects    TechProjectMember[]
+  techTasks       TechTaskAssignee[]
+  techComments    TechTaskComment[]
 
   @@index([status])
   @@map("users")
@@ -314,6 +318,18 @@ model Business {
   psJobs                 PsJob[]
   psJobLines             PsJobLine[]
   psJobEvents            PsJobEvent[]
+  techFiles              TechFile[]
+  techCustomerProfiles   TechCustomerProfile[]
+  techContacts           TechContact[]
+  techAddresses          TechAddress[]
+  techActivities         TechActivity[]
+  techLeadProfiles       TechLeadProfile[]
+  techLeadFollowUps      TechLeadFollowUp[]
+  techProjectProfiles    TechProjectProfile[]
+  techProjectMembers     TechProjectMember[]
+  techTaskProfiles       TechTaskProfile[]
+  techTaskAssignees      TechTaskAssignee[]
+  techTaskComments       TechTaskComment[]
   retailReturnItems      RetailReturnItem[]
   retailRefunds          RetailRefund[]
   retailPromotions       RetailPromotion[]
@@ -530,14 +546,16 @@ model Lead {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  business   Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  branch     Branch?     @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  source     LeadSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
-  owner      User?       @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
-  customer   Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  activities Activity[]
-  siteVisits SiteVisit[]
-  deals      Deal[]
+  business      Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch        Branch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  source        LeadSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  owner         User?              @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  customer      Customer?          @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  activities    Activity[]
+  siteVisits    SiteVisit[]
+  deals         Deal[]
+  techProfile   TechLeadProfile?
+  techFollowUps TechLeadFollowUp[]
 
   @@index([businessId])
   @@index([businessId, stage])
@@ -588,6 +606,9 @@ model Customer {
   autoAppointments    AutoAppointment[]
   autoJobCards        AutoJobCard[]
   psJobs              PsJob[]
+  techProfile         TechCustomerProfile?
+  techContacts        TechContact[]
+  techAddresses       TechAddress[]
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -754,10 +775,10 @@ model Project {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
-  business       Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  branch         Branch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  customer       Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  manager        User?           @relation("ProjectManager", fields: [managerUserId], references: [id], onDelete: SetNull)
+  business       Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch         Branch?             @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  customer       Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  manager        User?               @relation("ProjectManager", fields: [managerUserId], references: [id], onDelete: SetNull)
   milestones     Milestone[]
   tasks          Task[]
   stockMovements StockMovement[]
@@ -769,7 +790,9 @@ model Project {
   payments       Payment[]
   purchaseOrders PurchaseOrder[]
   qcInspections  QcInspection[]
-  campaign       AdCampaign?     @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaign       AdCampaign?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  techProfile    TechProjectProfile?
+  techMembers    TechProjectMember[]
 
   @@unique([businessId, code])
   @@index([businessId])
@@ -816,11 +839,14 @@ model Task {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  project  Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  assignee User?          @relation("TaskAssignee", fields: [assigneeUserId], references: [id], onDelete: SetNull)
-  qcRework QcInspection[]
-  campaign AdCampaign?    @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  business      Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project       Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  assignee      User?              @relation("TaskAssignee", fields: [assigneeUserId], references: [id], onDelete: SetNull)
+  qcRework      QcInspection[]
+  campaign      AdCampaign?        @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  techProfile   TechTaskProfile?
+  techAssignees TechTaskAssignee[]
+  techComments  TechTaskComment[]
 
   @@index([businessId])
   @@index([businessId, status])
@@ -4935,4 +4961,333 @@ model PsJobEvent {
   @@index([jobId, createdAt])
   @@index([businessId])
   @@map("ps_job_events")
+}
+
+// ── Computer & Programming OS (industry product) ─────────────────────────────
+// Twelve branded products (App Developer OS, Cloud Services OS, …) share this
+// one module set. Customers, leads, projects, tasks, employees, attendance,
+// invoices, payments and expenses are the generic platform tables; the tech_*
+// tables only add what those lack. Product registry: src/tech/tech-products.ts.
+// RLS policies: prisma/rls.sql. Design: docs/computer-programming-os.md.
+
+/// A file attached to a record (company logo, customer / project / task /
+/// employee documents, expense receipts). Bytes live in file storage.
+model TechFile {
+  id               String   @id @default(uuid()) @db.Uuid
+  businessId       String   @db.Uuid
+  /// LOGO, CUSTOMER, LEAD, PROJECT, TASK, EMPLOYEE, EXPENSE
+  entityType       String
+  entityId         String   @db.Uuid
+  name             String
+  mimeType         String
+  size             Int
+  storageKey       String   @unique
+  uploadedByUserId String?  @db.Uuid
+  createdAt        DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, entityType, entityId])
+  @@map("tech_files")
+}
+
+// Phase 2: CRM, leads, projects and tasks. The platform rows (customers,
+// leads, projects, tasks) stay the source of truth for shared fields; each
+// tech_*_profiles row adds the spec's own fields. Statuses the platform enums
+// lack (lead NEGOTIATION, project NOT_STARTED, task IN_REVIEW / CANCELLED) live
+// on the profile, and the platform status is kept in step for shared views.
+
+enum TechCustomerType {
+  COMPANY
+  INDIVIDUAL
+}
+
+enum TechCustomerStatus {
+  PROSPECT
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum TechLeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  CONVERTED
+  LOST
+}
+
+enum TechProjectStatus {
+  PLANNING
+  NOT_STARTED
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum TechTaskStatus {
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+  CANCELLED
+}
+
+enum TechActivityKind {
+  NOTE
+  CALL
+  EMAIL
+  MEETING
+  MESSAGE
+  SYSTEM
+}
+
+enum TechFollowUpStatus {
+  PENDING
+  DONE
+  CANCELLED
+}
+
+/// Computer & Programming OS fields of a customer (one row per customer).
+model TechCustomerProfile {
+  customerId      String             @id @db.Uuid
+  businessId      String             @db.Uuid
+  branchId        String?            @db.Uuid
+  /// CUS-0001 (prefix in settings)
+  code            String
+  type            TechCustomerType   @default(COMPANY)
+  category        String?
+  status          TechCustomerStatus @default(ACTIVE)
+  industry        String?
+  website         String?
+  /// GSTIN / VAT number
+  taxId           String?
+  /// string[]
+  tags            Json?
+  /// Account owner (a user of this business)
+  ownerUserId     String?            @db.Uuid
+  createdByUserId String?            @db.Uuid
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, code])
+  @@index([businessId, status])
+  @@index([ownerUserId])
+  @@map("tech_customer_profiles")
+}
+
+/// A person at a customer (decision maker, accounts, technical contact…).
+model TechContact {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @db.Uuid
+  customerId  String   @db.Uuid
+  name        String
+  designation String?
+  email       String?
+  phone       String?
+  isPrimary   Boolean  @default(false)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([customerId])
+  @@map("tech_contacts")
+}
+
+model TechAddress {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  customerId String   @db.Uuid
+  /// Billing, Shipping, Office, Site…
+  label      String
+  line1      String
+  line2      String?
+  city       String?
+  state      String?
+  postalCode String?
+  country    String?
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([customerId])
+  @@map("tech_addresses")
+}
+
+/// History of any record: notes, calls / emails / meetings logged by people,
+/// and SYSTEM entries written by the app (created, status changed, assigned…).
+/// customerId rolls lead / project / task history up to the customer.
+model TechActivity {
+  id          String           @id @default(uuid()) @db.Uuid
+  businessId  String           @db.Uuid
+  /// CUSTOMER, LEAD, PROJECT, TASK
+  entityType  String
+  entityId    String           @db.Uuid
+  customerId  String?          @db.Uuid
+  kind        TechActivityKind @default(NOTE)
+  subject     String?
+  content     String?
+  /// SYSTEM entries: { action, from, to, … }
+  metadata    Json?
+  actorUserId String?          @db.Uuid
+  occurredAt  DateTime         @default(now())
+  createdAt   DateTime         @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, entityType, entityId, occurredAt])
+  @@index([businessId, customerId, occurredAt])
+  @@index([businessId, occurredAt])
+  @@map("tech_activities")
+}
+
+/// Computer & Programming OS fields of a lead.
+model TechLeadProfile {
+  leadId          String         @id @db.Uuid
+  businessId      String         @db.Uuid
+  status          TechLeadStatus @default(NEW)
+  priority        TaskPriority   @default(MEDIUM)
+  expectedCloseAt DateTime?
+  lostAt          DateTime?
+  createdByUserId String?        @db.Uuid
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  lead     Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+  @@map("tech_lead_profiles")
+}
+
+/// A scheduled follow-up on a lead; Lead.followUpAt mirrors the next pending one.
+model TechLeadFollowUp {
+  id                String             @id @default(uuid()) @db.Uuid
+  businessId        String             @db.Uuid
+  leadId            String             @db.Uuid
+  dueAt             DateTime
+  /// CALL, EMAIL, MEETING, WHATSAPP, VISIT
+  mode              String
+  note              String?
+  status            TechFollowUpStatus @default(PENDING)
+  outcome           String?
+  assignedUserId    String?            @db.Uuid
+  completedAt       DateTime?
+  completedByUserId String?            @db.Uuid
+  createdByUserId   String?            @db.Uuid
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  lead     Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status, dueAt])
+  @@index([leadId])
+  @@map("tech_lead_follow_ups")
+}
+
+/// Computer & Programming OS fields of a project.
+model TechProjectProfile {
+  projectId       String            @id @db.Uuid
+  businessId      String            @db.Uuid
+  status          TechProjectStatus @default(PLANNING)
+  budget          Int               @default(0)
+  actualEndDate   DateTime?
+  createdByUserId String?           @db.Uuid
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+  @@map("tech_project_profiles")
+}
+
+/// A user working on a project (the manager is Project.managerUserId).
+model TechProjectMember {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  projectId  String   @db.Uuid
+  userId     String   @db.Uuid
+  /// Developer, Designer, QA, Consultant…
+  role       String?
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([businessId])
+  @@index([userId])
+  @@map("tech_project_members")
+}
+
+/// Computer & Programming OS fields of a task.
+model TechTaskProfile {
+  taskId          String         @id @db.Uuid
+  businessId      String         @db.Uuid
+  status          TechTaskStatus @default(TODO)
+  category        String?
+  startDate       DateTime?
+  estimateHours   Float?
+  createdByUserId String?        @db.Uuid
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  task     Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+  @@map("tech_task_profiles")
+}
+
+/// Everyone assigned to a task; Task.assigneeUserId mirrors the first one.
+model TechTaskAssignee {
+  taskId     String   @db.Uuid
+  userId     String   @db.Uuid
+  businessId String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  task     Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@index([businessId])
+  @@index([userId])
+  @@map("tech_task_assignees")
+}
+
+model TechTaskComment {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  taskId     String   @db.Uuid
+  userId     String   @db.Uuid
+  body       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  task     Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([taskId, createdAt])
+  @@map("tech_task_comments")
 }

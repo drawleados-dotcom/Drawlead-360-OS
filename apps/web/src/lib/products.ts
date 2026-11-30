@@ -1,6 +1,8 @@
 // Industry products — vertical "OS" bundles switched on by a business's
 // industry. Mirrors apps/api/src/common/products.ts (keep in sync).
 
+import { techProductFor } from './tech-products';
+
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
 export const REAL_ESTATE = 'real-estate' as const;
@@ -10,7 +12,8 @@ export const TRANSPORT = 'transport' as const;
 export const RETAIL = 'retail' as const;
 export const AUTOMOTIVE = 'automotive' as const;
 export const PROPERTY_SERVICES = 'property-services' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES;
+export const TECH = 'tech' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH;
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -46,6 +49,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: RETAIL, categories: ['retail'], keys: [] },
   { key: AUTOMOTIVE, categories: ['car-and-motorcycle'], keys: [] },
   { key: PROPERTY_SERVICES, categories: [], keys: PROPERTY_SERVICES_KEYS },
+  { key: TECH, categories: ['computer-and-programming'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -88,6 +92,10 @@ export function isAutomotive(industryKey?: string | null): boolean {
 
 export function isPropertyServices(industryKey?: string | null): boolean {
   return productsForIndustry(industryKey).includes(PROPERTY_SERVICES);
+}
+
+export function isTech(industryKey?: string | null): boolean {
+  return productsForIndustry(industryKey).includes(TECH);
 }
 
 export interface ProductInfo {
@@ -225,9 +233,29 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     ],
     roles: ['Admin', 'Service Manager', 'Service Coordinator', 'Field Technician', 'Accountant', 'Customer (portal)'],
   },
+  tech: {
+    key: 'tech',
+    // Generic name; each sub-industry shows its own (App Developer OS, Cloud Services OS…), see activeProduct().
+    name: 'Computer & Programming OS',
+    tagline: 'Customers, leads, projects, tasks, people, timesheets, billing and subscriptions: one workspace for your tech business.',
+    features: [
+      'CRM with contacts, notes, documents and full customer history',
+      'Lead pipeline with follow-ups, assignment and conversion',
+      'Projects and tasks with members, progress, comments and files',
+      'Employees, departments, teams, attendance, leave and timesheets',
+      'Invoices with partial and advance payments, expenses with approvals',
+      'Customer subscriptions and service contracts with renewals',
+    ],
+    roles: ['Organization Admin', 'Branch Manager', 'Department Manager', 'Project Manager', 'Team Leader', 'Employee', 'Accountant', 'HR Manager'],
+  },
 };
 
 export function activeProduct(industryKey?: string | null): ProductInfo | null {
   const [first] = productsForIndustry(industryKey);
-  return first ? PRODUCTS[first] : null;
+  if (!first) return null;
+  if (first === TECH) {
+    const p = techProductFor(industryKey);
+    return { ...PRODUCTS.tech, name: p.name, tagline: p.description };
+  }
+  return PRODUCTS[first];
 }

@@ -7,8 +7,8 @@ import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
 import { Button, Input, Label, PasswordInput } from '@/components/ui';
 import { IndustryPicker } from '@/components/industry-picker';
-import { Car, Sparkles, HardHat, HeartPulse, Building2, Megaphone, Sprout, Store, Truck } from 'lucide-react';
-import { PRODUCTS, isAdvertising, isAgriculture, isConstruction, isHealth, isRealEstate, isRetail, isTransport, isAutomotive, isPropertyServices } from '@/lib/products';
+import { Car, Cpu, Sparkles, HardHat, HeartPulse, Building2, Megaphone, Sprout, Store, Truck } from 'lucide-react';
+import { PRODUCTS, isAdvertising, isAgriculture, isConstruction, isHealth, isRealEstate, isRetail, isTransport, isAutomotive, isPropertyServices, isTech, activeProduct } from '@/lib/products';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -145,6 +145,14 @@ export default function RegisterPage() {
               <span>
                 <b>{PRODUCTS.retail.name}</b> will be activated: products &amp; stock for every store, POS, WhatsApp Business orders,
                 one order book for every sales channel, suppliers, deliveries, returns and loyalty.
+              </span>
+            </div>
+          ) : isTech(industryKey) ? (
+            <div className="mt-2 flex gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+              <Cpu className="h-4 w-4 shrink-0" />
+              <span>
+                <b>{activeProduct(industryKey)?.name}</b> will be activated: CRM, leads, projects and tasks, employees, teams,
+                attendance and timesheets, billing, expenses, customer subscriptions and reports.
               </span>
             </div>
           ) : isPropertyServices(industryKey) ? (

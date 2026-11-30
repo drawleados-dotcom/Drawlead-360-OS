@@ -19,7 +19,8 @@ export const TRANSPORT = 'transport' as const;
 export const RETAIL = 'retail' as const;
 export const AUTOMOTIVE = 'automotive' as const;
 export const PROPERTY_SERVICES = 'property-services' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES;
+export const TECH = 'tech' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH;
 
 interface ProductDef {
   key: ProductKey;
@@ -200,6 +201,16 @@ export const PRODUCTS: ProductDef[] = [
     categories: [],
     keys: PROPERTY_SERVICES_KEYS,
     roles: ['service-manager', 'service-coordinator', 'field-technician', 'client'],
+  },
+  {
+    // Computer & Programming OS: all 12 sub-industries (app developers, cloud,
+    // computer retailers, software, training, security, ERP, IT & networks,
+    // IT consultants, portals, programmers, other). One shared module set;
+    // each sub-industry gets its own product name (see tech/tech-products.ts).
+    key: TECH,
+    categories: ['computer-and-programming'],
+    keys: [],
+    roles: ['tech-branch-manager', 'department-manager', 'tech-project-manager', 'team-leader', 'hr-manager'],
   },
 ];
 

@@ -60,6 +60,21 @@ import {
   ShoppingCart,
   ClipboardCheck,
   type LucideIcon,
+  Smartphone,
+  Cloud,
+  Monitor,
+  AppWindow,
+  GraduationCap,
+  Layers,
+  Network,
+  Lightbulb,
+  Newspaper,
+  Code,
+  Cpu,
+  Clock,
+  Timer,
+  Repeat,
+  Bell,
 } from 'lucide-react';
 
 export const ICONS: Record<string, LucideIcon> = {
@@ -123,6 +138,21 @@ export const ICONS: Record<string, LucideIcon> = {
   CalendarClock,
   ClipboardPen,
   Sparkles,
+  Smartphone,
+  Cloud,
+  Monitor,
+  AppWindow,
+  GraduationCap,
+  Layers,
+  Network,
+  Lightbulb,
+  Newspaper,
+  Code,
+  Cpu,
+  Clock,
+  Timer,
+  Repeat,
+  Bell,
 };
 
 export function iconFor(name: string): LucideIcon {

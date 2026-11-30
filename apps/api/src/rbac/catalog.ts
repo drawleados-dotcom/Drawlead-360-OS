@@ -235,6 +235,52 @@ export const PERMISSIONS: Perm[] = [
   { key: 'psvc.billing.manage', department: 'PROPERTY_SERVICES', description: 'Raise invoices from jobs & record payments' },
   { key: 'psvc.settings.manage', department: 'PROPERTY_SERVICES', description: 'Services & prices, checklists, tax, working hours' },
   { key: 'psvc.data.all', department: 'PROPERTY_SERVICES', description: 'See every job (not just the ones you are on)' },
+  // Computer & Programming OS (12 branded products, one module set - product-gated)
+  { key: 'tech.dashboard.view', department: 'TECH', description: 'View the dashboard (figures limited to what you can see)' },
+  { key: 'tech.customer.read', department: 'TECH', description: 'View customers, contacts, notes, documents & history' },
+  { key: 'tech.customer.create', department: 'TECH', description: 'Add customers' },
+  { key: 'tech.customer.update', department: 'TECH', description: 'Edit customers, contacts, addresses & notes' },
+  { key: 'tech.customer.delete', department: 'TECH', description: 'Delete customers' },
+  { key: 'tech.lead.read', department: 'TECH', description: 'View leads & follow-ups' },
+  { key: 'tech.lead.create', department: 'TECH', description: 'Add leads' },
+  { key: 'tech.lead.update', department: 'TECH', description: 'Edit, assign, follow up, convert or reject leads' },
+  { key: 'tech.lead.delete', department: 'TECH', description: 'Delete leads' },
+  { key: 'tech.project.read', department: 'TECH', description: 'View projects' },
+  { key: 'tech.project.create', department: 'TECH', description: 'Create projects' },
+  { key: 'tech.project.update', department: 'TECH', description: 'Edit projects, members, progress & documents' },
+  { key: 'tech.project.delete', department: 'TECH', description: 'Delete projects' },
+  { key: 'tech.task.read', department: 'TECH', description: 'View tasks' },
+  { key: 'tech.task.create', department: 'TECH', description: 'Create and assign tasks' },
+  { key: 'tech.task.update', department: 'TECH', description: 'Edit tasks, change status, comment & attach files' },
+  { key: 'tech.task.delete', department: 'TECH', description: 'Delete tasks' },
+  { key: 'tech.employee.read', department: 'TECH', description: 'View employees & their profiles' },
+  { key: 'tech.employee.create', department: 'TECH', description: 'Register employees' },
+  { key: 'tech.employee.update', department: 'TECH', description: 'Edit employees, documents & assignments' },
+  { key: 'tech.employee.delete', department: 'TECH', description: 'Delete employees' },
+  { key: 'tech.team.read', department: 'TECH', description: 'View departments & teams' },
+  { key: 'tech.team.manage', department: 'TECH', description: 'Create departments & teams, set managers & members' },
+  { key: 'tech.attendance.self', department: 'TECH', description: 'Check in / out, breaks, request leave, own attendance' },
+  { key: 'tech.attendance.read', department: 'TECH', description: 'View attendance & leave of others' },
+  { key: 'tech.attendance.manage', department: 'TECH', description: 'Mark & correct attendance, approve leave' },
+  { key: 'tech.timesheet.submit', department: 'TECH', description: 'Fill and submit own timesheets' },
+  { key: 'tech.timesheet.read', department: 'TECH', description: 'View timesheets of others' },
+  { key: 'tech.timesheet.approve', department: 'TECH', description: 'Approve or reject timesheets' },
+  { key: 'tech.invoice.read', department: 'TECH', description: 'View invoices, payments & refunds' },
+  { key: 'tech.invoice.create', department: 'TECH', description: 'Create invoices' },
+  { key: 'tech.invoice.update', department: 'TECH', description: 'Edit, send & void invoices' },
+  { key: 'tech.invoice.delete', department: 'TECH', description: 'Delete draft invoices' },
+  { key: 'tech.payment.manage', department: 'TECH', description: 'Record payments, advances & refunds' },
+  { key: 'tech.expense.submit', department: 'TECH', description: 'Submit own expenses with receipts' },
+  { key: 'tech.expense.read', department: 'TECH', description: 'View all expenses' },
+  { key: 'tech.expense.manage', department: 'TECH', description: 'Record, edit & delete expenses, recurring expenses' },
+  { key: 'tech.expense.approve', department: 'TECH', description: 'Approve or reject submitted expenses' },
+  { key: 'tech.subscription.read', department: 'TECH', description: 'View customer subscriptions & service contracts' },
+  { key: 'tech.subscription.manage', department: 'TECH', description: 'Manage plans, subscriptions, renewals & recurring billing' },
+  { key: 'tech.report.read', department: 'TECH', description: 'View reports & analytics' },
+  { key: 'tech.report.export', department: 'TECH', description: 'Export reports (CSV, Excel, PDF)' },
+  { key: 'tech.settings.manage', department: 'TECH', description: 'Organisation profile, tax, invoice, project, task & notification settings' },
+  { key: 'tech.data.department', department: 'TECH', description: 'See records of your departments & teams (not only your own)' },
+  { key: 'tech.data.all', department: 'TECH', description: 'See every record in the organisation' },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -306,6 +352,24 @@ const AUTO_ADVISOR = [
 /** Non-financial Property Services OS visibility for generic managers. */
 const PSVC_OPS_READ = ['psvc.dashboard.view', 'psvc.customer.read', 'psvc.job.read', 'psvc.data.all'];
 const PSVC_ALL = ALL.filter((k) => k.startsWith('psvc.'));
+/** Computer & Programming OS. */
+const TECH_ALL = ALL.filter((k) => k.startsWith('tech.'));
+/** Non-financial visibility for generic managers. */
+const TECH_OPS_READ = [
+  'tech.dashboard.view', 'tech.customer.read', 'tech.lead.read', 'tech.project.read', 'tech.task.read',
+  'tech.employee.read', 'tech.team.read', 'tech.attendance.self', 'tech.attendance.read', 'tech.timesheet.submit',
+  'tech.timesheet.read', 'tech.expense.submit', 'tech.report.read', 'tech.data.all',
+];
+/** What every staff member does for themselves. */
+const TECH_SELF = [
+  'tech.dashboard.view', 'tech.attendance.self', 'tech.timesheet.submit', 'tech.expense.submit',
+];
+/** Delivery work: customers (read), projects and tasks. */
+const TECH_DELIVERY = [
+  ...TECH_SELF,
+  'tech.customer.read', 'tech.project.read', 'tech.task.read', 'tech.task.create', 'tech.task.update',
+  'tech.employee.read', 'tech.team.read',
+];
 /** Everyday agency production work: projects + the task board. */
 const AGENCY_WORK = ['operations.project.read', 'operations.task.read', 'operations.task.manage'];
 
@@ -356,6 +420,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       ...RETAIL_OPS_READ,
       ...AUTO_OPS_READ,
       ...PSVC_OPS_READ,
+      ...TECH_OPS_READ,
     ],
   },
   {
@@ -403,6 +468,10 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'retail.return.read', 'retail.finance.read', 'retail.finance.manage', 'retail.report.read', 'retail.data.all',
       'auto.dashboard.view', 'auto.customer.read', 'auto.jobcard.read', 'auto.parts.read', 'auto.billing.read', 'auto.billing.manage', 'auto.data.all',
       'psvc.dashboard.view', 'psvc.customer.read', 'psvc.job.read', 'psvc.billing.read', 'psvc.billing.manage', 'psvc.data.all',
+      ...TECH_SELF, 'tech.customer.read', 'tech.project.read', 'tech.employee.read', 'tech.timesheet.read',
+      'tech.invoice.read', 'tech.invoice.create', 'tech.invoice.update', 'tech.invoice.delete', 'tech.payment.manage',
+      'tech.expense.read', 'tech.expense.manage', 'tech.expense.approve',
+      'tech.subscription.read', 'tech.subscription.manage', 'tech.report.read', 'tech.report.export', 'tech.data.all',
     ],
   },
   {
@@ -411,7 +480,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
       ...READS.filter(
-        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && !k.startsWith('psvc.') && k !== 'hr.payroll.read',
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && !k.startsWith('psvc.') && !k.startsWith('tech.') && k !== 'hr.payroll.read',
       ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
@@ -428,6 +497,8 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'operations.inventory.read',
       // Real Estate OS: front-office staff see listings and the visit calendar.
       'realestate.dashboard.view', 'realestate.property.read', 'realestate.visit.read',
+      // Computer & Programming OS: own tasks & projects, attendance, leave, timesheets, expense claims.
+      ...TECH_SELF, 'tech.project.read', 'tech.task.read', 'tech.task.update', 'tech.team.read',
     ],
   },
   // Real Estate OS only (see PRODUCT_ONLY_ROLES)
@@ -834,6 +905,58 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     slug: 'field-technician',
     description: 'On site: sees own jobs, starts them, ticks the checklist and marks them complete.',
     permissions: ['psvc.dashboard.view', 'psvc.job.read', 'psvc.job.work'],
+  },
+  // Computer & Programming OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Branch Manager',
+    slug: 'tech-branch-manager',
+    description: 'Runs a branch: customers, leads, projects, tasks, people, attendance, timesheets, billing and reports. Give a branch-scoped login to limit it to that branch.',
+    permissions: [
+      ...TECH_ALL.filter((k) => k !== 'tech.settings.manage' && !k.endsWith('.delete')),
+      'platform.member.manage', 'platform.audit.read',
+    ],
+  },
+  {
+    name: 'Department Manager',
+    slug: 'department-manager',
+    description: 'Runs their departments: the people, projects, tasks, attendance, leave, timesheets and expenses of their departments and teams.',
+    permissions: [
+      ...TECH_DELIVERY,
+      'tech.lead.read', 'tech.project.create', 'tech.project.update', 'tech.team.manage',
+      'tech.attendance.read', 'tech.attendance.manage', 'tech.timesheet.read', 'tech.timesheet.approve',
+      'tech.expense.approve', 'tech.report.read', 'tech.data.department',
+    ],
+  },
+  {
+    name: 'Project Manager',
+    slug: 'tech-project-manager',
+    description: 'Runs projects: plan, members, tasks, progress and documents; approves timesheets on their projects.',
+    permissions: [
+      ...TECH_DELIVERY,
+      'tech.lead.read', 'tech.customer.update', 'tech.project.create', 'tech.project.update', 'tech.task.delete',
+      'tech.timesheet.read', 'tech.timesheet.approve', 'tech.invoice.read', 'tech.report.read',
+    ],
+  },
+  {
+    name: 'Team Leader',
+    slug: 'team-leader',
+    description: 'Leads a team: assigns and follows up tasks, sees the team’s attendance and approves its timesheets.',
+    permissions: [
+      ...TECH_DELIVERY,
+      'tech.attendance.read', 'tech.timesheet.read', 'tech.timesheet.approve', 'tech.data.department',
+    ],
+  },
+  {
+    name: 'HR Manager',
+    slug: 'hr-manager',
+    description: 'People: employees, documents, departments & teams, attendance, leave, timesheets and HR reports.',
+    permissions: [
+      ...TECH_SELF,
+      'tech.employee.read', 'tech.employee.create', 'tech.employee.update', 'tech.employee.delete',
+      'tech.team.read', 'tech.team.manage', 'tech.attendance.read', 'tech.attendance.manage',
+      'tech.timesheet.read', 'tech.timesheet.approve', 'tech.project.read', 'tech.report.read', 'tech.report.export',
+      'tech.data.all', 'platform.member.manage',
+    ],
   },
   // Health OS only (see PRODUCT_ONLY_ROLES)
   {

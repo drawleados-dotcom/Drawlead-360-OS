@@ -27,6 +27,7 @@ import { TransportOsModule } from './transport/transport.module';
 import { RetailOsModule } from './retail/retail.module';
 import { AutomotiveOsModule } from './automotive/automotive.module';
 import { PropertyServicesOsModule } from './property-services/property-services.module';
+import { TechOsModule } from './tech/tech.module';
 import { HealthController } from './health/health.controller';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 
@@ -63,6 +64,7 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard';
     RetailOsModule,
     AutomotiveOsModule,
     PropertyServicesOsModule,
+    TechOsModule,
   ],
   controllers: [HealthController],
   providers: [
