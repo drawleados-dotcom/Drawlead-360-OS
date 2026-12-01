@@ -11,6 +11,7 @@ import { AuditService } from '../audit/audit.service';
 import { MembershipsService } from '../memberships/memberships.service';
 import { NotificationsService } from '../notifications/notifications.module';
 import { AuthUser, RequestMeta, TenantContext } from '../common/types';
+import { isWellnessHealthIndustry } from '../common/products';
 import { requireFields } from '../common/refs';
 import { zonedDateTime, zonedDayRange, zonedParts } from '../common/timezone';
 import { createPatientInvoice } from './health-billing';
@@ -74,12 +75,13 @@ export class SchedulingService {
       let linkedUser = userId ?? null;
       if (loginEmail && loginPassword) {
         const [first, ...rest] = dto.name!.replace(/^Dr\.?\s*/i, '').split(' ');
+        const business = await tx.business.findUnique({ where: { id: tenant.businessId }, select: { industryKey: true } });
         const g = await this.memberships.grantAccess(tx, tenant, {
           email: loginEmail,
           password: loginPassword,
           firstName: first,
           lastName: rest.join(' ') || '-',
-          roleSlug: 'doctor',
+          roleSlug: isWellnessHealthIndustry(business?.industryKey) ? 'wellness-practitioner' : 'doctor',
         });
         linkedUser = g.user.id;
       }

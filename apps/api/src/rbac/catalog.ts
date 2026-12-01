@@ -1146,6 +1146,27 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     ],
   },
   {
+    name: 'Wellness Practitioner',
+    slug: 'wellness-practitioner',
+    description: 'Manages client profiles, session schedules and wellness progress notes.',
+    permissions: [
+      'health.dashboard.view', 'health.patient.read', 'health.patient.manage',
+      'health.appointment.read', 'health.appointment.manage', 'health.doctor.read', 'health.doctor.manage',
+      'health.emr.read', 'health.emr.write', 'health.report.read', 'health.privacy.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.payment.manage',
+    ],
+  },
+  {
+    name: 'Wellness Coach',
+    slug: 'wellness-coach',
+    description: 'Supports clients with scheduled coaching sessions and progress notes.',
+    permissions: [
+      'health.dashboard.view', 'health.patient.read', 'health.patient.manage',
+      'health.appointment.read', 'health.appointment.manage', 'health.doctor.read',
+      'health.emr.read', 'health.emr.write', 'health.report.read', 'health.privacy.manage',
+    ],
+  },
+  {
     name: 'Nurse',
     slug: 'nurse',
     description: 'Ward & OPD care: vitals, check-in, bed management; reads records of patients under care.',

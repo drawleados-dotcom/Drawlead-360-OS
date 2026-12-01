@@ -427,7 +427,6 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 
 /** Category slug → seeded demo login that already has sample data. */
 const SEEDED_DEMOS: Record<string, string> = {
-  'health-and-wellness': 'healthcare@drawlead.os',
   construction: 'construction@drawlead.os',
   agriculture: 'farm@drawlead.os',
   'transport-and-shipping': 'transport@drawlead.os',
@@ -437,6 +436,9 @@ const SEEDED_DEMOS: Record<string, string> = {
 
 /** Exact industry key → seeded demo (these products cover only part of their category). */
 const SEEDED_DEMOS_BY_KEY: Record<string, string> = Object.fromEntries([
+  // Keep the clinic showcase for its own industry; other Health businesses
+  // get their own demo workspace so the selected sub-category is preserved.
+  ['health-and-wellness.medical-services', 'healthcare@drawlead.os'],
   ...REAL_ESTATE_KEYS.map((k) => [k, 'realestate@drawlead.os']),
   ...ADVERTISING_KEYS.map((k) => [k, 'agency@drawlead.os']),
   // Home automation gets its own demo workspace (installation jobs), not the cleaning / inspection showcase.

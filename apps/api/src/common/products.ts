@@ -52,6 +52,30 @@ interface ProductDef {
   roles: string[];
 }
 
+// Wellness practices and product businesses use the shared Health OS workspace.
+export const HEALTH_WELLNESS_KEYS = [
+  'acupuncture',
+  'alternative-wellness',
+  'essential-oils',
+  'health-and-wellness-products',
+  'health-and-wellness-services',
+  'health-coach',
+  'health-facility-gym-club',
+  'hypnotherapist',
+  'massage-therapist',
+  'naturopaths',
+  'nutritional-supplements',
+  'nutritionist',
+  'personal-trainer-fitness',
+  'sophrologist',
+  'wellness-coach',
+  'other',
+].map((k) => `health-and-wellness.${k}`);
+
+export function isWellnessHealthIndustry(industryKey?: string | null): boolean {
+  return !!industryKey && HEALTH_WELLNESS_KEYS.includes(industryKey);
+}
+
 const HEALTH_KEYS = [
   'hospital',
   'clinic-polyclinic',
@@ -69,7 +93,7 @@ const HEALTH_KEYS = [
   'hospice',
   'in-home-care',
   'pharmacist',
-].map((k) => `health-and-wellness.${k}`);
+].map((k) => `health-and-wellness.${k}`).concat(HEALTH_WELLNESS_KEYS);
 
 /** Core property businesses (not cleaning, staging, inspection, appraisal…). */
 export const REAL_ESTATE_KEYS = [
@@ -145,7 +169,7 @@ export const PRODUCTS: ProductDef[] = [
     key: HEALTH,
     categories: [],
     keys: HEALTH_KEYS,
-    roles: ['doctor', 'nurse', 'receptionist', 'lab-technician', 'pharmacist', 'patient'],
+    roles: ['doctor', 'nurse', 'receptionist', 'lab-technician', 'pharmacist', 'patient', 'wellness-practitioner', 'wellness-coach'],
   },
   {
     key: REAL_ESTATE,

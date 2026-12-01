@@ -8,6 +8,7 @@ import { laProductName } from './la-products';
 import { manufacturingProductName } from './manufacturing-products';
 import { aeProductName } from './architecture-engineering-products';
 import { ebProductName } from './event-business-products';
+import { healthProductName } from './health-products';
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
@@ -35,6 +36,11 @@ const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
   'orthodontist', 'medical-services', 'physical-therapist', 'chiropractor', 'osteopath',
   'counselor-psychotherapist', 'hearing-audiology', 'optician', 'hospice', 'in-home-care', 'pharmacist',
+  // Wellness practices and product businesses use the shared Health OS workspace.
+  'acupuncture', 'alternative-wellness', 'essential-oils', 'health-and-wellness-products',
+  'health-and-wellness-services', 'health-coach', 'health-facility-gym-club', 'hypnotherapist',
+  'massage-therapist', 'naturopaths', 'nutritional-supplements', 'nutritionist',
+  'personal-trainer-fitness', 'sophrologist', 'wellness-coach', 'other',
 ].map((k) => `health-and-wellness.${k}`);
 
 const REAL_ESTATE_KEYS = [
@@ -384,6 +390,23 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
 export function activeProduct(industryKey?: string | null): ProductInfo | null {
   const [first] = productsForIndustry(industryKey);
   if (!first) return null;
+  if (first === HEALTH) {
+    const name = healthProductName(industryKey);
+    return name ? {
+      ...PRODUCTS.health,
+      name,
+      tagline: 'Clients, practitioners, appointments, sessions, billing and reporting for wellness businesses.',
+      features: [
+        'Client profiles and consent tracking',
+        'Practitioner profiles and availability',
+        'Appointments, sessions and follow-ups',
+        'Session records and progress notes',
+        'Invoices, payments and balances',
+        'Team, reports and privacy controls',
+      ],
+      roles: ['Admin', 'Wellness Practitioner', 'Wellness Coach', 'Receptionist', 'Accountant', 'Client / Patient'],
+    } : PRODUCTS.health;
+  }
   if (first === TECH) {
     const p = techProductFor(industryKey);
     return { ...PRODUCTS.tech, name: p.name, tagline: p.description };

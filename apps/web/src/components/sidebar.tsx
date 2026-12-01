@@ -15,6 +15,7 @@ import { laProductName } from '@/lib/la-products';
 import { manufacturingProductName } from '@/lib/manufacturing-products';
 import { aeProductName } from '@/lib/architecture-engineering-products';
 import { ebProductName } from '@/lib/event-business-products';
+import { healthProductName } from '@/lib/health-products';
 import { useConsultingWorkspace } from '@/lib/consulting';
 import { TECH_NAV } from '@/lib/tech-nav';
 import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
@@ -229,6 +230,10 @@ export function Sidebar() {
   const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness } = useSession();
   const construction = hasProduct(CONSTRUCTION);
   const health = hasProduct(HEALTH);
+  const wellnessProduct = healthProductName(activeBusiness?.industryKey);
+  const healthDashboard = wellnessProduct
+    ? { ...HEALTH_DASHBOARD, label: `${wellnessProduct.replace(/ OS$/, '')} Dashboard` }
+    : HEALTH_DASHBOARD;
   const estate = hasProduct(REAL_ESTATE);
   const agency = hasProduct(ADVERTISING);
   const farm = hasProduct(AGRICULTURE);
@@ -272,7 +277,15 @@ export function Sidebar() {
   // generic Overview / Projects / Tasks / Inventory pages are hidden).
   // Construction OS: Operations lists its teams (Planning, Procurement, …).
   const operationsChildren: GroupChild[] = health
-    ? HEALTH_NAV.filter(allowed)
+    ? (wellnessProduct
+        ? HEALTH_NAV.filter((item) => !['/health/lab', '/health/pharmacy', '/health/wards'].includes(item.href)).map((item) => ({
+            ...item,
+            label: item.href === '/health/patients' ? 'Clients'
+              : item.href === '/health/appointments' ? 'Sessions & Appointments'
+                : item.href === '/health/doctors' ? 'Practitioners'
+                  : item.href === '/health/settings' ? 'Practice Settings' : item.label,
+          }))
+        : HEALTH_NAV).filter(allowed)
     : estate
       ? ESTATE_NAV.filter(allowed)
       : agency
@@ -469,9 +482,9 @@ export function Sidebar() {
         {showHealthDashboard && (
           <div className="space-y-1">
             <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-teal-400/80">
-              Health OS
+              {wellnessProduct ?? 'Health OS'}
             </p>
-            <NavLink item={HEALTH_DASHBOARD} active={pathname === '/health'} />
+            <NavLink item={healthDashboard} active={pathname === '/health'} />
           </div>
         )}
 

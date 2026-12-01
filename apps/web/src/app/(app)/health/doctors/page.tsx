@@ -5,6 +5,7 @@ import { Pencil, Plus, Stethoscope, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { Doctor, WEEKDAYS } from '@/lib/health-types';
+import { healthProductName } from '@/lib/health-products';
 import { Badge, Button, Card, Input, Modal } from '@/components/ui';
 import { ErrorNote, Field, StateCard, useAction, useApiData, useMoney } from '@/components/kit';
 
@@ -12,9 +13,10 @@ type Slot = { day: number; start: string; end: string };
 const COLORS = ['#4f46e5', '#0d9488', '#db2777', '#ea580c', '#0284c7', '#65a30d', '#7c3aed'];
 
 export default function DoctorsPage() {
-  const { hasPermission } = useSession();
+  const { hasPermission, activeBusiness } = useSession();
   const money = useMoney();
   const canManage = hasPermission('health.doctor.manage');
+  const wellness = !!healthProductName(activeBusiness?.industryKey);
   const { data, loading, error, forbidden, reload } = useApiData<Doctor[]>(`/health/doctors${canManage ? '?all=true' : ''}`);
   const [editing, setEditing] = useState<Doctor | 'new' | null>(null);
 
@@ -22,12 +24,12 @@ export default function DoctorsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Doctors</h1>
-          <p className="text-sm text-slate-500">Profiles, consultation fees and weekly OPD schedules.</p>
+          <h1 className="text-xl font-bold text-slate-900">{wellness ? 'Practitioners' : 'Doctors'}</h1>
+          <p className="text-sm text-slate-500">{wellness ? 'Practitioner profiles, session fees and weekly availability.' : 'Profiles, consultation fees and weekly OPD schedules.'}</p>
         </div>
-        {canManage && <Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" /> Add doctor</Button>}
+        {canManage && <Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" /> {wellness ? 'Add practitioner' : 'Add doctor'}</Button>}
       </div>
-      <StateCard loading={loading} error={error} forbidden={forbidden} empty={data?.length === 0} emptyText="No doctors yet.">
+      <StateCard loading={loading} error={error} forbidden={forbidden} empty={data?.length === 0} emptyText={wellness ? 'No practitioners yet.' : 'No doctors yet.'}>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data?.map((d) => (
             <Card key={d.id} className={`p-5 ${d.isActive ? '' : 'opacity-60'}`}>
@@ -64,14 +66,14 @@ export default function DoctorsPage() {
           ))}
         </div>
       </StateCard>
-      {editing && <DoctorModal doctor={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload(); }} />}
+      {editing && <DoctorModal wellness={wellness} doctor={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void reload(); }} />}
     </div>
   );
 }
 
-function DoctorModal({ doctor, onClose, onSaved }: { doctor: Doctor | null; onClose: () => void; onSaved: () => void }) {
+function DoctorModal({ wellness = false, doctor, onClose, onSaved }: { wellness?: boolean; doctor: Doctor | null; onClose: () => void; onSaved: () => void }) {
   const [form, setForm] = useState({
-    name: doctor?.name ?? 'Dr. ', specialization: doctor?.specialization ?? '', qualification: doctor?.qualification ?? '',
+    name: doctor?.name ?? (wellness ? '' : 'Dr. '), specialization: doctor?.specialization ?? '', qualification: doctor?.qualification ?? '',
     registrationNo: doctor?.registrationNo ?? '', phone: doctor?.phone ?? '', email: doctor?.email ?? '',
     consultationFee: String(doctor?.consultationFee ?? 500), followUpFee: String(doctor?.followUpFee ?? 250),
     slotMinutes: String(doctor?.slotMinutes ?? 15), color: doctor?.color ?? COLORS[0], isActive: doctor?.isActive ?? true,
@@ -97,16 +99,16 @@ function DoctorModal({ doctor, onClose, onSaved }: { doctor: Doctor | null; onCl
   }
 
   return (
-    <Modal open onClose={onClose} size="lg" title={doctor ? `Edit ${doctor.name}` : 'Add doctor'}>
+    <Modal open onClose={onClose} size="lg" title={doctor ? `Edit ${doctor.name}` : wellness ? 'Add practitioner' : 'Add doctor'}>
       <form onSubmit={save} className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Name" className="sm:col-span-2"><Input required value={form.name} onChange={set('name')} /></Field>
-          <Field label="Specialization"><Input value={form.specialization} onChange={set('specialization')} placeholder="General Medicine" /></Field>
-          <Field label="Qualification"><Input value={form.qualification} onChange={set('qualification')} placeholder="MBBS, MD" /></Field>
-          <Field label="Council reg. no."><Input value={form.registrationNo} onChange={set('registrationNo')} /></Field>
+          <Field label={wellness ? 'Practice area' : 'Specialization'}><Input value={form.specialization} onChange={set('specialization')} placeholder={wellness ? 'e.g. Nutrition, Yoga, Massage' : 'General Medicine'} /></Field>
+          <Field label={wellness ? 'Training / certification' : 'Qualification'}><Input value={form.qualification} onChange={set('qualification')} placeholder={wellness ? 'Optional' : 'MBBS, MD'} /></Field>
+          {!wellness && <Field label="Council reg. no."><Input value={form.registrationNo} onChange={set('registrationNo')} /></Field>}
           <Field label="Phone"><Input value={form.phone} onChange={set('phone')} /></Field>
-          <Field label="Consultation fee"><Input type="number" min={0} value={form.consultationFee} onChange={set('consultationFee')} /></Field>
-          <Field label="Follow-up fee"><Input type="number" min={0} value={form.followUpFee} onChange={set('followUpFee')} /></Field>
+          <Field label={wellness ? 'Session fee' : 'Consultation fee'}><Input type="number" min={0} value={form.consultationFee} onChange={set('consultationFee')} /></Field>
+          <Field label={wellness ? 'Follow-up session fee' : 'Follow-up fee'}><Input type="number" min={0} value={form.followUpFee} onChange={set('followUpFee')} /></Field>
           <Field label="Slot length (min)"><Input type="number" min={5} max={120} value={form.slotMinutes} onChange={set('slotMinutes')} /></Field>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -122,7 +124,7 @@ function DoctorModal({ doctor, onClose, onSaved }: { doctor: Doctor | null; onCl
           )}
         </div>
         <fieldset className="rounded-lg border border-slate-200 p-3">
-          <legend className="px-1 text-xs font-semibold uppercase text-slate-500">Weekly OPD schedule</legend>
+          <legend className="px-1 text-xs font-semibold uppercase text-slate-500">{wellness ? 'Weekly availability' : 'Weekly OPD schedule'}</legend>
           <div className="space-y-1.5">
             {slots.map((s, i) => (
               <div key={i} className="flex items-center gap-2">
@@ -140,7 +142,7 @@ function DoctorModal({ doctor, onClose, onSaved }: { doctor: Doctor | null; onCl
         </fieldset>
         {!doctor && (
           <fieldset className="rounded-lg border border-slate-200 p-3">
-            <legend className="px-1 text-xs font-semibold uppercase text-slate-500">Doctor login (needed to write notes & prescriptions)</legend>
+            <legend className="px-1 text-xs font-semibold uppercase text-slate-500">{wellness ? 'Practitioner login (for session notes)' : 'Doctor login (needed to write notes & prescriptions)'}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Email"><Input type="email" value={form.loginEmail} onChange={set('loginEmail')} /></Field>
               <Field label="Starting password"><Input minLength={8} value={form.loginPassword} onChange={set('loginPassword')} /></Field>
