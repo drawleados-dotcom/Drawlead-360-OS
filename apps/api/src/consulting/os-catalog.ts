@@ -60,24 +60,24 @@ export const LINK_TARGETS: { route: string; label: string; permission: string }[
   { route: '/website', label: 'Website', permission: 'website.view' },
 ];
 
-// ── Builders ──────────────────────────────────────────────────────────────────
+// ── Builders (also used by other categories' catalogs, e.g. finance-insurance/fi-catalog.ts) ──
 type FieldOpts = { req?: boolean; col?: boolean };
 const f = (type: FieldType) => (key: string, label: string, o: FieldOpts = {}): FieldDef => ({
   key, label, type, ...(o.req ? { required: true } : {}), ...(o.col ? { column: true } : {}),
 });
-const text = f('text');
-const area = f('textarea');
-const num = f('number');
-const money = f('money');
-const pct = f('percent');
-const date = f('date');
-const bool = f('boolean');
-const email = f('email');
-const phone = f('phone');
-const url = f('url');
-const pick = (key: string, label: string, options: string[], o: FieldOpts = {}): FieldDef => ({ ...f('select')(key, label, o), options });
+export const text = f('text');
+export const area = f('textarea');
+export const num = f('number');
+export const money = f('money');
+export const pct = f('percent');
+export const date = f('date');
+export const bool = f('boolean');
+export const email = f('email');
+export const phone = f('phone');
+export const url = f('url');
+export const pick = (key: string, label: string, options: string[], o: FieldOpts = {}): FieldDef => ({ ...f('select')(key, label, o), options });
 
-const st = (label: string, tone: StatusTone, closed = false): StatusDef => ({
+export const st = (label: string, tone: StatusTone, closed = false): StatusDef => ({
   key: label.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30),
   label,
   tone,
@@ -95,7 +95,7 @@ const HML = ['High', 'Medium', 'Low'];
 const LMH = ['Low', 'Medium', 'High'];
 const ISO = ['ISO 9001', 'ISO 14001', 'ISO 45001', 'ISO 27001', 'ISO 22000', 'ISO 13485', 'Other'];
 
-const schema = (
+export const schema = (
   prefix: string,
   titleLabel: string,
   dueLabel: string | null,

@@ -14,6 +14,9 @@ import { Meta, PreviewView } from './types';
  * look as the real one: Drawlead OS, the OS + Dashboard, Departments (the
  * configured operations are the Operations dropdown), Online and Settings.
  */
+/** Sidebar heading of each configurable category's OS. */
+const CATEGORY_OS: Record<string, string> = { consulting: 'Consulting OS', 'finance-and-insurance': 'Finance & Insurance OS' };
+
 export function PreviewModal({ industryKey, meta, hasPublished, onClose }: { industryKey: string; meta: Meta; hasPublished: boolean; onClose: () => void }) {
   const [source, setSource] = useState<'draft' | 'published'>('draft');
   const [role, setRole] = useState('');
@@ -69,7 +72,7 @@ export function PreviewModal({ industryKey, meta, hasPublished, onClose }: { ind
               <div className="space-y-1"><Item icon="LayoutDashboard" label="Dashboard" /></div>
               {data.dashboard && (
                 <div className="space-y-1">
-                  <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-300/80">Consulting OS</p>
+                  <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-300/80">{CATEGORY_OS[industryKey.split('.')[0]] ?? 'Industry OS'}</p>
                   <Item icon={data.dashboard.icon} label={data.dashboard.label} active />
                 </div>
               )}

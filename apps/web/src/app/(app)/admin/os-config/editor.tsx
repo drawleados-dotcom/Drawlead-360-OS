@@ -247,7 +247,7 @@ export function ConfigEditor({ industryKey, meta, onChanged }: { industryKey: st
               <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search operations…" className="h-9 pl-9" />
             </div>
             <div className="flex flex-wrap gap-1">
-              {([['suggested', 'Suggested'], ['industry', 'Consulting'], ['common', 'Common'], ['custom', 'Custom'], ['all', 'All']] as const).map(([k, l]) => (
+              {([['suggested', 'Suggested'], ['industry', 'Industry'], ['common', 'Common'], ['custom', 'Custom'], ['all', 'All']] as const).map(([k, l]) => (
                 <button key={k} onClick={() => setFilter(k)} className={cn('rounded-full px-2.5 py-1 text-xs font-medium', filter === k ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')}>{l}</button>
               ))}
             </div>

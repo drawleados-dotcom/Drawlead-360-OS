@@ -20,8 +20,8 @@ export class OsConfigController {
   constructor(private readonly svc: OsConfigService) {}
 
   @Get('meta')
-  meta() {
-    return this.svc.meta();
+  meta(@Query('category') category?: string) {
+    return this.svc.meta(typeof category === 'string' ? category : undefined);
   }
 
   @Get('categories')

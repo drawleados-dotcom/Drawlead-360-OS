@@ -11,7 +11,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, RequestMeta } from '../common/types';
 import { productsForIndustry, roleAppliesToIndustry } from '../common/products';
-import { ICON_CHOICES, LINK_TARGETS, suggestedFor } from './os-catalog';
+import { ICON_CHOICES, LINK_TARGETS } from './os-catalog';
+import { suggestedFor } from './os-categories';
 import { FIELD_TYPES, STATUS_TONES, validateSchema } from './os-schema';
 import { bootstrapOsConfig, CONFIGURABLE_CATEGORIES } from './os-bootstrap';
 import {
@@ -71,7 +72,9 @@ export class OsConfigService implements OnModuleInit {
   }
 
   // ── Reference data ──────────────────────────────────────────────────────────
-  async meta() {
+  /** Reference data for the editor. Roles are the ones a workspace of `categorySlug` gets (generic + that OS's own). */
+  async meta(categorySlug?: string) {
+    const category = categorySlug && CONFIGURABLE_CATEGORIES.includes(categorySlug) ? categorySlug : CONFIGURABLE_CATEGORIES[0];
     const templates = await this.prisma.role.findMany({
       where: { isSystem: true, accountId: null, businessId: null },
       select: { slug: true, name: true, description: true },
@@ -82,8 +85,7 @@ export class OsConfigService implements OnModuleInit {
       fieldTypes: FIELD_TYPES,
       statusTones: STATUS_TONES,
       linkTargets: LINK_TARGETS,
-      // Roles a Consulting workspace gets (generic + Consulting OS roles).
-      roles: templates.filter((r) => roleAppliesToIndustry(r.slug, 'consulting.other') && r.slug !== 'client'),
+      roles: templates.filter((r) => roleAppliesToIndustry(r.slug, `${category}.other`) && r.slug !== 'client'),
     };
   }
 
@@ -210,7 +212,7 @@ export class OsConfigService implements OnModuleInit {
 
   async saveDraft(industryKey: string, dto: SaveDraftDto, user: AuthUser, meta: RequestMeta) {
     const cfg = await this.load(industryKey);
-    const modules = await this.validateItems(dto.items);
+    const modules = await this.validateItems(dto.items, cfg.categorySlug);
     await this.prisma.$transaction(async (tx) => {
       const bumped = await tx.osConfiguration.updateMany({
         where: { id: cfg.id, revision: dto.revision },
@@ -540,8 +542,11 @@ export class OsConfigService implements OnModuleInit {
     return db.osConfigurationVersion.findUnique({ where: { configurationId_version: { configurationId: cfg.id, version: cfg.publishedVersion } } });
   }
 
-  /** Every operation must exist, be active and appear once; names must be distinct. */
-  private async validateItems(items: DraftItemDto[]): Promise<Map<string, OsOperationModule>> {
+  /**
+   * Every operation must exist, be active, appear once and belong to this
+   * category (or be common); names must be distinct; roles must exist for it.
+   */
+  private async validateItems(items: DraftItemDto[], categorySlug: string): Promise<Map<string, OsOperationModule>> {
     const ids = items.map((i) => i.moduleId);
     const dup = ids.find((id, i) => ids.indexOf(id) !== i);
     const modules = await this.prisma.osOperationModule.findMany({ where: { id: { in: ids } } });
@@ -551,7 +556,9 @@ export class OsConfigService implements OnModuleInit {
     if (missing.length) throw new BadRequestException('Some operations no longer exist. Reload the page.');
     const archived = modules.filter((m) => m.archivedAt);
     if (archived.length) throw new BadRequestException(`Archived operations cannot be added: ${archived.map((m) => m.name).join(', ')}`);
-    const roleSlugs = new Set((await this.meta()).roles.map((r) => r.slug));
+    const foreign = modules.filter((m) => m.categorySlug && m.categorySlug !== categorySlug);
+    if (foreign.length) throw new BadRequestException(`These operations belong to another industry category: ${foreign.map((m) => m.name).join(', ')}`);
+    const roleSlugs = new Set((await this.meta(categorySlug)).roles.map((r) => r.slug));
     const labels = new Map<string, string>();
     for (const it of items) {
       const m = byId.get(it.moduleId)!;

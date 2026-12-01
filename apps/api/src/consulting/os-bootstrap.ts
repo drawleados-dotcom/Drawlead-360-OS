@@ -1,22 +1,26 @@
 /**
- * Puts the built-in operation library and every Consulting sub-category's
- * starting configuration into the database. Idempotent and additive:
+ * Puts the built-in operation library and the starting configuration of every
+ * sub-category of every configurable category (Consulting, Finance &
+ * Insurance — see os-categories.ts) into the database. Idempotent and additive:
  *  - operations missing from os_operation_modules are inserted (existing rows,
  *    including the Super Admin's edits, are never overwritten);
  *  - a sub-category with no configuration gets one, published as version 1.
  * Runs from prisma/seed.ts and when the API starts.
  */
 import { Prisma, PrismaClient } from '@prisma/client';
-import { CATALOG, defaultOperations } from './os-catalog';
-import { CONSULTING_CATEGORY, consultingProductName, subSlugOf } from './consulting-products';
+import { CONSULTING_CATEGORY } from './consulting-products';
+import { CONFIGURABLE_CATEGORIES, FULL_CATALOG, osCategoryOf } from './os-categories';
 import { snapshotItems } from './os-runtime';
 
-/** Industry categories whose OS is assembled from a published configuration. */
-export const CONFIGURABLE_CATEGORIES = [CONSULTING_CATEGORY];
+export { CONFIGURABLE_CATEGORIES };
+
+function defaultsFor(industryKey: string): string[] {
+  return osCategoryOf(industryKey)?.defaultOperations(industryKey) ?? [];
+}
 
 export async function bootstrapOsConfig(prisma: PrismaClient): Promise<{ modules: number; configurations: number }> {
   const inserted = await prisma.osOperationModule.createMany({
-    data: CATALOG.map((m) => ({
+    data: FULL_CATALOG.map((m) => ({
       key: m.key,
       name: m.name,
       description: m.description,
@@ -40,14 +44,16 @@ export async function bootstrapOsConfig(prisma: PrismaClient): Promise<{ modules
   const modules = await prisma.osOperationModule.findMany({ where: { archivedAt: null } });
   const byKey = new Map(modules.map((m) => [m.key, m]));
 
-  // Starting configurations the Super Admin never touched (revision 1, version 1,
-  // no draft) move to the current, shorter default as version 2. Edited ones are left alone.
+  // One-time Consulting migration: starting configurations the Super Admin never
+  // touched (revision 1, version 1, no draft) move to the shorter 8-operation
+  // default as version 2. Edited ones are left alone. Other categories started
+  // on their current default, so this must not republish them.
   const untouched = await prisma.osConfiguration.findMany({
-    where: { categorySlug: { in: CONFIGURABLE_CATEGORIES }, revision: 1, publishedVersion: 1, hasDraft: false },
+    where: { categorySlug: CONSULTING_CATEGORY, revision: 1, publishedVersion: 1, hasDraft: false },
     select: { id: true, industryKey: true, name: true },
   });
   for (const cfg of untouched) {
-    const picked = defaultOperations(subSlugOf(cfg.industryKey))
+    const picked = defaultsFor(cfg.industryKey)
       .map((k) => byKey.get(k))
       .filter((m): m is NonNullable<typeof m> => !!m);
     const items = snapshotItems(picked.map((m) => ({ moduleId: m.id, label: null, icon: null, visible: true, roles: [], module: m })));
@@ -69,10 +75,10 @@ export async function bootstrapOsConfig(prisma: PrismaClient): Promise<{ modules
   let created = 0;
   for (const { key: industryKey } of industries) {
     if (existing.has(industryKey)) continue;
-    const picked = defaultOperations(subSlugOf(industryKey))
+    const picked = defaultsFor(industryKey)
       .map((k) => byKey.get(k))
       .filter((m): m is NonNullable<typeof m> => !!m);
-    const name = consultingProductName(industryKey);
+    const name = osCategoryOf(industryKey)!.productName(industryKey);
     try {
       await prisma.$transaction(async (tx) => {
         const cfg = await tx.osConfiguration.create({

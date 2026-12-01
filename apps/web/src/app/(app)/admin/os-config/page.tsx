@@ -40,10 +40,18 @@ function OsConfigManager() {
   }, [router]);
 
   useEffect(() => {
-    Promise.all([apiGlobal<Meta>('/admin/os-config/meta'), apiGlobal<CategoryCard[]>('/admin/os-config/categories')])
-      .then(([m, c]) => { setMeta(m); setCats(c); })
+    apiGlobal<CategoryCard[]>('/admin/os-config/categories')
+      .then(setCats)
       .catch((e) => setError(e instanceof Error ? e.message : 'Could not load'));
   }, []);
+  // Roles differ per category (each OS has its own), so reference data follows the selected category.
+  useEffect(() => {
+    if (!category) return;
+    setMeta(null);
+    apiGlobal<Meta>(`/admin/os-config/meta?category=${encodeURIComponent(category)}`)
+      .then(setMeta)
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load'));
+  }, [category]);
   const loadSubs = useCallback(() => {
     if (!category) return setSubs(null);
     apiGlobal<SubcategoryCard[]>(`/admin/os-config/categories/${category}/subcategories`).then(setSubs).catch(() => setSubs([]));
