@@ -6,6 +6,9 @@ import { AuthUser, RequestMeta, TenantContext } from '../common/types';
 import { ConsultingAccess, isPlainObject, RecordsOp } from './consulting-access';
 import { RangeQuery, WorkspaceSettingsDto } from './consulting.dto';
 import { closedKeys, recordRef } from './consulting-records.service';
+import { osCategoryOf } from './os-categories';
+import { FI_CATEGORY } from '../finance-insurance/fi-products';
+import { FI_DASHBOARD_KEYS, FinanceKpis, financeKpis } from '../finance-insurance/fi-dashboard';
 
 const DAY_MS = 86_400_000;
 const todayUtc = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
@@ -143,8 +146,23 @@ export class ConsultingService {
       finance = { invoicedThisMonth: inv._sum.total ?? 0, outstanding: open.reduce((n, i) => n + (i.total - i.amountPaid), 0), collectedThisMonth: paid._sum.amount ?? 0 };
     }
 
+    // Finance & Insurance OS: KPIs from the finance record operations.
+    let fi: FinanceKpis | null = null;
+    if (osCategoryOf(ws.industryKey)?.slug === FI_CATEGORY && canRecords) {
+      const fiOps = ops.filter((o) => (FI_DASHBOARD_KEYS as readonly string[]).includes(o.key));
+      if (fiOps.length) {
+        const rows = await this.prisma.csRecord.findMany({
+          where: { AND: [{ businessId: t.businessId, moduleKey: { in: fiOps.map((o) => o.key) } }, scope] },
+          select: { moduleKey: true, status: true, dueDate: true, data: true },
+          take: 20000,
+        });
+        fi = financeKpis(fiOps, rows, today, monthStart);
+      }
+    }
+
     const names = await this.access.names(recent.map((e) => e.actorUserId));
     return {
+      fi,
       name: ws.name,
       subcategory: ws.subcategory,
       totals: {

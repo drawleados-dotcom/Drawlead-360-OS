@@ -8,6 +8,7 @@ import { fmtDate, SectionTitle, Stat, StateCard, useApiData, useMoney } from '@/
 import { iconFor } from '@/components/icons';
 import { OpGate, OpTitle } from '@/components/consulting/shared';
 import { cn } from '@/lib/cn';
+import { FinanceKpis, FinanceOverview } from '@/components/consulting/fi-dashboard';
 
 interface Dashboard {
   name: string;
@@ -21,6 +22,8 @@ interface Dashboard {
   projects: { active: number; myOpenTasks: number; overdueTasks: number } | null;
   documents: number | null;
   finance: { invoicedThisMonth: number; outstanding: number; collectedThisMonth: number } | null;
+  /** Finance & Insurance OS only. */
+  fi: FinanceKpis | null;
 }
 
 export default function ConsultingDashboardPage() {
@@ -39,6 +42,8 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
       <StateCard loading={loading} error={error} forbidden={forbidden}>
         {d && (
           <div className="space-y-6">
+            {d.fi && <FinanceOverview fi={d.fi} />}
+            {d.fi && <SectionTitle>Workspace</SectionTitle>}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Stat icon={ClipboardList} label="Open items across operations" value={d.totals.open} tint="bg-indigo-50 text-indigo-600" />
               <Stat icon={AlertTriangle} label="Overdue" value={d.totals.overdue} tint={d.totals.overdue ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'} />

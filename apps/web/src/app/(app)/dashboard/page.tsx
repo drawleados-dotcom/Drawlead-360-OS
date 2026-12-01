@@ -8,7 +8,8 @@ import { useSession } from '@/lib/session';
 import { api } from '@/lib/api';
 import { industryByKey } from '@/lib/industries';
 import { DEPARTMENTS } from '@/lib/departments';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, PROPERTY_SERVICES, HEALTH, PRINT, PRODUCTS, REAL_ESTATE, RETAIL, TECH, TRANSPORT, isConstruction } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONFIGURABLE_PRODUCTS, PROPERTY_SERVICES, HEALTH, PRINT, PRODUCTS, REAL_ESTATE, RETAIL, TECH, TRANSPORT, isConstruction } from '@/lib/products';
+import { useConsultingWorkspace } from '@/lib/consulting';
 import { ManagementOverview } from '@/lib/dept-types';
 import { iconFor } from '@/components/icons';
 import { Card } from '@/components/ui';
@@ -38,6 +39,9 @@ export default function DashboardPage() {
   const psHome = hasProduct(PROPERTY_SERVICES) && hasPermission('psvc.dashboard.view');
   const techHome = hasProduct(TECH) && hasPermission('tech.dashboard.view');
   const printHome = hasProduct(PRINT) && hasPermission('print.dashboard.view');
+  // Consulting OS / Finance & Insurance OS: the published workspace dashboard, when this user can open it.
+  const { workspace: osWorkspace } = useConsultingWorkspace();
+  const configurableHome = CONFIGURABLE_PRODUCTS.some((p) => hasProduct(p)) && hasPermission('consult.dashboard.view') ? osWorkspace?.dashboard?.href ?? null : null;
   const driverHome = hasProduct(TRANSPORT) && hasPermission('transport.delivery.update') && !hasPermission('transport.data.all');
   const [detail, setDetail] = useState<BusinessDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,7 +61,8 @@ export default function DashboardPage() {
     else if (psHome) router.replace('/services');
     else if (techHome) router.replace('/tech');
     else if (printHome) router.replace('/print');
-  }, [isPortalOnly, healthHome, estateHome, agencyHome, farmHome, driverHome, transportHome, retailHome, autoHome, psHome, techHome, printHome, router]);
+    else if (configurableHome) router.replace(configurableHome);
+  }, [isPortalOnly, healthHome, estateHome, agencyHome, farmHome, driverHome, transportHome, retailHome, autoHome, psHome, techHome, printHome, configurableHome, router]);
 
   useEffect(() => {
     if (!activeBusinessId) {
@@ -71,7 +76,7 @@ export default function DashboardPage() {
       .finally(() => setLoading(false));
   }, [activeBusinessId]);
 
-  if (isPortalOnly || healthHome || estateHome || agencyHome) return null;
+  if (isPortalOnly || healthHome || estateHome || agencyHome || configurableHome) return null;
 
   if (!activeBusinessId) {
     return (

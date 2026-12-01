@@ -20,7 +20,7 @@ OS Configuration Manager engine that Consulting OS uses (`apps/api/src/consultin
 | 2 Eight default operations | Done |
 | 3 Independent configurations (draft / publish / versions) | Done |
 | 4 Workspace + dynamic sidebar (shared runtime) | Done |
-| 5 Finance-specific work: maker-checker, finance dashboard KPIs, Excel/PDF exports | Next |
+| 5 Finance-specific work: maker-checker, finance dashboard KPIs, Excel/PDF exports | In progress (dashboard KPIs done) |
 | 6 Shared departments / Online / Settings | Pending |
 | 7 Roles, permissions, audit, RLS check | Pending |
 | 8 Testing & sample data / `/demoac` | Pending |
@@ -81,8 +81,18 @@ The configurable-OS runtime that Consulting uses now serves both products, so Fi
 
 The UI was not rendered in a browser locally.
 
+## Phase 5a (2026-12-01): finance dashboard KPIs + home redirect
+- `/dashboard` now sends Consulting and Finance businesses to their published workspace dashboard (`/consulting`), like every other industry OS. Before this they landed on the generic business overview.
+- The workspace dashboard gets a **Finance overview** section for `finance-and-insurance.*` businesses: approvals waiting (per operation), loan book outstanding, arrears, open claims and settled this month, active policies and renewals in 30 days, the application pipeline and approval rate, money in and out this month, unreconciled transactions, underwriting risk, and compliance issues. It also has an application pipeline chart by status (the bars open the list filtered to that status).
+- Every figure is a count or sum of recorded field values. Blocks are omitted when the operation is hidden. Status keys the Super Admin removed count zero. Figures respect the user's record scope.
+
+**Created:** `apps/api/src/finance-insurance/fi-dashboard.ts`, `apps/web/src/components/consulting/fi-dashboard.tsx`.
+**Modified:** `consulting/consulting.service.ts` (`fi` in `GET /consulting/dashboard`), `web/(app)/consulting/page.tsx`, `web/(app)/consulting/m/[key]/page.tsx` (`?status=` preselects the tab), `web/(app)/dashboard/page.tsx`.
+**Database:** none.
+**Tests:** web tsc passed. API tsc passed on a clean checkout of HEAD plus these changes; the working tree's API tsc is blocked by unrelated in-progress edits in `rbac/catalog.ts`. A scripted run of `financeKpis` on the real finance schemas passed every figure, including the hidden-operation case. Not rendered in a browser.
+
 ## Remaining / known issues
 - There is no Clients operation in the default 8. Applicants and policyholders are the shared Sales customers: they come from Sales › Customers and the record forms list them. The Super Admin can add the Clients operation from the library.
 - Real Finance businesses created before this deploy keep their generic sample data (`SAMPLE_DATA_VERSION` was not bumped). Demo logins re-fill on every visit, so they get finance samples.
-- Still to do in Phase 5: maker-checker on approval statuses, finance KPI dashboard, Excel and PDF exports. Finance roles come in Phase 7.
+- Still to do in Phase 5: maker-checker on approval statuses, Excel and PDF exports. Finance roles come in Phase 7.
 - No finance roles yet. The finance role list is the generic roles only, and finance roles come in Phase 7.

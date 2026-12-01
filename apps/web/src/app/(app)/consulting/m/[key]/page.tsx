@@ -41,7 +41,7 @@ function RecordsView({ opKey, label, icon, description }: { opKey: string; label
   const schema = workspace?.schemas[opKey];
 
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(params.get('status') ?? '');
   const [state, setState] = useState<'' | 'open' | 'closed' | 'overdue'>('');
   const [clientId, setClientId] = useState('');
   const [ownerId, setOwnerId] = useState('');
