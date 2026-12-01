@@ -3,6 +3,7 @@
 
 import { CREATIVE_KEYS, techProductFor } from './tech-products';
 import { consultingProductName } from './consulting-products';
+import { fiProductName } from './fi-products';
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
@@ -16,7 +17,11 @@ export const PROPERTY_SERVICES = 'property-services' as const;
 export const TECH = 'tech' as const;
 export const PRINT = 'print' as const;
 export const CONSULTING = 'consulting' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING;
+export const FINANCE_INSURANCE = 'finance-insurance' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE;
+
+/** Products whose workspace is assembled from a Super Admin-published configuration (same runtime, /consulting routes). */
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE];
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -62,6 +67,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: TECH, categories: ['computer-and-programming'], keys: CREATIVE_KEYS },
   { key: PRINT, categories: [], keys: PRINT_KEYS },
   { key: CONSULTING, categories: ['consulting'], keys: [] },
+  { key: FINANCE_INSURANCE, categories: ['finance-and-insurance'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -289,6 +295,21 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     ],
     roles: ['Admin', 'Practice Manager', 'Consultant', 'Associate', 'Accountant'],
   },
+  'finance-insurance': {
+    key: 'finance-insurance',
+    // Generic name; each sub-category shows its own (Asset Finance OS, Vehicle Insurance OS…), see activeProduct().
+    name: 'Finance & Insurance OS',
+    tagline: 'Products, applications, accounts, policies, loans, claims, underwriting and compliance: configured for your kind of finance or insurance business.',
+    features: [
+      'Operations chosen for your kind of finance or insurance business by the Drawlead team',
+      'Financial products with pricing, fees, interest, eligibility and terms',
+      'Applications and onboarding with identity checks, eligibility and decisions',
+      'Accounts and transaction records with verification and reconciliation',
+      'Policies, loans and claims with schedules, renewals and settlements',
+      'Underwriting, risk assessment and compliance (KYC, AML, audits, filings)',
+    ],
+    roles: ['Admin', 'Manager', 'Accountant'],
+  },
 };
 
 export function activeProduct(industryKey?: string | null): ProductInfo | null {
@@ -299,5 +320,6 @@ export function activeProduct(industryKey?: string | null): ProductInfo | null {
     return { ...PRODUCTS.tech, name: p.name, tagline: p.description };
   }
   if (first === CONSULTING) return { ...PRODUCTS.consulting, name: consultingProductName(industryKey) };
+  if (first === FINANCE_INSURANCE) return { ...PRODUCTS['finance-insurance'], name: fiProductName(industryKey) };
   return PRODUCTS[first];
 }

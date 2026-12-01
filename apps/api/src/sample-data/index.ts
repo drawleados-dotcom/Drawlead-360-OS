@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, PROPERTY_SERVICES, CONSTRUCTION, CONSULTING, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT } from '../common/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, PROPERTY_SERVICES, CONSTRUCTION, CONFIGURABLE_PRODUCTS, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -104,7 +104,8 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
       if (await tx.printOrder.count({ where })) return;
       await fillPrintSample(tx, { ...ctx, industryKey });
     }]);
-  } else if (products.includes(CONSULTING)) {
+  } else if (CONFIGURABLE_PRODUCTS.some((p) => products.includes(p))) {
+    // Consulting OS and Finance & Insurance OS: records come from the published configuration.
     steps.push(['consulting', async (tx) => {
       // Record numbers (BA-0001…) are per business + operation: only fill a workspace nobody has started.
       if ((await tx.csRecord.count({ where })) || (await tx.csMeeting.count({ where }))) return;

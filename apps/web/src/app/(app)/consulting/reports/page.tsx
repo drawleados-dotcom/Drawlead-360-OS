@@ -45,7 +45,7 @@ function ReportsView({ label, icon, description }: { label: string; icon: string
     <div>
       <OpTitle
         op={{ label, icon, description }}
-        action={r?.canExport ? <Button variant="secondary" disabled={busy} onClick={() => run(() => downloadFile(`/consulting/reports/export?from=${from}&to=${to}`, `consulting-report-${from}-to-${to}.csv`))}><Download className="h-4 w-4" /> Export CSV</Button> : undefined}
+        action={r?.canExport ? <Button variant="secondary" disabled={busy} onClick={() => run(() => downloadFile(`/consulting/reports/export?from=${from}&to=${to}`, `report-${from}-to-${to}.csv`))}><Download className="h-4 w-4" /> Export CSV</Button> : undefined}
       />
       <Card className="mb-5 flex flex-wrap items-end gap-3 p-4">
         <label className="text-sm"><span className="mb-1 block text-xs font-medium text-slate-500">From</span><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="h-9 w-40" /></label>

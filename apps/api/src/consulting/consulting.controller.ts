@@ -22,7 +22,7 @@ import { Response } from 'express';
 import { PermissionsGuard, TenantGuard } from '../common/guards';
 import { CurrentUser, RequirePermissions, RequireProduct, Tenant } from '../common/decorators';
 import { AuthUser, RequestWithUser, TenantContext, requestMeta } from '../common/types';
-import { CONSULTING } from '../common/products';
+import { CONFIGURABLE_PRODUCTS } from '../common/products';
 import { MAX_FILE_BYTES, UploadedFile as Upload } from '../real-estate/storage';
 import { sendBytes } from '../tech/tech.controller';
 import { ConsultingService } from './consulting.service';
@@ -70,7 +70,7 @@ const MODULE_KEY = /^[a-z0-9][a-z0-9-]{0,59}$/;
 @ApiBearerAuth()
 @Controller('consulting')
 @UseGuards(TenantGuard, PermissionsGuard)
-@RequireProduct(CONSULTING)
+@RequireProduct(...CONFIGURABLE_PRODUCTS)
 @RequirePermissions('consult.dashboard.view')
 export class ConsultingController {
   constructor(private readonly svc: ConsultingService) {}
@@ -126,7 +126,7 @@ export class ConsultingController {
 @ApiBearerAuth()
 @Controller('consulting/clients')
 @UseGuards(TenantGuard, PermissionsGuard)
-@RequireProduct(CONSULTING)
+@RequireProduct(...CONFIGURABLE_PRODUCTS)
 @RequirePermissions('consult.dashboard.view')
 export class ConsultingClientsController {
   constructor(private readonly svc: ConsultingClientsService) {}
@@ -161,7 +161,7 @@ export class ConsultingClientsController {
 @ApiBearerAuth()
 @Controller('consulting')
 @UseGuards(TenantGuard, PermissionsGuard)
-@RequireProduct(CONSULTING)
+@RequireProduct(...CONFIGURABLE_PRODUCTS)
 @RequirePermissions('consult.dashboard.view')
 export class ConsultingRecordsController {
   constructor(private readonly svc: ConsultingRecordsService) {}
@@ -206,7 +206,7 @@ export class ConsultingRecordsController {
 @ApiBearerAuth()
 @Controller('consulting/meetings')
 @UseGuards(TenantGuard, PermissionsGuard)
-@RequireProduct(CONSULTING)
+@RequireProduct(...CONFIGURABLE_PRODUCTS)
 @RequirePermissions('consult.dashboard.view')
 export class ConsultingMeetingsController {
   constructor(private readonly svc: ConsultingMeetingsService) {}
@@ -238,7 +238,7 @@ const UPLOAD = FileInterceptor('file', { limits: { fileSize: MAX_FILE_BYTES, fil
 @ApiBearerAuth()
 @Controller('consulting/documents')
 @UseGuards(TenantGuard, PermissionsGuard)
-@RequireProduct(CONSULTING)
+@RequireProduct(...CONFIGURABLE_PRODUCTS)
 @RequirePermissions('consult.dashboard.view')
 export class ConsultingDocumentsController {
   constructor(private readonly svc: ConsultingDocumentsService) {}
@@ -287,7 +287,7 @@ export class ConsultingDocumentsController {
 @ApiBearerAuth()
 @Controller('consulting')
 @UseGuards(TenantGuard, PermissionsGuard)
-@RequireProduct(CONSULTING)
+@RequireProduct(...CONFIGURABLE_PRODUCTS)
 @RequirePermissions('consult.dashboard.view')
 export class ConsultingProjectsController {
   constructor(private readonly svc: ConsultingProjectsService) {}

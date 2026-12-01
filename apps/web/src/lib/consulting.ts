@@ -6,7 +6,7 @@
 import { useEffect, useReducer } from 'react';
 import { api, ApiError } from './api';
 import { useSession } from './session';
-import { CONSULTING } from './products';
+import { CONFIGURABLE_PRODUCTS } from './products';
 
 export type ModuleKind = 'DASHBOARD' | 'CLIENTS' | 'PROJECTS' | 'MEETINGS' | 'CALENDAR' | 'DOCUMENTS' | 'REPORTS' | 'NOTIFICATIONS' | 'LINK' | 'RECORDS';
 export type FieldType = 'text' | 'textarea' | 'number' | 'money' | 'percent' | 'date' | 'select' | 'boolean' | 'email' | 'phone' | 'url';
@@ -83,7 +83,8 @@ export function refreshWorkspace() {
 export function useConsultingWorkspace() {
   const { activeBusinessId, hasProduct, ready } = useSession();
   const [, force] = useReducer((n: number) => n + 1, 0);
-  const enabled = ready && !!activeBusinessId && hasProduct(CONSULTING);
+  // Consulting OS and Finance & Insurance OS share this runtime.
+  const enabled = ready && !!activeBusinessId && CONFIGURABLE_PRODUCTS.some((p) => hasProduct(p));
   useEffect(() => {
     listeners.add(force);
     return () => {

@@ -9,7 +9,7 @@ OS Configuration Manager engine that Consulting OS uses (`apps/api/src/consultin
 - **Maker-checker approvals** (Phase 5): the creator or submitter of a loan, claim, application or transaction cannot approve it.
 - **No customer portal in v1.**
 - **Sidebar:** the operations go in the **Operations department dropdown**, not in a separate section (standing rule for every industry OS).
-- **Identifiers:** category slug `finance-and-insurance`. Product key `finance-insurance`, routes `/fi` and permissions `fi.*` are planned for Phase 4+ (`finance` is the Finance department).
+- **Identifiers:** category slug `finance-and-insurance`, product key `finance-insurance`. The workspace uses the shared configurable-OS runtime: routes `/consulting/*`, API `/api/consulting/*`, permissions `consult.*`. Nothing was copied.
 - **Identity data:** applications store only the last 4 characters of an ID number.
 
 ## Phase status
@@ -19,8 +19,8 @@ OS Configuration Manager engine that Consulting OS uses (`apps/api/src/consultin
 | 1 Category + 35 sub-categories | Done |
 | 2 Eight default operations | Done |
 | 3 Independent configurations (draft / publish / versions) | Done |
-| 4 Dynamic sidebar | Next |
-| 5 Functional pages (records UI under `/fi`, maker-checker, dashboard, reports, exports) | Pending |
+| 4 Workspace + dynamic sidebar (shared runtime) | Done |
+| 5 Finance-specific work: maker-checker, finance dashboard KPIs, Excel/PDF exports | Next |
 | 6 Shared departments / Online / Settings | Pending |
 | 7 Roles, permissions, audit, RLS check | Pending |
 | 8 Testing & sample data / `/demoac` | Pending |
@@ -53,7 +53,36 @@ The 35 industries were already seeded (`prisma/data/industries.json`), so no cat
 - the library shows finance + common operations only
 - a custom finance operation can be created and added
 
+## Phase 4 (2026-12-01): workspace live for Finance businesses
+The configurable-OS runtime that Consulting uses now serves both products, so Finance businesses get their published operations in the Operations dropdown, the "Finance & Insurance OS" heading with its Dashboard, and working record pages.
+
+**Modified**
+- API:
+  - `common/products.ts`: `FINANCE_INSURANCE` product for the `finance-and-insurance` category, and `CONFIGURABLE_PRODUCTS`.
+  - `common/decorators.ts` and `common/guards.ts`: `@RequireProduct(...products)` passes when the business has any one of them. Existing single-product uses are unchanged.
+  - `consulting/consulting.controller.ts`: gated on `CONFIGURABLE_PRODUCTS`.
+  - `consulting/consulting-access.ts`: workspace name and sub-category fallbacks come from the category registry.
+  - `sample-data/index.ts` and `sample-data/consulting.ts`: Finance businesses get the schema-driven sample, with finance titles and values.
+- Web:
+  - `lib/products.ts`: product, rule, product info and name.
+  - New `lib/fi-products.ts`: the 35 names, mirroring the API.
+  - `lib/consulting.ts` and `consulting/layout.tsx`: enabled for either product.
+  - `components/sidebar.tsx`: operations, the OS heading and the workspace badge.
+  - `consulting/reports/page.tsx`: generic CSV filename.
+
+**Tests:** tsc passed for api and web. On embedded Postgres the compiled API passed 21 end-to-end checks:
+- an Asset Finance demo login fills sample data
+- the workspace is "Asset Finance OS" with Dashboard + 7 operations in order, each with a page link
+- every operation lists 3 sample records
+- dashboard, reports, CSV export, lookups and settings all return 200
+- creating an application returns 201, and an invalid value returns 400
+- a Consulting operation returns 403 for the finance business
+- the Consulting (Tendering) workspace still works
+
+The UI was not rendered in a browser locally.
+
 ## Remaining / known issues
-- Finance businesses do not see a workspace yet. The product registration, the sidebar and the `/fi` pages are Phases 4–5.
-- Some common operations in the finance library (Clients, Projects, Meetings, Calendar, Documents, Notifications) open Consulting pages. Phase 4/5 has to decide whether to reuse the Consulting runtime for finance or hide those operations from the finance library.
+- There is no Clients operation in the default 8. Applicants and policyholders are the shared Sales customers: they come from Sales › Customers and the record forms list them. The Super Admin can add the Clients operation from the library.
+- Real Finance businesses created before this deploy keep their generic sample data (`SAMPLE_DATA_VERSION` was not bumped). Demo logins re-fill on every visit, so they get finance samples.
+- Still to do in Phase 5: maker-checker on approval statuses, finance KPI dashboard, Excel and PDF exports. Finance roles come in Phase 7.
 - No finance roles yet. The finance role list is the generic roles only, and finance roles come in Phase 7.

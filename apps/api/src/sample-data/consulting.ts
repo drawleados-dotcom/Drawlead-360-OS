@@ -207,6 +207,13 @@ const TITLES: Record<string, string[]> = {
   'turnaround-reports': ['Independent business review', 'Lender update: month 2', 'Turnaround progress report'],
   'dei-reports': ['Annual DEI report', 'Pay equity report', 'Inclusion survey results'],
   'energy-reports': ['Energy audit report: Plant 1', 'Monthly energy dashboard', 'Annual sustainability report'],
+  // Finance & Insurance OS (same filler: its operations are schema-driven too)
+  'fi-products': ['Equipment Finance Plan', 'Business Term Loan', 'Commercial Vehicle Cover'],
+  'fi-applications': ['Equipment loan application', 'Working capital application', 'Fleet insurance application'],
+  'fi-accounts-transactions': ['Loan account opening', 'EMI receipt: June', 'Disbursement transfer'],
+  'fi-policies-loans-claims': ['Equipment loan agreement', 'Fleet insurance policy', 'Vehicle damage claim'],
+  'fi-underwriting': ['Credit assessment', 'Collateral valuation', 'Annual risk review'],
+  'fi-compliance': ['KYC review', 'AML transaction review', 'Annual regulatory filing'],
 };
 
 /** People at the clients (the Contacts operation). */
@@ -289,6 +296,29 @@ const TEXT: Record<string, string[]> = {
   donation_partner: ['Goonj', 'Local orphanage', 'Robin Hood Army'],
   grade: ['M2', 'M3', 'E1'],
   split_with: ['Pinnacle Business Brokers', 'Apex Advisors', 'Self'],
+  // Finance & Insurance OS
+  product_code: ['EFP-01', 'BTL-02', 'CVC-03'],
+  provider: ['In-house', 'Partner insurer', 'In-house'],
+  terms_version: ['v3.1', 'v2.0', 'v1.4'],
+  product: ['Equipment Finance Plan', 'Business Term Loan', 'Commercial Vehicle Cover'],
+  id_last4: ['4821', '9173', '0456'],
+  rejection_reason: ['Income below the product minimum', 'Incomplete documents', 'Outside risk appetite'],
+  account_number: ['LA-100245', 'LA-100246', 'CA-200118'],
+  counterparty: ['Iyer Precision Components', 'Kapoor Foods & Beverages', 'Reddy Logistics'],
+  counterparty_account: ['XXXX4821', 'XXXX9173', 'XXXX0456'],
+  external_reference: ['UTR2026061400123', 'NEFT-88213', 'IMPS-45177'],
+  statement_period: ['Jun 2026', 'May 2026', 'Q1 FY 2026-27'],
+  reference_number: ['LN-2026-0141', 'POL-2026-0388', 'CLM-2026-0052'],
+  linked_reference: ['POL-2026-0388', 'LN-2026-0141', 'POL-2026-0388'],
+  collateral: ['CNC machining centre', 'Fleet of 6 trucks', 'Delivery van'],
+  beneficiary: ['The borrower', 'Kapoor Foods & Beverages', 'Reddy Logistics'],
+  claim_cause: ['Collision damage', 'Theft of equipment', 'Flood damage'],
+  assessor: ['Meera Pillai', 'Rahul Verma', 'Karthik Subramanian'],
+  application_ref: ['AP-0001', 'AP-0002', 'PLC-0002'],
+  jurisdiction: ['India', 'India', 'India'],
+  regulator: ['Financial services regulator', 'Financial intelligence unit', 'Registrar of companies'],
+  requirement: ['Customer due diligence', 'Suspicious transaction reporting', 'Annual return'],
+  filing_reference: ['FIL-2026-0012', 'FIL-2026-0019', 'FIL-2026-0027'],
 };
 const SUB_TEXT: Record<string, Record<string, string[]>> = {
   'privacy-expert-data-protection-officer': { regulation: ['DPDP Act 2023', 'GDPR', 'DPDP Rules 2025'] },
@@ -308,10 +338,14 @@ const NUMS: Record<string, number[]> = {
   participants: [24, 18, 40], employees: [180, 45, 320], employees_covered: [180, 45, 320], employees_surveyed: [150, 40, 260],
   headcount: [180, 45, 320], current_headcount: [180, 45, 320], required_headcount: [195, 52, 300], carbon: [410, 180, 75],
   sites: [3, 1, 2], steps: [7, 5, 9], sections: [8, 5, 12], page_limit: [40, 25, 60], bags_removed: [18, 9, 26],
+  // Finance & Insurance OS
+  risk_score: [42, 68, 25], credit_score: [742, 688, 801], missed_payments: [0, 2, 0], term_months: [60, 36, 12],
+  min_term_months: [12, 6, 12], max_term_months: [84, 60, 36],
 };
 const PCTS: Record<string, number[]> = {
   probability: [60, 35, 90], variance: [-4, 6, 2], commission_rate: [3, 2.5, 4], split_rate: [50, 40, 50],
   interest_rate: [10.5, 9.25, 12], reduction_target: [15, 20, 10], growth_target: [20, 15, 30],
+  debt_to_income: [32, 45, 28], loan_to_value: [70, 80, 60],
 };
 
 function prose(f: FieldDef, title: string, who: string): string {
@@ -344,6 +378,7 @@ function valueFor(
       const base = pick3([1250000, 480000, 3200000]);
       if (/high|max/.test(f.key)) return Math.round(base * 1.35);
       if (/fee|commission|emd|security|saving|burn|monthly|overdue/.test(f.key)) return Math.round(base / 5);
+      if (/instalment/.test(f.key)) return Math.round(base / 40);
       return base;
     }
     case 'date':

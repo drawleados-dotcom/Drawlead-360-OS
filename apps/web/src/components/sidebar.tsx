@@ -7,9 +7,10 @@ import { Briefcase, Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sp
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, CONSULTING, HEALTH, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONFIGURABLE_PRODUCTS, CONSTRUCTION, FINANCE_INSURANCE, HEALTH, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
 import { techProductFor } from '@/lib/tech-products';
 import { consultingProductName } from '@/lib/consulting-products';
+import { fiProductName } from '@/lib/fi-products';
 import { useConsultingWorkspace } from '@/lib/consulting';
 import { TECH_NAV } from '@/lib/tech-nav';
 import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
@@ -232,8 +233,10 @@ export function Sidebar() {
   const auto = hasProduct(AUTOMOTIVE);
   const psvc = hasProduct(PROPERTY_SERVICES);
   const tech = hasProduct(TECH);
-  // Consulting OS: the operations come from the configuration the Super Admin published for this sub-category.
-  const consulting = hasProduct(CONSULTING);
+  // Consulting OS and Finance & Insurance OS: the operations come from the configuration the Super Admin published for this sub-category.
+  const consulting = CONFIGURABLE_PRODUCTS.some((p) => hasProduct(p));
+  const financeOs = hasProduct(FINANCE_INSURANCE);
+  const configurableOsLabel = financeOs ? 'Finance & Insurance OS' : 'Consulting OS';
   const { workspace: consultingWs } = useConsultingWorkspace();
   const consultingOps: GroupChild[] = consulting && consultingWs ? consultingWs.operations.map((o) => ({ href: o.href, label: o.label, icon: o.icon })) : [];
   const consultingDashboard: NavItem | null = consulting && consultingWs?.dashboard ? { href: consultingWs.dashboard.href, label: consultingWs.dashboard.label, icon: consultingWs.dashboard.icon } : null;
@@ -394,7 +397,7 @@ export function Sidebar() {
       )}
       {consulting && (
         <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-200" title={consultingWs?.subcategory}>
-          <Briefcase className="h-4 w-4 shrink-0 text-indigo-300" /> <span className="truncate">{consultingWs?.name ?? consultingProductName(activeBusiness?.industryKey)}</span>
+          <Briefcase className="h-4 w-4 shrink-0 text-indigo-300" /> <span className="truncate">{consultingWs?.name ?? (financeOs ? fiProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey))}</span>
         </div>
       )}
 
@@ -445,7 +448,7 @@ export function Sidebar() {
 
         {consultingDashboard && (
           <div className="space-y-1">
-            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-300/80">Consulting OS</p>
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-300/80">{configurableOsLabel}</p>
             <NavLink item={consultingDashboard} active={pathname === consultingDashboard.href} />
           </div>
         )}

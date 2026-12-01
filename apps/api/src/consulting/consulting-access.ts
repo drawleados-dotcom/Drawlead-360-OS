@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/com
 import { OsModuleKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, TenantContext } from '../common/types';
-import { consultingProductName } from './consulting-products';
+import { osCategoryOf } from './os-categories';
 import { RecordSchema } from './os-schema';
 import { canSee, parseSnapshot, toWorkspaceOp, WorkspaceOp } from './os-runtime';
 
@@ -85,8 +85,8 @@ export class ConsultingAccess {
     const ctx = { roleSlugs, hidden, has: (p: string) => this.can(tenant, user, p), superAdmin: user.isSuperAdmin };
     return {
       industryKey,
-      name: version?.name ?? consultingProductName(industryKey),
-      subcategory: industry?.subIndustry ?? 'Consulting',
+      name: version?.name ?? osCategoryOf(industryKey)?.productName(industryKey) ?? 'Workspace',
+      subcategory: industry?.subIndustry ?? osCategoryOf(industryKey)?.name ?? '',
       version: version?.version ?? 0,
       publishedAt: cfg?.publishedAt ?? null,
       all,

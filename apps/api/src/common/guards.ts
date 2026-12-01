@@ -52,14 +52,15 @@ export class PermissionsGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     // Product gate applies to everyone, super-admins included: a Health OS
     // route never runs against a business that doesn't have Health OS.
-    const product = this.reflector.getAllAndOverride<string | undefined>(PRODUCT_KEY, [
+    const products = this.reflector.getAllAndOverride<string | string[] | undefined>(PRODUCT_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (product) {
+    const needed = products === undefined ? [] : Array.isArray(products) ? products : [products];
+    if (needed.length) {
       const tenant = context.switchToHttp().getRequest<RequestWithUser>().tenant;
-      if (!tenant?.products.includes(product)) {
-        throw new ForbiddenException(`This feature requires the ${product} product for this business`);
+      if (!needed.some((p) => tenant?.products.includes(p))) {
+        throw new ForbiddenException(`This feature requires the ${needed.join(' or ')} product for this business`);
       }
     }
 

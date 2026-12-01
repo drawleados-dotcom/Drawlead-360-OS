@@ -24,7 +24,8 @@ export const PROPERTY_SERVICES = 'property-services' as const;
 export const TECH = 'tech' as const;
 export const PRINT = 'print' as const;
 export const CONSULTING = 'consulting' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING;
+export const FINANCE_INSURANCE = 'finance-insurance' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE;
 
 /** Printers, embroidery, promotional products and sign makers (Advertising & Marketing category). */
 export const PRINT_KEYS = [
@@ -247,7 +248,19 @@ export const PRODUCTS: ProductDef[] = [
     keys: [],
     roles: ['practice-manager', 'consultant', 'consulting-associate'],
   },
+  {
+    // Finance & Insurance OS: all 35 Finance & Insurance sub-categories. Runs on
+    // the same configurable-OS runtime as Consulting OS (src/consulting/): the
+    // operations come from the configuration the Super Admin publishes.
+    key: FINANCE_INSURANCE,
+    categories: ['finance-and-insurance'],
+    keys: [],
+    roles: [],
+  },
 ];
+
+/** Products whose workspace is assembled from a Super Admin-published configuration. */
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE];
 
 /** Products activated for an industry key (e.g. "construction.carpenter"). */
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
