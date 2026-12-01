@@ -1190,6 +1190,51 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: ['portal.view'],
   },
   {
+    // Manufacturing OS only (see PRODUCT_ONLY_ROLES)
+    name: 'Manufacturing Manager',
+    slug: 'manufacturing-manager',
+    description: 'Oversees production, inventory, quality, equipment, team access and operational reporting for the manufacturing business.',
+    permissions: [
+      ...CONSULT_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.customer.read', 'sales.customer.manage',
+      'operations.project.read', 'operations.task.read', 'operations.task.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.attendance.read', 'management.report.read',
+    ],
+  },
+  {
+    name: 'Production Planner',
+    slug: 'production-planner',
+    description: 'Plans production, schedules work centers and maintains sales order and work order records.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export', 'operations.project.read', 'operations.task.read', 'operations.task.manage'],
+  },
+  {
+    name: 'Shop Floor Operator',
+    slug: 'shop-floor-operator',
+    description: 'Updates assigned shop-floor work orders, quantities, production stages and downtime records.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.project.read', 'consult.data.all'],
+  },
+  {
+    name: 'Quality Inspector',
+    slug: 'quality-inspector',
+    description: 'Records incoming, in-process and finished-product inspections, defects and corrective actions.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.record.approve', 'consult.report.read', 'consult.data.all'],
+  },
+  {
+    name: 'Inventory Manager',
+    slug: 'inventory-manager',
+    description: 'Maintains material, warehouse, supplier, procurement and stock movement records.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.record.approve', 'consult.report.read', 'consult.data.all'],
+  },
+  {
+    name: 'Maintenance Technician',
+    slug: 'maintenance-technician',
+    description: 'Maintains equipment profiles, preventive maintenance, breakdown and repair records.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all'],
+  },
+  {
     // Construction OS + Real Estate OS + Advertising & Marketing OS + Agriculture OS buyers (see PRODUCT_ONLY_ROLES).
     name: 'Client',
     slug: 'client',

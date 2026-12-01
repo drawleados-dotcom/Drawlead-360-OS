@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { AlertTriangle, CalendarClock, ClipboardList, Contact, FileText, FolderKanban, Receipt, ShieldAlert, Wallet } from 'lucide-react';
+import { AlertTriangle, CalendarClock, ClipboardList, Contact, Factory, FileText, FolderKanban, PackageOpen, Receipt, ShieldAlert, Wallet, Wrench } from 'lucide-react';
 import { fmtDateTime, useConsultingWorkspace } from '@/lib/consulting';
 import { Card } from '@/components/ui';
 import { fmtDate, SectionTitle, Stat, StateCard, useApiData, useMoney } from '@/components/kit';
@@ -10,7 +10,7 @@ import { OpGate } from '@/components/consulting/shared';
 import { cn } from '@/lib/cn';
 import { FinanceKpis, FinanceOverview } from '@/components/consulting/fi-dashboard';
 import { useSession } from '@/lib/session';
-import { CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING } from '@/lib/products';
+import { CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING } from '@/lib/products';
 
 interface Dashboard {
   name: string;
@@ -42,12 +42,15 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
   const opHref = (kind: string) => workspace?.operations.find((o) => o.kind === kind)?.href;
   const legal = hasProduct(LEGAL_ACCOUNTING);
   const finance = hasProduct(FINANCE_INSURANCE);
-  const accent = legal
+  const manufacturing = hasProduct(MANUFACTURING);
+  const accent = manufacturing
+    ? { shell: 'from-amber-600 via-orange-600 to-rose-700', eyebrow: 'text-amber-100', sub: 'text-orange-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
+    : legal
     ? { shell: 'from-slate-950 via-teal-950 to-emerald-900', eyebrow: 'text-teal-100', sub: 'text-teal-50', icon: 'bg-white/10 text-teal-100', glow: 'text-white/5' }
     : finance
       ? { shell: 'from-emerald-700 via-teal-700 to-cyan-800', eyebrow: 'text-emerald-100', sub: 'text-emerald-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
       : { shell: 'from-indigo-700 via-violet-700 to-blue-800', eyebrow: 'text-indigo-100', sub: 'text-indigo-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' };
-  const HeaderIcon = iconFor(icon);
+  const HeaderIcon = manufacturing ? Factory : iconFor(icon);
 
   return (
     <div className="space-y-5">
@@ -66,6 +69,7 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
         {d && (
           <div className="space-y-6">
             {d.fi && <FinanceOverview fi={d.fi} />}
+            {manufacturing && <ManufacturingOverview operations={d.operations} />}
             {d.fi && <SectionTitle>Workspace</SectionTitle>}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Stat icon={ClipboardList} label="Open items across operations" value={d.totals.open} tint="bg-indigo-50 text-indigo-600" />
@@ -89,7 +93,7 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
                     return (
                       <Link key={o.key} href={`/consulting/m/${o.key}`}>
                         <Card className="flex h-full items-center gap-3 p-4 transition-shadow hover:shadow-md">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600"><Icon className="h-[18px] w-[18px]" /></div>
+                          <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', manufacturing ? 'bg-orange-50 text-orange-600' : 'bg-indigo-50 text-indigo-600')}><Icon className="h-[18px] w-[18px]" /></div>
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-sm font-semibold text-slate-800">{o.label}</div>
                             <div className="text-xs text-slate-500">
@@ -181,6 +185,27 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
         )}
       </StateCard>
     </div>
+  );
+}
+
+function ManufacturingOverview({ operations }: { operations: Dashboard['operations'] }) {
+  const op = (key: string) => operations.find((item) => item.key === key);
+  const work = op('mfg-work-orders');
+  const orders = op('mfg-sales-orders');
+  const stock = op('mfg-inventory-procurement');
+  const quality = op('mfg-quality-compliance');
+  const maintenance = op('mfg-equipment-maintenance');
+  return (
+    <section>
+      <SectionTitle>Factory floor snapshot</SectionTitle>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {work && <Stat icon={Factory} label="Work orders in progress" value={work.open} hint={`${work.total} work orders recorded`} href={`/consulting/m/${work.key}`} tint="bg-orange-50 text-orange-600" />}
+        {orders && <Stat icon={ClipboardList} label="Orders to fulfill" value={orders.open} hint={`${orders.overdue} overdue for delivery`} href={`/consulting/m/${orders.key}`} tint={orders.overdue ? 'bg-red-50 text-red-600' : 'bg-sky-50 text-sky-600'} />}
+        {stock && <Stat icon={PackageOpen} label="Inventory & procurement" value={stock.open} hint={`${stock.total} stock and purchase records`} href={`/consulting/m/${stock.key}`} tint="bg-amber-50 text-amber-700" />}
+        {quality && <Stat icon={ShieldAlert} label="Quality inspections" value={quality.open} hint={`${quality.overdue} overdue inspections`} href={`/consulting/m/${quality.key}`} tint={quality.overdue ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'} />}
+        {maintenance && <Stat icon={Wrench} label="Equipment maintenance" value={maintenance.open} hint={`${maintenance.overdue} overdue service items`} href={`/consulting/m/${maintenance.key}`} tint={maintenance.overdue ? 'bg-red-50 text-red-600' : 'bg-violet-50 text-violet-600'} />}
+      </div>
+    </section>
   );
 }
 

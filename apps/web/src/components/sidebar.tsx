@@ -7,11 +7,12 @@ import { Briefcase, Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sp
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONFIGURABLE_PRODUCTS, CONSTRUCTION, FINANCE_INSURANCE, HEALTH, LEGAL_ACCOUNTING, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONFIGURABLE_PRODUCTS, CONSTRUCTION, FINANCE_INSURANCE, HEALTH, LEGAL_ACCOUNTING, MANUFACTURING, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
 import { techProductFor } from '@/lib/tech-products';
 import { consultingProductName } from '@/lib/consulting-products';
 import { fiProductName } from '@/lib/fi-products';
 import { laProductName } from '@/lib/la-products';
+import { manufacturingProductName } from '@/lib/manufacturing-products';
 import { useConsultingWorkspace } from '@/lib/consulting';
 import { TECH_NAV } from '@/lib/tech-nav';
 import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
@@ -238,8 +239,9 @@ export function Sidebar() {
   const consulting = CONFIGURABLE_PRODUCTS.some((p) => hasProduct(p));
   const financeOs = hasProduct(FINANCE_INSURANCE);
   const legalOs = hasProduct(LEGAL_ACCOUNTING);
-  const configurableOsLabel = financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
-  const configurableName = financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
+  const manufacturingOs = hasProduct(MANUFACTURING);
+  const configurableOsLabel = manufacturingOs ? 'Manufacturing OS' : financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
+  const configurableName = manufacturingOs ? manufacturingProductName(activeBusiness?.industryKey) : financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
   const { workspace: consultingWs } = useConsultingWorkspace();
   const consultingOps: GroupChild[] = consulting && consultingWs ? consultingWs.operations.map((o) => ({ href: o.href, label: o.label, icon: o.icon })) : [];
   const consultingDashboard: NavItem | null = consulting && consultingWs?.dashboard ? { href: consultingWs.dashboard.href, label: consultingWs.dashboard.label, icon: consultingWs.dashboard.icon } : null;
@@ -399,8 +401,8 @@ export function Sidebar() {
         </div>
       )}
       {consulting && (
-        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-200" title={consultingWs?.subcategory}>
-          <Briefcase className="h-4 w-4 shrink-0 text-indigo-300" /> <span className="truncate">{consultingWs?.name ?? configurableName}</span>
+        <div className={cn('lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold', manufacturingOs ? 'bg-amber-500/15 text-amber-200' : 'bg-indigo-500/15 text-indigo-200')} title={consultingWs?.subcategory}>
+          <Briefcase className={cn('h-4 w-4 shrink-0', manufacturingOs ? 'text-amber-300' : 'text-indigo-300')} /> <span className="truncate">{consultingWs?.name ?? configurableName}</span>
         </div>
       )}
 

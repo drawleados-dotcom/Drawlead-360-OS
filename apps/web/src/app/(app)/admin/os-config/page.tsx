@@ -108,27 +108,29 @@ function OsConfigManager() {
       {/* Step 2: sub-category */}
       {category && (
         <section>
-          <StepTitle n={2} title="Select sub-category" hint="Each sub-category has its own operations, names, order and roles. Editing one never changes another." />
+          {category === 'manufacturing' ? (
+            <div className="mb-4 flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <h2 className="text-base font-semibold text-slate-900">Manufacturing</h2>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-600">{sub ? 1 : 0} / {subs?.length ?? 29}</span>
+            </div>
+          ) : <StepTitle n={2} title="Select sub-category" hint="Each sub-category has its own operations, names, order and roles. Editing one never changes another." />}
           {!subs ? <Card className="p-6 text-center text-sm text-slate-400">Loading…</Card> : (
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className={cn('grid gap-2', category === 'manufacturing' ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4')}>
               {subs.map((s) => {
                 const selected = s.industryKey === sub;
                 return (
                   <button
                     key={s.industryKey}
                     onClick={() => go(category, selected ? null : s.industryKey)}
-                    className={cn('rounded-xl border px-4 py-3 text-left transition-colors', selected ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500' : 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/40')}
+                    className={cn('rounded-xl border px-4 py-3 text-left transition-colors', category === 'manufacturing' && 'flex min-h-12 items-center justify-between gap-3 rounded-lg', selected ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500' : 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/40')}
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className={cn(category === 'manufacturing' ? 'min-w-0 flex-1' : 'flex items-start justify-between gap-2')}>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">{selected && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />}<span className="truncate">{s.subcategory}</span></div>
-                        <div className="truncate text-xs text-slate-500">{s.osName ?? '—'} · {s.operations} operations</div>
+                        <div className="flex items-center gap-1.5 text-sm font-medium text-slate-700">{selected && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />}<span className="truncate">{s.subcategory}</span></div>
+                        {category !== 'manufacturing' && <div className="truncate text-xs text-slate-500">{s.osName ?? '—'} · {s.operations} operations</div>}
                       </div>
                     </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <StatusChip status={s.status} version={s.publishedVersion} />
-                      <span className="text-[11px] text-slate-400">{s.businesses} organisation{s.businesses === 1 ? '' : 's'}</span>
-                    </div>
+                    {category === 'manufacturing' ? <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" /> : <div className="mt-2 flex flex-wrap items-center gap-2"><StatusChip status={s.status} version={s.publishedVersion} /><span className="text-[11px] text-slate-400">{s.businesses} organisation{s.businesses === 1 ? '' : 's'}</span></div>}
                   </button>
                 );
               })}

@@ -99,6 +99,13 @@ const PROJECT_PLAN: { status: 'ACTIVE' | 'COMPLETED' | 'PLANNING'; start: number
 
 // ── Operation records ────────────────────────────────────────────────────────
 const TITLES: Record<string, string[]> = {
+  'mfg-products-bom': ['Precision pump assembly', 'Industrial valve housing', 'Control panel enclosure'],
+  'mfg-sales-orders': ['Iyer Components order SO-1048', 'Kapoor Foods order SO-1049', 'Nair Textiles order SO-1050'],
+  'mfg-production-planning': ['Week 24 pump assembly schedule', 'Valve housing line plan', 'Control panel shift plan'],
+  'mfg-work-orders': ['WO-2041 · pump assembly', 'WO-2042 · valve housing', 'WO-2043 · control panel'],
+  'mfg-inventory-procurement': ['Stainless steel sheet · lot SS-482', 'Motor assemblies · PO-3081', 'Packaging cartons · GRN-1192'],
+  'mfg-quality-compliance': ['Incoming steel inspection · lot SS-482', 'Pump pressure test · batch P-2406', 'Final panel inspection · batch CP-118'],
+  'mfg-equipment-maintenance': ['CNC lathe · preventive service', 'Press line 2 · vibration check', 'Compressor 4 · filter replacement'],
   engagements: ['Strategy advisory retainer', 'Operations diagnostic', 'Leadership coaching programme'],
   contracts: ['Engagement letter 2026', 'Mutual NDA', 'Statement of work: phase 2'],
   'business-assessments': ['Full business review', 'Sales & marketing assessment', 'Finance function review'],

@@ -10,6 +10,8 @@ import { FI_CATALOG, FI_DEFAULT_OPERATIONS, fiSuggestedFor } from '../finance-in
 import { FI_CATEGORY, FI_CATEGORY_NAME, fiProductName } from '../finance-insurance/fi-products';
 import { LA_CATALOG, LA_DEFAULT_LABELS, laDefaultOperations, laSuggestedFor } from '../legal-accounting/la-catalog';
 import { LA_CATEGORY, LA_CATEGORY_NAME, laProductName } from '../legal-accounting/la-products';
+import { MANUFACTURING_CATALOG, MANUFACTURING_DEFAULT_OPERATIONS, manufacturingSuggestedFor } from '../manufacturing/manufacturing-catalog';
+import { MANUFACTURING_CATEGORY, MANUFACTURING_CATEGORY_NAME, manufacturingProductName } from '../manufacturing/manufacturing-products';
 
 export interface ConfigurableCategory {
   slug: string;
@@ -20,18 +22,35 @@ export interface ConfigurableCategory {
   defaultOperations(industryKey: string): string[];
   /** Sidebar names the first published version gives some operations (module key → name). */
   defaultLabels?: Record<string, string>;
+  /** Starting role access by operation (empty means all roles with permissions). */
+  defaultRoles?: Record<string, string[]>;
 }
 
 export const OS_CATEGORIES: ConfigurableCategory[] = [
   { slug: CONSULTING_CATEGORY, name: CONSULTING_CATEGORY_NAME, productName: consultingProductName, defaultOperations: (k) => consultingDefaults(subSlugOf(k)) },
   { slug: FI_CATEGORY, name: FI_CATEGORY_NAME, productName: fiProductName, defaultOperations: () => [...FI_DEFAULT_OPERATIONS] },
   { slug: LA_CATEGORY, name: LA_CATEGORY_NAME, productName: laProductName, defaultOperations: laDefaultOperations, defaultLabels: LA_DEFAULT_LABELS },
+  {
+    slug: MANUFACTURING_CATEGORY,
+    name: MANUFACTURING_CATEGORY_NAME,
+    productName: manufacturingProductName,
+    defaultOperations: () => [...MANUFACTURING_DEFAULT_OPERATIONS],
+    defaultRoles: {
+      'mfg-products-bom': ['owner', 'admin', 'manufacturing-manager', 'production-planner'],
+      'mfg-sales-orders': ['owner', 'admin', 'manufacturing-manager', 'production-planner'],
+      'mfg-production-planning': ['owner', 'admin', 'manufacturing-manager', 'production-planner'],
+      'mfg-work-orders': ['owner', 'admin', 'manufacturing-manager', 'production-planner', 'shop-floor-operator'],
+      'mfg-inventory-procurement': ['owner', 'admin', 'manufacturing-manager', 'inventory-manager'],
+      'mfg-quality-compliance': ['owner', 'admin', 'manufacturing-manager', 'quality-inspector'],
+      'mfg-equipment-maintenance': ['owner', 'admin', 'manufacturing-manager', 'maintenance-technician'],
+    },
+  },
 ];
 
 export const CONFIGURABLE_CATEGORIES: string[] = OS_CATEGORIES.map((c) => c.slug);
 
 /** Every built-in operation (common + each category's own). Keys are unique across categories. */
-export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG];
+export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG];
 
 export function osCategoryOf(industryKey: string): ConfigurableCategory | undefined {
   const slug = industryKey.split('.')[0];
@@ -40,5 +59,5 @@ export function osCategoryOf(industryKey: string): ConfigurableCategory | undefi
 
 /** Sub-category slugs that start with this operation (the editor's "Suggested" filter). */
 export function suggestedFor(moduleKey: string): string[] {
-  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey), ...laSuggestedFor(moduleKey)])];
+  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey), ...laSuggestedFor(moduleKey), ...manufacturingSuggestedFor(moduleKey)])];
 }
