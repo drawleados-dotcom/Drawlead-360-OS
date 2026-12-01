@@ -55,7 +55,7 @@ export async function fillSportsLeisureSample(prisma: Prisma.TransactionClient |
   const cfg = await prisma.osConfiguration.findUnique({ where: { industryKey: p.industryKey }, select: { id: true, publishedVersion: true } });
   if (!cfg?.publishedVersion) return;
   const version = await prisma.osConfigurationVersion.findUnique({ where: { configurationId_version: { configurationId: cfg.id, version: cfg.publishedVersion } }, select: { items: true } });
-  const ops = parseSnapshot(version?.items).filter((o) => o.kind === 'RECORDS' && o.visible && o.schema && o.key.startsWith('sl-'));
+  const ops = (version ? parseSnapshot(version.items) : []).filter((o) => o.kind === 'RECORDS' && o.visible && o.schema && o.key.startsWith('sl-'));
   if (!ops.length) return;
   const already = await prisma.csRecord.count({ where: { businessId: p.businessId, moduleKey: { in: ops.map((o) => o.key) } } });
   if (already) return;

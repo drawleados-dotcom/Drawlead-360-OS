@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, PROPERTY_SERVICES, CONSTRUCTION, CONFIGURABLE_PRODUCTS, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE } from '../common/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, PROPERTY_SERVICES, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -15,6 +15,7 @@ import { fillAgricultureSample } from './agriculture';
 import { fillTransportSample } from './transport';
 import { fillRetailSample } from './retail';
 import { fillSportsLeisureSample } from './sports-leisure';
+import { fillFoodBeverageSample } from './food-beverage';
 import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
 
 /**
@@ -22,7 +23,7 @@ import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, Genera
  * an older version get the new (still empty) sections topped up next time
  * they are opened.
  */
-export const SAMPLE_DATA_VERSION = 12;
+export const SAMPLE_DATA_VERSION = 13;
 
 const logger = new Logger('SampleData');
 
@@ -48,11 +49,15 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
   const p = { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey, subIndustry: t.subIndustry };
   const where = { businessId: t.businessId };
 
-  const steps: [string, (tx: Prisma.TransactionClient) => Promise<void>][] = [
+  const steps: [string, (tx: Prisma.TransactionClient) => Promise<void>][] = products.includes(FOOD_BEVERAGE) ? [] : [
     ['sales', (tx) => ensureDemoLeads(tx, p)],
     ['marketing', (tx) => ensureDemoMarketing(tx, p)],
   ];
-  if (products.includes(SPORTS_LEISURE)) {
+  if (products.includes(FOOD_BEVERAGE)) {
+    steps.push(['food-beverage', async (tx) => {
+      await fillFoodBeverageSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(SPORTS_LEISURE)) {
     steps.push(['sports-leisure', async (tx) => {
       if (await tx.csRecord.count({ where: { businessId: t.businessId, moduleKey: { startsWith: 'sl-' } } })) return;
       await fillSportsLeisureSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
@@ -129,8 +134,9 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
       ['inventory', (tx) => fillInventory(tx, ctx)],
     );
   }
-  // Finance and HR for everyone (each only fills what is still empty).
-  steps.push(
+  // Food & Beverage demo tenants intentionally receive only their requested
+  // overview dataset; the existing shared finance/HR samples stay out of it.
+  if (!products.includes(FOOD_BEVERAGE)) steps.push(
     ['finance', (tx) => fillFinance(tx, ctx)],
     ['hr', (tx) => fillHr(tx, { ...ctx, staff: products.includes(HEALTH) ? 'health' : 'general' })],
   );

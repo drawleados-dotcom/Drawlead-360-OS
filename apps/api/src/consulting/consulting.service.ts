@@ -10,6 +10,8 @@ import { osCategoryOf } from './os-categories';
 import { FI_CATEGORY } from '../finance-insurance/fi-products';
 import { FI_DASHBOARD_KEYS, FinanceKpis, financeKpis } from '../finance-insurance/fi-dashboard';
 import { AE_CATEGORY } from '../architecture-engineering/ae-products';
+import { FOOD_BEVERAGE_CATEGORY } from '../food-beverage/food-beverage-products';
+import { foodBeverageDashboard } from '../food-beverage/food-beverage-dashboard';
 
 const DAY_MS = 86_400_000;
 const todayUtc = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
@@ -245,10 +247,26 @@ export class ConsultingService {
       };
     }
 
+    // Food & Beverage overview numbers are calculated from this tenant's
+    // published CRUD records; hidden or removed operations stay out of scope.
+    let foodBeverage = null as ReturnType<typeof foodBeverageDashboard> | null;
+    if (osCategoryOf(ws.industryKey)?.slug === FOOD_BEVERAGE_CATEGORY) {
+      const fbOps = ops.filter((o) => o.key.startsWith('fb-'));
+      const fbRows = canRecords && fbOps.length
+        ? await this.prisma.csRecord.findMany({
+            where: { AND: [{ businessId: t.businessId, moduleKey: { in: fbOps.map((o) => o.key) } }, scope] },
+            orderBy: { updatedAt: 'desc' }, take: 20000,
+            select: { id: true, moduleKey: true, title: true, status: true, data: true, updatedAt: true },
+          })
+        : [];
+      foodBeverage = foodBeverageDashboard(fbOps, fbRows);
+    }
+
     const names = await this.access.names(recent.map((e) => e.actorUserId));
     return {
       fi,
       ae,
+      foodBeverage,
       name: ws.name,
       subcategory: ws.subcategory,
       totals: {
