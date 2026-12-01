@@ -1,5 +1,6 @@
 /** Architecture & Engineering OS names for its 15 sub-categories. */
-import { subSlugOf } from './consulting-products';
+
+const CATEGORY = 'architecture-and-engineering';
 
 const NAMES: Record<string, string> = {
   '3d-modelling': '3D Modelling OS', architect: 'Architect OS', 'architectural-services': 'Architectural Services OS',
@@ -11,5 +12,6 @@ const NAMES: Record<string, string> = {
 };
 
 export function aeProductName(industryKey?: string | null): string {
-  return (industryKey && NAMES[subSlugOf(industryKey)]) || 'Architecture & Engineering OS';
+  const slug = industryKey?.startsWith(`${CATEGORY}.`) ? industryKey.slice(CATEGORY.length + 1) : '';
+  return NAMES[slug] || 'Architecture & Engineering OS';
 }
