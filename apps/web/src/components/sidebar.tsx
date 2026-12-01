@@ -7,7 +7,7 @@ import { Briefcase, Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sp
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, ARCHITECTURE_ENGINEERING, CONFIGURABLE_PRODUCTS, CONSTRUCTION, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, HEALTH, LEGAL_ACCOUNTING, MANUFACTURING, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, SPORTS_LEISURE, TECH, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ARCHITECTURE_ENGINEERING, CONFIGURABLE_PRODUCTS, CONSTRUCTION, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, HEALTH, LEGAL_ACCOUNTING, MANUFACTURING, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, SPORTS_LEISURE, TECH, TRANSPORT } from '@/lib/products';
 import { techProductFor } from '@/lib/tech-products';
 import { consultingProductName } from '@/lib/consulting-products';
 import { fiProductName } from '@/lib/fi-products';
@@ -17,6 +17,7 @@ import { aeProductName } from '@/lib/architecture-engineering-products';
 import { ebProductName } from '@/lib/event-business-products';
 import { sportsLeisureProductName } from '@/lib/sports-leisure-products';
 import { foodBeverageProductName } from '@/lib/food-beverage-products';
+import { animalsProductName } from '@/lib/animals-products';
 import { healthProductName } from '@/lib/health-products';
 import { useConsultingWorkspace } from '@/lib/consulting';
 import { TECH_NAV } from '@/lib/tech-nav';
@@ -253,8 +254,9 @@ export function Sidebar() {
   const eventOs = hasProduct(EVENT_BUSINESS);
   const sportsLeisureOs = hasProduct(SPORTS_LEISURE);
   const foodBeverageOs = hasProduct(FOOD_BEVERAGE);
-  const configurableOsLabel = foodBeverageOs ? 'Food & Beverage OS' : sportsLeisureOs ? 'Sports & Leisure OS' : eventOs ? 'Event & Business Service OS' : architectureOs ? 'Architecture & Engineering OS' : manufacturingOs ? 'Manufacturing OS' : financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
-  const configurableName = foodBeverageOs ? foodBeverageProductName(activeBusiness?.industryKey ?? '') : sportsLeisureOs ? sportsLeisureProductName(activeBusiness?.industryKey ?? '') : eventOs ? ebProductName(activeBusiness?.industryKey) : architectureOs ? aeProductName(activeBusiness?.industryKey) : manufacturingOs ? manufacturingProductName(activeBusiness?.industryKey) : financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
+  const animalsOs = hasProduct(ANIMALS);
+  const configurableOsLabel = animalsOs ? 'Animals OS' : foodBeverageOs ? 'Food & Beverage OS' : sportsLeisureOs ? 'Sports & Leisure OS' : eventOs ? 'Event & Business Service OS' : architectureOs ? 'Architecture & Engineering OS' : manufacturingOs ? 'Manufacturing OS' : financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
+  const configurableName = animalsOs ? animalsProductName(activeBusiness?.industryKey ?? '') : foodBeverageOs ? foodBeverageProductName(activeBusiness?.industryKey ?? '') : sportsLeisureOs ? sportsLeisureProductName(activeBusiness?.industryKey ?? '') : eventOs ? ebProductName(activeBusiness?.industryKey) : architectureOs ? aeProductName(activeBusiness?.industryKey) : manufacturingOs ? manufacturingProductName(activeBusiness?.industryKey) : financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
   const { workspace: consultingWs } = useConsultingWorkspace();
   const consultingOps: GroupChild[] = consulting && consultingWs ? consultingWs.operations.map((o) => ({ href: o.href, label: o.label, icon: o.icon })) : [];
   const consultingDashboard: NavItem | null = consulting && consultingWs?.dashboard ? { href: consultingWs.dashboard.href, label: consultingWs.dashboard.label, icon: consultingWs.dashboard.icon } : null;

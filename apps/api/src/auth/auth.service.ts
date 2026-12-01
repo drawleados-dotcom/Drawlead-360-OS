@@ -18,6 +18,7 @@ import { AuthUser, RequestMeta } from '../common/types';
 import { AccessService } from '../rbac/access.service';
 import { ADVERTISING_KEYS, PROPERTY_SERVICES_KEYS, REAL_ESTATE_KEYS } from '../common/products';
 import { FOOD_BEVERAGE_CATEGORY } from '../food-beverage/food-beverage-products';
+import { ANIMALS_CATEGORY } from '../animals/animals-products';
 import { LoginDto, RegisterDto } from './auth.dto';
 import { fillBusinessSample, SAMPLE_DATA_VERSION } from '../sample-data';
 
@@ -237,13 +238,16 @@ export class AuthService {
           await this.provisioning.createBusiness(tx, {
             accountId: account.id,
             ownerUserId: user.id,
-            name: industry.key.startsWith('sports-and-leisure.') ? 'ActiveLife Sports & Fitness Centre' : industry.key.startsWith(`${FOOD_BEVERAGE_CATEGORY}.`) ? 'Food & Beverage Demo' : `${industry.subIndustry} Demo`,
+            name: industry.key.startsWith(`${ANIMALS_CATEGORY}.`) ? 'HappyPaws Animal Care Centre' : industry.key.startsWith('sports-and-leisure.') ? 'ActiveLife Sports & Fitness Centre' : industry.key.startsWith(`${FOOD_BEVERAGE_CATEGORY}.`) ? 'Food & Beverage Demo' : `${industry.subIndustry} Demo`,
             slug: `demo-${industry.key.replace(/\./g, '-')}`,
             industryKey: industry.key,
-            ...(industry.key.startsWith('sports-and-leisure.') ? { branchName: 'Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : {}),
+            ...(industry.key.startsWith(`${ANIMALS_CATEGORY}.`) ? { branchName: 'HappyPaws Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith('sports-and-leisure.') ? { branchName: 'Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : {}),
           })
         ).business.id;
-      if (industry.key.startsWith('sports-and-leisure.')) {
+      if (industry.key.startsWith(`${ANIMALS_CATEGORY}.`)) {
+        await tx.business.update({ where: { id: businessId }, data: { name: 'HappyPaws Animal Care Centre' } });
+        await tx.branch.updateMany({ where: { businessId, isPrimary: true }, data: { name: 'HappyPaws Chennai Centre', city: 'Chennai', state: 'Tamil Nadu', country: 'IN', address: 'Chennai, Tamil Nadu, India' } });
+      } else if (industry.key.startsWith('sports-and-leisure.')) {
         await tx.branch.updateMany({
           where: { businessId, isPrimary: true },
           data: { name: 'Chennai Centre', city: 'Chennai', state: 'Tamil Nadu', country: 'IN', address: 'Chennai, Tamil Nadu, India' },
@@ -284,6 +288,7 @@ export class AuthService {
     // Food & Beverage's sample records are exclusive to /demoac's dedicated
     // demo login, even when other Drawlead demo users open this industry.
     if (biz.industryKey?.startsWith(`${FOOD_BEVERAGE_CATEGORY}.`) && authUser.email.toLowerCase() !== DEMO_EMAIL) return { seeded: false };
+    if (biz.industryKey?.startsWith(`${ANIMALS_CATEGORY}.`) && authUser.email.toLowerCase() !== DEMO_EMAIL) return { seeded: false };
     const version = isPlainObject(biz.settings) ? Number(biz.settings.sampleDataVersion ?? 0) : 0;
     if (!isDemoLogin && version >= SAMPLE_DATA_VERSION) return { seeded: false };
 

@@ -12,6 +12,7 @@ import { healthProductName } from './health-products';
 import { securityProductName } from './security-products';
 import { sportsLeisureProductName } from './sports-leisure-products';
 import { foodBeverageProductName } from './food-beverage-products';
+import { animalsProductName } from './animals-products';
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
@@ -33,10 +34,11 @@ export const EVENT_BUSINESS = 'event-business' as const;
 export const SECURITY = 'security' as const;
 export const SPORTS_LEISURE = 'sports-leisure' as const;
 export const FOOD_BEVERAGE = 'food-beverage' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE;
+export const ANIMALS = 'animals' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS;
 
 /** Products whose workspace is assembled from a Super Admin-published configuration (same runtime, /consulting routes). */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS];
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -95,6 +97,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: SECURITY, categories: ['security-and-investigation'], keys: [] },
   { key: SPORTS_LEISURE, categories: ['sports-and-leisure'], keys: [] },
   { key: FOOD_BEVERAGE, categories: ['food-and-beverage'], keys: [] },
+  { key: ANIMALS, categories: ['animals'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -422,6 +425,12 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     features: ['Customer and order records', 'Products, menu items and recipe notes', 'Production and preparation tracking', 'Inventory quantities and expiry dates', 'Suppliers and purchase records', 'Staff activities and food safety checks'],
     roles: ['Admin', 'Food Business Manager', 'Kitchen / Production Staff', 'Front Desk'],
   },
+  animals: {
+    key: 'animals', name: 'Animals OS',
+    tagline: 'Animal profiles, owners, appointments, care records, boarding, products, staff and suppliers in one lightweight workspace.',
+    features: ['Pet and owner records', 'Services and appointments', 'Informational care and vaccination history', 'Boarding facilities and reservations', 'Products, inventory and expiry dates', 'Staff, suppliers and procurement'],
+    roles: ['Admin', 'Veterinarian', 'Trainer / Groomer', 'Caretaker', 'Front Desk'],
+  },
 };
 
 export function activeProduct(industryKey?: string | null): ProductInfo | null {
@@ -457,5 +466,6 @@ export function activeProduct(industryKey?: string | null): ProductInfo | null {
   if (first === SECURITY) return { ...PRODUCTS.security, name: securityProductName(industryKey) };
   if (first === SPORTS_LEISURE) return { ...PRODUCTS['sports-leisure'], name: sportsLeisureProductName(industryKey ?? '') };
   if (first === FOOD_BEVERAGE) return { ...PRODUCTS['food-beverage'], name: foodBeverageProductName(industryKey ?? '') };
+  if (first === ANIMALS) return { ...PRODUCTS.animals, name: animalsProductName(industryKey ?? '') };
   return PRODUCTS[first];
 }

@@ -12,6 +12,8 @@ import { FI_DASHBOARD_KEYS, FinanceKpis, financeKpis } from '../finance-insuranc
 import { AE_CATEGORY } from '../architecture-engineering/ae-products';
 import { FOOD_BEVERAGE_CATEGORY } from '../food-beverage/food-beverage-products';
 import { foodBeverageDashboard } from '../food-beverage/food-beverage-dashboard';
+import { ANIMALS_CATEGORY } from '../animals/animals-products';
+import { animalsDashboard } from '../animals/animals-dashboard';
 
 const DAY_MS = 86_400_000;
 const todayUtc = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
@@ -262,11 +264,25 @@ export class ConsultingService {
       foodBeverage = foodBeverageDashboard(fbOps, fbRows);
     }
 
+    let animals = null as ReturnType<typeof animalsDashboard> | null;
+    if (osCategoryOf(ws.industryKey)?.slug === ANIMALS_CATEGORY) {
+      const animalOps = ops.filter((o) => o.key.startsWith('an-'));
+      const animalRows = canRecords && animalOps.length
+        ? await this.prisma.csRecord.findMany({
+            where: { AND: [{ businessId: t.businessId, moduleKey: { in: animalOps.map((o) => o.key) } }, scope] },
+            orderBy: { updatedAt: 'desc' }, take: 20000,
+            select: { id: true, moduleKey: true, title: true, status: true, data: true, updatedAt: true },
+          })
+        : [];
+      animals = animalsDashboard(animalOps, animalRows);
+    }
+
     const names = await this.access.names(recent.map((e) => e.actorUserId));
     return {
       fi,
       ae,
       foodBeverage,
+      animals,
       name: ws.name,
       subcategory: ws.subcategory,
       totals: {
