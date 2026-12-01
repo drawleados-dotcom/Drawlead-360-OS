@@ -18,6 +18,8 @@ import { EMPLOYMENT_ACTIVITIES_CATEGORY } from '../employment-activities/employm
 import { employmentActivitiesDashboard } from '../employment-activities/employment-activities-dashboard';
 import { ORGANIZATIONS_CATEGORY } from '../organizations/organizations-products';
 import { organizationsDashboard } from '../organizations/organizations-dashboard';
+import { REPAIR_CATEGORY } from '../repair/repair-products';
+import { repairDashboard } from '../repair/repair-dashboard';
 import { TRAVEL_CATEGORY } from '../travel/travel-products';
 import { travelDashboard } from '../travel/travel-dashboard';
 import { BNI_CATEGORY } from '../bni/bni-products';
@@ -313,6 +315,19 @@ export class ConsultingService {
       organizations = organizationsDashboard(orgOps, orgRows);
     }
 
+    let repair = null as ReturnType<typeof repairDashboard> | null;
+    if (osCategoryOf(ws.industryKey)?.slug === REPAIR_CATEGORY) {
+      const rpOps = ops.filter((o) => o.key.startsWith('rp-'));
+      const rpRows = canRecords && rpOps.length
+        ? await this.prisma.csRecord.findMany({
+            where: { AND: [{ businessId: t.businessId, moduleKey: { in: rpOps.map((o) => o.key) } }, scope] },
+            orderBy: { updatedAt: 'desc' }, take: 20000,
+            select: { id: true, moduleKey: true, title: true, status: true, data: true, updatedAt: true },
+          })
+        : [];
+      repair = repairDashboard(rpOps, rpRows);
+    }
+
     let travel = null as ReturnType<typeof travelDashboard> | null;
     if (osCategoryOf(ws.industryKey)?.slug === TRAVEL_CATEGORY) {
       const travelOps = ops.filter((o) => o.key.startsWith('tv-'));
@@ -360,6 +375,7 @@ export class ConsultingService {
       animals,
       employmentActivities,
       organizations,
+      repair,
       travel,
       bni,
       telecom,

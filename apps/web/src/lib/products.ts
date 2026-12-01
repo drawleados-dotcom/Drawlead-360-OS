@@ -16,6 +16,7 @@ import { animalsProductName } from './animals-products';
 import { artEntertainmentProductName } from './art-entertainment-products';
 import { employmentActivitiesProductName } from './employment-activities-products';
 import { organizationsProductName } from './organizations-products';
+import { repairProductName } from './repair-products';
 import { travelProductName } from './travel-products';
 import { bniProductName } from './bni-products';
 import { telecomProductName } from './telecom-products';
@@ -44,13 +45,14 @@ export const ANIMALS = 'animals' as const;
 export const ART_ENTERTAINMENT = 'art-entertainment' as const;
 export const EMPLOYMENT_ACTIVITIES = 'employment-activities' as const;
 export const ORGANIZATIONS = 'organizations' as const;
+export const REPAIR = 'repair' as const;
 export const TRAVEL = 'travel' as const;
 export const BNI = 'bni' as const;
 export const TELECOM = 'telecom' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS | typeof ART_ENTERTAINMENT | typeof EMPLOYMENT_ACTIVITIES | typeof TRAVEL | typeof ORGANIZATIONS | typeof TELECOM | typeof BNI;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS | typeof ART_ENTERTAINMENT | typeof EMPLOYMENT_ACTIVITIES | typeof TRAVEL | typeof ORGANIZATIONS | typeof TELECOM | typeof BNI | typeof REPAIR;
 
 /** Products whose workspace is assembled from a Super Admin-published configuration (same runtime, /consulting routes). */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, TRAVEL, ORGANIZATIONS, TELECOM, BNI];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, TRAVEL, ORGANIZATIONS, TELECOM, BNI, REPAIR];
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -113,6 +115,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: ART_ENTERTAINMENT, categories: ['art-and-entertainment'], keys: [] },
   { key: EMPLOYMENT_ACTIVITIES, categories: ['employment-activities'], keys: [] },
   { key: ORGANIZATIONS, categories: ['organizations-and-others'], keys: [] },
+  { key: REPAIR, categories: ['repair'], keys: [] },
   { key: TRAVEL, categories: ['travel'], keys: [] },
   { key: BNI, categories: ['bni'], keys: [] },
   { key: TELECOM, categories: ['telecommunications'], keys: [] },
@@ -462,6 +465,12 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     features: ['Clients and contact records', 'Service assignments and projects', 'Calendar, tasks and follow-ups', 'Documents and employment records', 'Candidates, applicants and vacancies', 'Interview scheduling and assessments'],
     roles: ['Admin', 'Employment Manager', 'Recruiter', 'HR Consultant', 'Employment Coordinator'],
   },
+  repair: {
+    key: 'repair', name: 'Repair OS',
+    tagline: 'Job cards, estimates, billing, spare parts, technician visits and AMC contracts in one repair workspace.',
+    features: ['Customer and equipment register', 'Job cards from intake to delivery', 'Estimates, invoices and payments', 'Spare parts stock and reorder alerts', 'Technician schedule and on-site visits', 'Warranty and AMC contracts'],
+    roles: ['Admin', 'Repair Manager', 'Technician', 'Front Desk Executive', 'Storekeeper'],
+  },
   organizations: {
     key: 'organizations', name: 'Organizations OS',
     tagline: 'Members, dues, events, fundraising, programs and follow-ups for chambers, networks and non-profits.',
@@ -527,6 +536,7 @@ export function activeProduct(industryKey?: string | null): ProductInfo | null {
   if (first === TRAVEL) return { ...PRODUCTS.travel, name: travelProductName(industryKey ?? '') };
   if (first === EMPLOYMENT_ACTIVITIES) return { ...PRODUCTS['employment-activities'], name: employmentActivitiesProductName(industryKey ?? '') };
   if (first === ORGANIZATIONS) return { ...PRODUCTS.organizations, name: organizationsProductName(industryKey ?? '') };
+  if (first === REPAIR) return { ...PRODUCTS.repair, name: repairProductName(industryKey ?? '') };
   if (first === TELECOM) return { ...PRODUCTS.telecom, name: telecomProductName(industryKey ?? '') };
   return PRODUCTS[first];
 }

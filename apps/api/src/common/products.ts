@@ -18,6 +18,7 @@ import { ANIMALS_CATEGORY } from '../animals/animals-products';
 import { ART_ENTERTAINMENT_CATEGORY } from '../art-entertainment/art-entertainment-products';
 import { EMPLOYMENT_ACTIVITIES_CATEGORY } from '../employment-activities/employment-activities-products';
 import { ORGANIZATIONS_CATEGORY } from '../organizations/organizations-products';
+import { REPAIR_CATEGORY } from '../repair/repair-products';
 import { TRAVEL_CATEGORY } from '../travel/travel-products';
 import { BNI_CATEGORY } from '../bni/bni-products';
 import { TELECOM_CATEGORY } from '../telecom/telecom-products';
@@ -46,9 +47,10 @@ export const ANIMALS = 'animals' as const;
 export const ART_ENTERTAINMENT = 'art-entertainment' as const;
 export const EMPLOYMENT_ACTIVITIES = 'employment-activities' as const;
 export const ORGANIZATIONS = 'organizations' as const;
+export const REPAIR = 'repair' as const;
 export const TRAVEL = 'travel' as const;
 export const BNI = 'bni' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS | typeof ART_ENTERTAINMENT | typeof EMPLOYMENT_ACTIVITIES | typeof TRAVEL | typeof ORGANIZATIONS | typeof TELECOM | typeof BNI;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS | typeof ART_ENTERTAINMENT | typeof EMPLOYMENT_ACTIVITIES | typeof TRAVEL | typeof ORGANIZATIONS | typeof TELECOM | typeof BNI | typeof REPAIR;
 export const TELECOM = 'telecom' as const;
 
 /** Printers, embroidery, promotional products and sign makers (Advertising & Marketing category). */
@@ -365,13 +367,21 @@ export const PRODUCTS: ProductDef[] = [
     keys: [],
     roles: ['organization-manager', 'membership-coordinator', 'fundraising-coordinator', 'event-coordinator'],
   },
+  {
+    // Repair OS: appliance, computer, furniture/upholstery, machinery and other repair
+    // businesses on the configurable records runtime.
+    key: REPAIR,
+    categories: [REPAIR_CATEGORY],
+    keys: [],
+    roles: ['repair-manager', 'repair-technician', 'repair-front-desk', 'repair-storekeeper'],
+  },
   { key: TRAVEL, categories: [TRAVEL_CATEGORY], keys: [], roles: [] },
   { key: BNI, categories: [BNI_CATEGORY], keys: [], roles: [] },
   { key: TELECOM, categories: [TELECOM_CATEGORY], keys: [], roles: [] },
 ];
 
 /** Products whose workspace is assembled from a Super Admin-published configuration. */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, TRAVEL, ORGANIZATIONS, TELECOM, BNI];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, TRAVEL, ORGANIZATIONS, TELECOM, BNI, REPAIR];
 
 /** Products activated for an industry key (e.g. "construction.carpenter"). */
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {

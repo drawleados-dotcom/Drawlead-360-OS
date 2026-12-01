@@ -10,12 +10,13 @@ import { OpGate } from '@/components/consulting/shared';
 import { cn } from '@/lib/cn';
 import { FinanceKpis, FinanceOverview } from '@/components/consulting/fi-dashboard';
 import { useSession } from '@/lib/session';
-import { ANIMALS, ARCHITECTURE_ENGINEERING, CONSULTING, EMPLOYMENT_ACTIVITIES, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, LEGAL_ACCOUNTING, MANUFACTURING, ORGANIZATIONS, TRAVEL, TELECOM, BNI } from '@/lib/products';
+import { ANIMALS, ARCHITECTURE_ENGINEERING, CONSULTING, EMPLOYMENT_ACTIVITIES, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, LEGAL_ACCOUNTING, MANUFACTURING, ORGANIZATIONS, REPAIR, TRAVEL, TELECOM, BNI } from '@/lib/products';
 import { ArchitectureKpis, ArchitectureOverview } from '@/components/consulting/ae-dashboard';
 import { FoodBeverageKpis, FoodBeverageOverview } from '@/components/consulting/food-beverage-dashboard';
 import { AnimalsKpis, AnimalsOverview } from '@/components/consulting/animals-dashboard';
 import { EmploymentActivitiesKpis, EmploymentActivitiesOverview } from '@/components/consulting/employment-activities-dashboard';
 import { OrganizationsKpis, OrganizationsOverview } from '@/components/consulting/organizations-dashboard';
+import { RepairKpis, RepairOverview } from '@/components/consulting/repair-dashboard';
 import { TravelKpis, TravelOverview } from '@/components/consulting/travel-dashboard';
 import { BniKpis, BniOverview } from '@/components/consulting/bni-dashboard';
 import { TelecomKpis, TelecomOverview } from '@/components/consulting/telecom-dashboard';
@@ -41,6 +42,7 @@ interface Dashboard {
   animals: AnimalsKpis | null;
   employmentActivities: EmploymentActivitiesKpis | null;
   organizations: OrganizationsKpis | null;
+  repair: RepairKpis | null;
   travel: TravelKpis | null;
   bni: BniKpis | null;
   telecom?: TelecomKpis | null;
@@ -65,6 +67,7 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
   const animals = hasProduct(ANIMALS);
   const employmentActivities = hasProduct(EMPLOYMENT_ACTIVITIES);
   const organizations = hasProduct(ORGANIZATIONS);
+  const repair = hasProduct(REPAIR);
   const travel = hasProduct(TRAVEL);
   const bni = hasProduct(BNI);
   const telecom = hasProduct(TELECOM);
@@ -86,6 +89,8 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
         ? { shell: 'from-red-700 via-rose-700 to-slate-800', eyebrow: 'text-red-100', sub: 'text-rose-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
       : travel
         ? { shell: 'from-sky-700 via-cyan-700 to-teal-800', eyebrow: 'text-sky-100', sub: 'text-sky-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
+      : repair
+        ? { shell: 'from-cyan-700 via-blue-800 to-slate-900', eyebrow: 'text-cyan-100', sub: 'text-sky-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
       : organizations
         ? { shell: 'from-rose-600 via-fuchsia-700 to-indigo-800', eyebrow: 'text-rose-100', sub: 'text-fuchsia-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
       : employmentActivities
@@ -117,6 +122,7 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
             {d.animals && <AnimalsOverview kpis={d.animals} />}
             {d.employmentActivities && <EmploymentActivitiesOverview kpis={d.employmentActivities} />}
             {d.organizations && <OrganizationsOverview kpis={d.organizations} />}
+            {d.repair && <RepairOverview kpis={d.repair} />}
             {d.travel && <TravelOverview kpis={d.travel} />}
             {d.bni && <BniOverview kpis={d.bni} />}
             {d.telecom && <TelecomOverview kpis={d.telecom} />}

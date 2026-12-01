@@ -1347,6 +1347,27 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.document.manage', 'consult.meeting.read', 'consult.meeting.manage'],
   },
   {
+    // Repair OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Repair Manager', slug: 'repair-manager',
+    description: 'Runs the workshop: job cards, technicians, estimates and billing, spare parts, visits and AMC contracts.',
+    permissions: [...CONSULT_ALL, 'sales.dashboard.view', 'sales.lead.read', 'sales.customer.read', 'finance.invoice.read', 'finance.payment.read', 'management.report.read'],
+  },
+  {
+    name: 'Repair Technician', slug: 'repair-technician',
+    description: 'Diagnoses and repairs items, updates job cards, uses spare parts and completes service visits.',
+    permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.document.read', 'consult.meeting.read'],
+  },
+  {
+    name: 'Front Desk Executive', slug: 'repair-front-desk',
+    description: 'Registers customers and items, opens job cards, sends estimates, collects payments and books visits.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export'],
+  },
+  {
+    name: 'Storekeeper', slug: 'repair-storekeeper',
+    description: 'Maintains spare parts stock, reorder levels, suppliers and bin locations.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read'],
+  },
+  {
     // Organizations & Others OS only (see PRODUCT_ONLY_ROLES).
     name: 'Organization Manager', slug: 'organization-manager',
     description: 'Runs the organization: members, memberships and dues, events, fundraising, programs and reports.',

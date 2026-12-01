@@ -23,6 +23,8 @@ import { EMPLOYMENT_ACTIVITIES_CATEGORY } from '../employment-activities/employm
 import { EMPLOYMENT_ACTIVITIES_DEMO_BRANCH, EMPLOYMENT_ACTIVITIES_DEMO_NAME } from '../sample-data/employment-activities';
 import { ORGANIZATIONS_CATEGORY } from '../organizations/organizations-products';
 import { ORGANIZATIONS_DEMO_BRANCH, ORGANIZATIONS_DEMO_NAME } from '../sample-data/organizations';
+import { REPAIR_CATEGORY } from '../repair/repair-products';
+import { REPAIR_DEMO_BRANCH, REPAIR_DEMO_NAME } from '../sample-data/repair';
 import { LoginDto, RegisterDto } from './auth.dto';
 import { fillBusinessSample, SAMPLE_DATA_VERSION } from '../sample-data';
 
@@ -242,13 +244,16 @@ export class AuthService {
           await this.provisioning.createBusiness(tx, {
             accountId: account.id,
             ownerUserId: user.id,
-            name: industry.key.startsWith(`${ORGANIZATIONS_CATEGORY}.`) ? ORGANIZATIONS_DEMO_NAME : industry.key.startsWith(`${EMPLOYMENT_ACTIVITIES_CATEGORY}.`) ? EMPLOYMENT_ACTIVITIES_DEMO_NAME : industry.key.startsWith(`${ANIMALS_CATEGORY}.`) ? 'HappyPaws Animal Care Centre' : industry.key.startsWith('art-and-entertainment.') ? 'Rhythm & Canvas Creative Studio' : industry.key.startsWith('travel.') ? 'WanderWise Travels' : industry.key.startsWith('bni.') ? 'Prime Connect Professionals' : industry.key.startsWith('sports-and-leisure.') ? 'ActiveLife Sports & Fitness Centre' : industry.key.startsWith(`${FOOD_BEVERAGE_CATEGORY}.`) ? 'Food & Beverage Demo' : `${industry.subIndustry} Demo`,
+            name: industry.key.startsWith(`${REPAIR_CATEGORY}.`) ? REPAIR_DEMO_NAME : industry.key.startsWith(`${ORGANIZATIONS_CATEGORY}.`) ? ORGANIZATIONS_DEMO_NAME : industry.key.startsWith(`${EMPLOYMENT_ACTIVITIES_CATEGORY}.`) ? EMPLOYMENT_ACTIVITIES_DEMO_NAME : industry.key.startsWith(`${ANIMALS_CATEGORY}.`) ? 'HappyPaws Animal Care Centre' : industry.key.startsWith('art-and-entertainment.') ? 'Rhythm & Canvas Creative Studio' : industry.key.startsWith('travel.') ? 'WanderWise Travels' : industry.key.startsWith('bni.') ? 'Prime Connect Professionals' : industry.key.startsWith('sports-and-leisure.') ? 'ActiveLife Sports & Fitness Centre' : industry.key.startsWith(`${FOOD_BEVERAGE_CATEGORY}.`) ? 'Food & Beverage Demo' : `${industry.subIndustry} Demo`,
             slug: `demo-${industry.key.replace(/\./g, '-')}`,
             industryKey: industry.key,
-            ...(industry.key.startsWith(`${ORGANIZATIONS_CATEGORY}.`) ? { branchName: ORGANIZATIONS_DEMO_BRANCH, branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith(`${EMPLOYMENT_ACTIVITIES_CATEGORY}.`) ? { branchName: EMPLOYMENT_ACTIVITIES_DEMO_BRANCH, branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith(`${ANIMALS_CATEGORY}.`) ? { branchName: 'HappyPaws Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith('art-and-entertainment.') ? { branchName: 'Chennai Studio', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith('sports-and-leisure.') ? { branchName: 'Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : {}),
+            ...(industry.key.startsWith(`${REPAIR_CATEGORY}.`) ? { branchName: REPAIR_DEMO_BRANCH, branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith(`${ORGANIZATIONS_CATEGORY}.`) ? { branchName: ORGANIZATIONS_DEMO_BRANCH, branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith(`${EMPLOYMENT_ACTIVITIES_CATEGORY}.`) ? { branchName: EMPLOYMENT_ACTIVITIES_DEMO_BRANCH, branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith(`${ANIMALS_CATEGORY}.`) ? { branchName: 'HappyPaws Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith('art-and-entertainment.') ? { branchName: 'Chennai Studio', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith('sports-and-leisure.') ? { branchName: 'Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : {}),
           })
         ).business.id;
-      if (industry.key.startsWith(`${ORGANIZATIONS_CATEGORY}.`)) {
+      if (industry.key.startsWith(`${REPAIR_CATEGORY}.`)) {
+        await tx.business.update({ where: { id: businessId }, data: { name: REPAIR_DEMO_NAME } });
+        await tx.branch.updateMany({ where: { businessId, isPrimary: true }, data: { name: REPAIR_DEMO_BRANCH, city: 'Chennai', state: 'Tamil Nadu', country: 'IN', address: 'Chennai, Tamil Nadu, India' } });
+      } else if (industry.key.startsWith(`${ORGANIZATIONS_CATEGORY}.`)) {
         await tx.business.update({ where: { id: businessId }, data: { name: ORGANIZATIONS_DEMO_NAME } });
         await tx.branch.updateMany({ where: { businessId, isPrimary: true }, data: { name: ORGANIZATIONS_DEMO_BRANCH, city: 'Chennai', state: 'Tamil Nadu', country: 'IN', address: 'Chennai, Tamil Nadu, India' } });
       } else if (industry.key.startsWith(`${EMPLOYMENT_ACTIVITIES_CATEGORY}.`)) {
@@ -301,6 +306,7 @@ export class AuthService {
     if (biz.industryKey?.startsWith(`${ANIMALS_CATEGORY}.`) && authUser.email.toLowerCase() !== DEMO_EMAIL) return { seeded: false };
     if (biz.industryKey?.startsWith(`${EMPLOYMENT_ACTIVITIES_CATEGORY}.`) && authUser.email.toLowerCase() !== DEMO_EMAIL) return { seeded: false };
     if (biz.industryKey?.startsWith(`${ORGANIZATIONS_CATEGORY}.`) && authUser.email.toLowerCase() !== DEMO_EMAIL) return { seeded: false };
+    if (biz.industryKey?.startsWith(`${REPAIR_CATEGORY}.`) && authUser.email.toLowerCase() !== DEMO_EMAIL) return { seeded: false };
     const version = isPlainObject(biz.settings) ? Number(biz.settings.sampleDataVersion ?? 0) : 0;
     if (!isDemoLogin && version >= SAMPLE_DATA_VERSION) return { seeded: false };
 

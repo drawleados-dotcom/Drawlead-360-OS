@@ -30,6 +30,8 @@ import { EMPLOYMENT_ACTIVITIES_CATALOG, EMPLOYMENT_ACTIVITIES_DEFAULT_OPERATIONS
 import { EMPLOYMENT_ACTIVITIES_CATEGORY, EMPLOYMENT_ACTIVITIES_CATEGORY_NAME, employmentActivitiesProductName } from '../employment-activities/employment-activities-products';
 import { ORGANIZATIONS_CATALOG, ORGANIZATIONS_DEFAULT_OPERATIONS, ORGANIZATIONS_DEFAULT_ROLES } from '../organizations/organizations-catalog';
 import { ORGANIZATIONS_CATEGORY, ORGANIZATIONS_CATEGORY_NAME, organizationsProductName } from '../organizations/organizations-products';
+import { REPAIR_CATALOG, REPAIR_DEFAULT_OPERATIONS, REPAIR_DEFAULT_ROLES } from '../repair/repair-catalog';
+import { REPAIR_CATEGORY, REPAIR_CATEGORY_NAME, repairProductName } from '../repair/repair-products';
 import { TRAVEL_CATALOG, TRAVEL_DEFAULT_OPERATIONS } from '../travel/travel-catalog';
 import { TRAVEL_CATEGORY, TRAVEL_CATEGORY_NAME, travelProductName } from '../travel/travel-products';
 import { BNI_CATALOG, BNI_DEFAULT_OPERATIONS } from '../bni/bni-catalog';
@@ -113,6 +115,7 @@ export const OS_CATEGORIES: ConfigurableCategory[] = [
   { slug: ART_ENTERTAINMENT_CATEGORY, name: ART_ENTERTAINMENT_CATEGORY_NAME, productName: artEntertainmentProductName, defaultOperations: () => [...ART_ENTERTAINMENT_DEFAULT_OPERATIONS] },
   { slug: EMPLOYMENT_ACTIVITIES_CATEGORY, name: EMPLOYMENT_ACTIVITIES_CATEGORY_NAME, productName: employmentActivitiesProductName, defaultOperations: () => [...EMPLOYMENT_ACTIVITIES_DEFAULT_OPERATIONS], defaultRoles: EMPLOYMENT_ACTIVITIES_DEFAULT_ROLES },
   { slug: ORGANIZATIONS_CATEGORY, name: ORGANIZATIONS_CATEGORY_NAME, productName: organizationsProductName, defaultOperations: () => [...ORGANIZATIONS_DEFAULT_OPERATIONS], defaultRoles: ORGANIZATIONS_DEFAULT_ROLES },
+  { slug: REPAIR_CATEGORY, name: REPAIR_CATEGORY_NAME, productName: repairProductName, defaultOperations: () => [...REPAIR_DEFAULT_OPERATIONS], defaultRoles: REPAIR_DEFAULT_ROLES },
   { slug: TRAVEL_CATEGORY, name: TRAVEL_CATEGORY_NAME, productName: travelProductName, defaultOperations: () => [...TRAVEL_DEFAULT_OPERATIONS] },
   { slug: BNI_CATEGORY, name: BNI_CATEGORY_NAME, productName: bniProductName, defaultOperations: () => [...BNI_DEFAULT_OPERATIONS] },
   { slug: TELECOM_CATEGORY, name: TELECOM_CATEGORY_NAME, productName: telecomProductName, defaultOperations: () => [...TELECOM_DEFAULT_OPERATIONS] },
@@ -121,7 +124,7 @@ export const OS_CATEGORIES: ConfigurableCategory[] = [
 export const CONFIGURABLE_CATEGORIES: string[] = OS_CATEGORIES.map((c) => c.slug);
 
 /** Every built-in operation (common + each category's own). Keys are unique across categories. */
-export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG, ...SECURITY_CATALOG, ...SPORTS_LEISURE_CATALOG, ...FOOD_BEVERAGE_CATALOG, ...ANIMALS_CATALOG, ...ART_ENTERTAINMENT_CATALOG, ...EMPLOYMENT_ACTIVITIES_CATALOG, ...TRAVEL_CATALOG, ...ORGANIZATIONS_CATALOG, ...TELECOM_CATALOG, ...BNI_CATALOG];
+export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG, ...SECURITY_CATALOG, ...SPORTS_LEISURE_CATALOG, ...FOOD_BEVERAGE_CATALOG, ...ANIMALS_CATALOG, ...ART_ENTERTAINMENT_CATALOG, ...EMPLOYMENT_ACTIVITIES_CATALOG, ...TRAVEL_CATALOG, ...ORGANIZATIONS_CATALOG, ...TELECOM_CATALOG, ...BNI_CATALOG, ...REPAIR_CATALOG];
 
 export function osCategoryOf(industryKey: string): ConfigurableCategory | undefined {
   const slug = industryKey.split('.')[0];
