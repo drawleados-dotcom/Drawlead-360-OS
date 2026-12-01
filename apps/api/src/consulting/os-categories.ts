@@ -12,6 +12,8 @@ import { LA_CATALOG, LA_DEFAULT_LABELS, laDefaultOperations, laSuggestedFor } fr
 import { LA_CATEGORY, LA_CATEGORY_NAME, laProductName } from '../legal-accounting/la-products';
 import { MANUFACTURING_CATALOG, MANUFACTURING_DEFAULT_OPERATIONS, manufacturingSuggestedFor } from '../manufacturing/manufacturing-catalog';
 import { MANUFACTURING_CATEGORY, MANUFACTURING_CATEGORY_NAME, manufacturingProductName } from '../manufacturing/manufacturing-products';
+import { AE_CATALOG, AE_DEFAULT_OPERATIONS, aeSuggestedFor } from '../architecture-engineering/ae-catalog';
+import { AE_CATEGORY, AE_CATEGORY_NAME, aeProductName } from '../architecture-engineering/ae-products';
 
 export interface ConfigurableCategory {
   slug: string;
@@ -45,12 +47,28 @@ export const OS_CATEGORIES: ConfigurableCategory[] = [
       'mfg-equipment-maintenance': ['owner', 'admin', 'manufacturing-manager', 'maintenance-technician'],
     },
   },
+  {
+    slug: AE_CATEGORY,
+    name: AE_CATEGORY_NAME,
+    productName: aeProductName,
+    defaultOperations: () => [...AE_DEFAULT_OPERATIONS],
+    defaultRoles: {
+      'ae-work-planning': ['owner', 'admin', 'ae-project-manager'],
+      'ae-design-documents': ['owner', 'admin', 'ae-project-manager', 'ae-architect', 'ae-civil-engineer'],
+      'ae-estimates': ['owner', 'admin', 'ae-project-manager', 'ae-quantity-surveyor'],
+      'ae-site-operations': ['owner', 'admin', 'ae-project-manager', 'ae-civil-engineer', 'ae-site-supervisor'],
+      'ae-approvals-quality': ['owner', 'admin', 'ae-project-manager', 'ae-architect', 'ae-civil-engineer'],
+      'ae-resources': ['owner', 'admin', 'ae-project-manager', 'ae-site-supervisor', 'ae-procurement-officer'],
+      'ae-reports': ['owner', 'admin', 'ae-project-manager', 'ae-quantity-surveyor'],
+      'ae-procurement': ['owner', 'admin', 'ae-project-manager', 'ae-quantity-surveyor', 'ae-procurement-officer'],
+    },
+  },
 ];
 
 export const CONFIGURABLE_CATEGORIES: string[] = OS_CATEGORIES.map((c) => c.slug);
 
 /** Every built-in operation (common + each category's own). Keys are unique across categories. */
-export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG];
+export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG];
 
 export function osCategoryOf(industryKey: string): ConfigurableCategory | undefined {
   const slug = industryKey.split('.')[0];
@@ -59,5 +77,5 @@ export function osCategoryOf(industryKey: string): ConfigurableCategory | undefi
 
 /** Sub-category slugs that start with this operation (the editor's "Suggested" filter). */
 export function suggestedFor(moduleKey: string): string[] {
-  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey), ...laSuggestedFor(moduleKey), ...manufacturingSuggestedFor(moduleKey)])];
+  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey), ...laSuggestedFor(moduleKey), ...manufacturingSuggestedFor(moduleKey), ...aeSuggestedFor(moduleKey)])];
 }

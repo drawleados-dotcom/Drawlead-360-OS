@@ -27,7 +27,8 @@ export const CONSULTING = 'consulting' as const;
 export const FINANCE_INSURANCE = 'finance-insurance' as const;
 export const LEGAL_ACCOUNTING = 'legal-accounting' as const;
 export const MANUFACTURING = 'manufacturing' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING;
+export const ARCHITECTURE_ENGINEERING = 'architecture-engineering' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING;
 
 /** Printers, embroidery, promotional products and sign makers (Advertising & Marketing category). */
 export const PRINT_KEYS = [
@@ -276,10 +277,17 @@ export const PRODUCTS: ProductDef[] = [
     keys: [],
     roles: ['manufacturing-manager', 'production-planner', 'shop-floor-operator', 'quality-inspector', 'inventory-manager', 'maintenance-technician'],
   },
+  {
+    // Architecture & Engineering OS: all 15 sub-categories use the shared configurable OS runtime.
+    key: ARCHITECTURE_ENGINEERING,
+    categories: ['architecture-and-engineering'],
+    keys: [],
+    roles: ['ae-project-manager', 'ae-architect', 'ae-civil-engineer', 'ae-site-supervisor', 'ae-quantity-surveyor', 'ae-procurement-officer'],
+  },
 ];
 
 /** Products whose workspace is assembled from a Super Admin-published configuration. */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING];
 
 /** Products activated for an industry key (e.g. "construction.carpenter"). */
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {

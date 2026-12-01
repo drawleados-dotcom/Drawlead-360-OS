@@ -46,21 +46,47 @@ const HOUSEHOLDS: ClientRow[] = [
   ['Gopal Krishnan', null, '+91 94430 41006', 'gopal@krishnan.example', 'RS Puram, Coimbatore', 'Home (moving)', 'PROSPECT'],
 ];
 
-async function ensureClients(prisma: Tx, businessId: string, sub: string): Promise<Client[]> {
+async function ensureClients(prisma: Tx, businessId: string, sub: string, cat: string): Promise<Client[]> {
   const select = { id: true, name: true, company: true, email: true, phone: true, address: true };
-  if (!(await prisma.customer.count({ where: { businessId } }))) {
-    for (const [name, company, phone, email, address, industry, status] of sub === 'professional-organizer' ? HOUSEHOLDS : COMPANIES) {
+  const customerWhere = cat === 'architecture-and-engineering'
+    ? { businessId, company: { startsWith: '[DEMO]' } }
+    : { businessId };
+  if (!(await prisma.customer.count({ where: customerWhere }))) {
+    const aeClients: ClientRow[] = [
+      ['Ananya Rao', '[DEMO] Greenfield Homes', '+91 90000 10101', 'ananya@greenfield.example', 'Adyar, Chennai', 'Residential design', 'ACTIVE'],
+      ['Rohan Mehta', '[DEMO] Skyline Workspaces', '+91 90000 10102', 'rohan@skyline.example', 'Whitefield, Bengaluru', 'Commercial design', 'ACTIVE'],
+      ['Kavya Nair', '[DEMO] Green Park Estates', '+91 90000 10103', 'kavya@greenpark.example', 'RS Puram, Coimbatore', 'Landscape', 'ACTIVE'],
+      ['Imran Ali', '[DEMO] SmartWorks Manufacturing', '+91 90000 10104', 'imran@smartworks.example', 'HITEC City, Hyderabad', 'Industrial automation', 'ACTIVE'],
+      ['Nisha Iyer', '[DEMO] Cedarline Interiors', '+91 90000 10105', 'nisha@cedarline.example', 'T Nagar, Chennai', 'Interior architecture', 'PROSPECT'],
+      ['Dev Shah', '[DEMO] Meridian Survey Partners', '+91 90000 10106', 'dev@meridiansurvey.example', 'Velachery, Chennai', 'Surveying', 'ACTIVE'],
+    ];
+    for (const [name, company, phone, email, address, industry, status] of cat === 'architecture-and-engineering' ? aeClients : sub === 'professional-organizer' ? HOUSEHOLDS : COMPANIES) {
       const website = company ? `https://www.${email.split('@')[1]}` : null;
       await prisma.customer.create({
-        data: { businessId, name, company, phone, email, address, preferences: { consulting: { status, industry, website } } },
+        data: { businessId, name, company, phone, email, address, preferences: { consulting: { status, industry, website, ...(cat === 'architecture-and-engineering' ? { demoSample: true } : {}) } } },
       });
     }
   }
-  return prisma.customer.findMany({ where: { businessId }, orderBy: { createdAt: 'asc' }, take: 8, select });
+  return prisma.customer.findMany({ where: customerWhere, orderBy: { createdAt: 'asc' }, take: 8, select });
 }
 
 // ── Projects ─────────────────────────────────────────────────────────────────
 const PROJECTS: Record<string, [string, string, string]> = {
+  '3d-modelling': ['Greenfield Residential Villa · 3D model', 'Skyline Office · BIM coordination', 'Smart Factory · equipment model'],
+  architect: ['Greenfield Residential Villa', 'Skyline Commercial Office', 'Modern Interior Renovation'],
+  'architectural-services': ['Greenfield Residential Villa · full design', 'Skyline Office · permit set', 'Modern Interior Renovation'],
+  'civil-structural-engineer': ['Greenfield Villa · structural package', 'Skyline Office · frame design', 'Smart Factory · foundation design'],
+  'feng-shui': ['Greenfield Villa · spatial review', 'Skyline Office · workspace review', 'Modern Interior · room planning'],
+  'garden-and-landscape-architect': ['Green Park Landscape Design', 'Greenfield Villa · garden plan', 'Skyline Office · rooftop garden'],
+  'industrial-automation': ['Smart Factory Automation', 'Greenfield Villa · smart controls', 'Skyline Office · building systems'],
+  'interior-architecture': ['Modern Interior Renovation', 'Skyline Office · workplace fit-out', 'Greenfield Villa · interior package'],
+  'landscape-services': ['Green Park Landscape Design', 'Greenfield Villa · planting works', 'Skyline Office · site landscaping'],
+  'lawn-care': ['Green Park Lawn Installation', 'Greenfield Villa · lawn establishment', 'Skyline Office · grounds maintenance'],
+  'quantity-surveyor': ['Greenfield Villa · cost plan', 'Skyline Office · bill of quantities', 'Green Park · landscape estimate'],
+  surveyor: ['Greenfield Villa · topographic survey', 'Skyline Office · boundary survey', 'Green Park · level survey'],
+  'tree-services': ['Green Park Tree Assessment', 'Greenfield Villa · arborist survey', 'Skyline Office · tree protection'],
+  'vaastu-consultant': ['Greenfield Villa · Vaastu review', 'Skyline Office · layout consultation', 'Modern Interior · room review'],
+  other: ['Greenfield Residential Villa', 'Skyline Commercial Office', 'Green Park Landscape Design'],
   'business-advisor': ['Growth plan implementation', 'Annual business review', 'Finance function set-up'],
   'business-broker': ['Sale of packaging unit', 'Café chain buy-side search', 'IT services merger'],
   'business-consultant': ['Market entry programme', 'Cost optimisation programme', 'CRM implementation support'],
@@ -96,9 +122,62 @@ const PROJECT_PLAN: { status: 'ACTIVE' | 'COMPLETED' | 'PLANNING'; start: number
     tasks: [['Send the engagement letter', 'TODO', 'MEDIUM', 4], ['Agree scope and timeline', 'TODO', 'MEDIUM', 7]],
   },
 ];
+const AE_PROJECT_NAMES = [
+  'Greenfield Residential Villa', 'Skyline Commercial Office', 'Green Park Landscape Design',
+  'Smart Factory Automation', 'Modern Interior Renovation',
+  'Northstar Apartment Extension', 'Harbour Point Office Fit-out', 'Greenfield Phase 2 Landscape',
+  'Automated Assembly Line Retrofit', 'Chennai Heritage Facade Survey', 'Orchid Grove Residence Interior', 'Meadowview Arborist & Tree Plan',
+];
+const AE_PROJECT_PLAN: typeof PROJECT_PLAN = [
+  { status: 'ACTIVE', start: -40, end: 75, value: 4500000, progress: 42, tasks: [
+    ['Approve architectural floor plan', 'DONE', 'HIGH', -22], ['Complete foundation inspection', 'DONE', 'HIGH', -8],
+    ['Review structural drawings', 'IN_PROGRESS', 'HIGH', 4], ['Submit electrical layout for approval', 'TODO', 'MEDIUM', 12],
+  ] },
+  { status: 'PLANNING', start: 8, end: 140, value: 8000000, progress: 8, tasks: [
+    ['Confirm office design brief', 'DONE', 'MEDIUM', 2], ['Prepare concept and schedule', 'TODO', 'HIGH', 14],
+  ] },
+  { status: 'ACTIVE', start: -18, end: 55, value: 1200000, progress: 35, tasks: [
+    ['Complete site levels survey and review planting plan', 'IN_PROGRESS', 'HIGH', 6],
+  ] },
+  { status: 'PLANNING', start: 15, end: 180, value: 6500000, progress: 0, tasks: [
+    ['Confirm automation requirements', 'TODO', 'HIGH', 20], ['Complete controls design', 'TODO', 'MEDIUM', 32],
+  ] },
+  { status: 'COMPLETED', start: -100, end: -15, value: 1800000, progress: 100, tasks: [
+    ['Approve renovation drawings', 'DONE', 'HIGH', -35], ['Complete client handover', 'DONE', 'MEDIUM', -15],
+  ] },
+  { status: 'ACTIVE', start: -26, end: 68, value: 2000000, progress: 54, tasks: [
+    ['Complete extension survey', 'DONE', 'MEDIUM', -18], ['Review structural connection detail', 'IN_PROGRESS', 'HIGH', 8],
+  ] },
+  { status: 'ACTIVE', start: -14, end: 92, value: 1500000, progress: 28, tasks: [
+    ['Approve fit-out concept', 'DONE', 'MEDIUM', -7], ['Coordinate services layout', 'TODO', 'HIGH', 16],
+  ] },
+  { status: 'ACTIVE', start: -20, end: 42, value: 3200000, progress: 63, tasks: [
+    ['Issue planting schedule', 'DONE', 'MEDIUM', -12], ['Complete landscape installation review', 'IN_PROGRESS', 'HIGH', 9],
+  ] },
+  { status: 'ACTIVE', start: -8, end: 160, value: 2400000, progress: 16, tasks: [
+    ['Confirm control system scope', 'DONE', 'HIGH', -2], ['Issue automation concept design', 'TODO', 'MEDIUM', 22],
+  ] },
+  { status: 'ACTIVE', start: -11, end: 24, value: 900000, progress: 72, tasks: [
+    ['Complete facade survey and submit measured drawing package', 'IN_PROGRESS', 'HIGH', 5],
+  ] },
+  { status: 'COMPLETED', start: -140, end: -28, value: 1800000, progress: 100, tasks: [
+    ['Approve interior finish schedule', 'DONE', 'HIGH', -50], ['Complete interior handover', 'DONE', 'MEDIUM', -28],
+  ] },
+  { status: 'COMPLETED', start: -110, end: -22, value: 1100000, progress: 100, tasks: [
+    ['Complete arborist inspection', 'DONE', 'HIGH', -35], ['Issue tree protection plan', 'DONE', 'MEDIUM', -22],
+  ] },
+];
 
 // ── Operation records ────────────────────────────────────────────────────────
 const TITLES: Record<string, string[]> = {
+  'ae-work-planning': ['Greenfield Residential Villa', 'Skyline Commercial Office', 'Green Park Landscape Design'],
+  'ae-design-documents': ['Architectural Floor Plan · Version 1', 'Structural Drawing · Version 1', 'Electrical Layout · Draft', 'Plumbing Layout · Under Review', '3D Exterior Model · Completed', 'Material Specification · Approved'],
+  'ae-estimates': ['Greenfield Villa · Estimate AE-EST-001', 'Skyline Office · Estimate AE-EST-002', 'Green Park · Estimate AE-EST-003'],
+  'ae-site-operations': ['Foundation Inspection · Greenfield Villa', 'Structural Inspection · Greenfield Villa', 'Electrical Inspection · Greenfield Villa', 'Material Delivery Verification · Greenfield Villa', 'Final Site Measurement · Greenfield Villa', 'Site Progress Visit · Greenfield Villa', 'Delivery Verification · Skyline Office', 'Landscape Progress Visit · Green Park', 'Automation Progress Visit · Smart Factory'],
+  'ae-approvals-quality': ['Architectural Plan Approval · Greenfield Villa', 'Structural Drawing Approval · Greenfield Villa', 'Electrical Layout Approval · Greenfield Villa', 'Material Quality Inspection · Greenfield Villa', 'Safety Inspection · Skyline Office', 'Building Permit Review · Greenfield Villa', 'Fire Safety Compliance · Skyline Office'],
+  'ae-resources': ['Arun Kumar · Project Manager', 'Priya Sharma · Architect', 'Rahul Kumar · Civil Engineer'],
+  'ae-reports': ['Project Status Report · Demo Portfolio', 'Cost & Budget Report · Greenfield Villa', 'Employee Workload Report · Demo Team'],
+  'ae-procurement': ['Cement Purchase Request · Greenfield Villa', 'Steel Purchase Order · Greenfield Villa', 'Electrical Materials Purchase Request · Greenfield Villa', 'Delivery · Cement · Greenfield Villa', 'Goods Received · Steel · Greenfield Villa', 'Vendor Invoice · ABC Building Materials', 'Purchase Order · Green Park Landscape', 'Vendor Invoice · Smart Electrical Solutions'],
   'mfg-products-bom': ['Precision pump assembly', 'Industrial valve housing', 'Control panel enclosure'],
   'mfg-sales-orders': ['Iyer Components order SO-1048', 'Kapoor Foods order SO-1049', 'Nair Textiles order SO-1050'],
   'mfg-production-planning': ['Week 24 pump assembly schedule', 'Valve housing line plan', 'Control panel shift plan'],
@@ -364,6 +443,36 @@ const TEXT: Record<string, string[]> = {
 
 /** Category-specific values that win over TEXT (same field key, different meaning). */
 const CATEGORY_TEXT: Record<string, Record<string, string[]>> = {
+  'architecture-and-engineering': {
+    project_reference: AE_PROJECT_NAMES.map((name, i) => `AE-DEMO-PRJ-${String(i + 1).padStart(4, '0')} · ${name}`),
+    location: ['Chennai', 'Bengaluru', 'Coimbatore'],
+    project_manager: ['Arun Kumar', 'Arun Kumar', 'Arun Kumar'],
+    document_type: ['Architectural plan', 'Structural drawing', '3D model'],
+    version: ['Version 1', 'Version 1', 'Version 1'],
+    file_placeholder: ['Sample placeholder · no downloadable drawing attached', 'Sample placeholder · no downloadable drawing attached', 'Sample placeholder · no downloadable model attached'],
+    reviewer: ['Priya Sharma', 'Rahul Kumar', 'Arun Kumar'],
+    created_by: ['Priya Sharma', 'Rahul Kumar', 'Priya Sharma'],
+    activity_type: ['Foundation Inspection', 'Structural Inspection', 'Electrical Inspection', 'Material Delivery Verification', 'Final Site Measurement', 'Site Progress Visit', 'Delivery Verification', 'Landscape Progress Visit'],
+    assigned_to: ['Rahul Kumar · Civil Engineer', 'Karthik Raj · Site Supervisor', 'Karthik Raj · Site Supervisor'],
+    review_type: ['Plan approval', 'Drawing approval', 'Safety inspection'],
+    resource_name: ['Arun Kumar', 'Priya Sharma', 'Rahul Kumar', 'Total Station TS-04', 'Laser Level LL-08', 'Cement and steel allocation'],
+    role_department: ['Project Manager · Project Management', 'Architect · Design', 'Civil Engineer · Engineering', 'Survey equipment', 'Site equipment', 'Construction materials'],
+    availability: ['Available', 'Allocated to Greenfield Villa', 'Available'],
+    report_type: ['Project status', 'Project cost', 'Employee workload'],
+    vendor: ['ABC Building Materials · Chennai', 'Prime Steel Suppliers · Chennai', 'Smart Electrical Solutions · Bengaluru'],
+    vendor_category: ['Construction Materials', 'Steel', 'Electrical'],
+    record_type: ['Purchase request', 'Purchase order', 'Purchase request'],
+    item: ['Cement', 'Steel', 'Electrical materials'],
+    unit: ['Bags', 'Kg', 'Lot'],
+    payment_status: ['Pending', 'Awaiting delivery', 'Not yet invoiced'],
+    estimate_number: ['AE-EST-001', 'AE-EST-002', 'AE-EST-003'],
+    purchase_reference: ['AE-DEMO-PO-001', 'AE-DEMO-PO-002', 'AE-DEMO-PO-003', 'AE-DEMO-PO-004'],
+    estimate_reference: ['AE-EST-001 · Greenfield Villa BOQ', 'AE-EST-001 · Greenfield Villa BOQ', 'AE-EST-001 · Greenfield Villa BOQ'],
+    revision_history: ['Revision 1 · initial sample estimate · 1 Dec 2026', 'Revision 2 · adjusted electrical allowance · sample data', 'Revision 1 · landscape quantities · sample data'],
+    supporting_document: ['AE-DOC-001 · Architectural Floor Plan v1', 'AE-DOC-002 · Structural Drawing v1', 'AE-DOC-003 · Electrical Layout draft', 'AE-DOC-006 · Material Specification'],
+    purchase_reference: ['AE-PR-001', 'AE-PO-001', 'AE-PR-002'],
+    tax_percent: ['18', '18', '18'],
+  },
   'legal-and-accounting': {
     regulator: ['Bar council / law society', 'Institute of chartered accountants', 'Data protection authority'],
     requirement: ['Client due diligence', 'Practising certificate renewal', 'Trust account annual audit'],
@@ -400,6 +509,8 @@ const NUMS: Record<string, number[]> = {
   min_term_months: [12, 6, 12], max_term_months: [84, 60, 36],
   // Legal & Accounting OS
   hours_budget: [120, 16, 10], hours_spent: [96, 12, 4], duration_minutes: [60, 30, 45],
+  // Architecture & Engineering sample estimate and procurement quantities.
+  tax_percent: [18, 18, 18], quantity: [500, 5000, 1], workload_hours: [32, 24, 18], project_count: [5, 5, 5],
 };
 
 /** Legal & Accounting money fields with plausible values (null = leave blank, e.g. payroll fields on a fee entry). */
@@ -433,16 +544,35 @@ function prose(f: FieldDef, title: string, who: string): string {
 /** A sample value for one field of a record, or undefined to leave it blank. */
 function valueFor(
   f: FieldDef, fi: number, k: number,
-  r: { title: string; client: Client | null; contact: string | null; closed: boolean; fillArea: boolean; sub: string; cat: string; ymd: (n: number) => string },
+  r: { title: string; client: Client | null; contact: string | null; closed: boolean; fillArea: boolean; sub: string; cat: string; ymd: (n: number) => string; projectCount?: number; projectBudget?: number; projectActual?: number; reportSummary?: string },
 ): string | number | boolean | undefined {
   const pick3 = <T>(list: T[]) => list[k % list.length];
   const domain = r.client?.email?.split('@')[1] ?? 'client.example';
   switch (f.type) {
-    case 'select': return f.options?.length ? f.options[(k + fi) % f.options.length] : undefined;
+    case 'select': {
+      const aeChoices: Record<string, string[]> = {
+        document_type: ['Architectural plan', 'Structural drawing', 'Electrical layout', 'Plumbing layout', '3D model', 'Material specification'],
+    review_type: ['Plan approval', 'Drawing approval', 'Drawing approval', 'Material quality', 'Safety inspection', 'Regulatory compliance', 'Safety inspection'],
+        resource_type: ['Employee', 'Employee', 'Employee', 'Equipment', 'Equipment', 'Material'],
+      };
+      return (r.cat === 'architecture-and-engineering' && aeChoices[f.key]?.[k]) ?? (f.options?.length ? f.options[(k + fi) % f.options.length] : undefined);
+    }
     case 'boolean': return k % 2 === 0;
-    case 'number': return f.key in NUMS ? pick3(NUMS[f.key]) : /kwh|consumption/.test(f.key) ? pick3([480000, 215000, 96000]) : /area|sqft/.test(f.key) ? pick3([12000, 2400, 850]) : pick3([12, 6, 24]);
+    case 'number':
+      if (r.cat === 'architecture-and-engineering' && f.key === 'project_count') return r.projectCount ?? 0;
+      return f.key in NUMS ? pick3(NUMS[f.key]) : /kwh|consumption/.test(f.key) ? pick3([480000, 215000, 96000]) : /area|sqft/.test(f.key) ? pick3([12000, 2400, 850]) : pick3([12, 6, 24]);
     case 'percent': return pick3(PCTS[f.key] ?? [72, 58, 85]);
     case 'money': {
+      if (r.cat === 'architecture-and-engineering') {
+        const aeMoney: Record<string, number[]> = {
+          budget: [4500000, 8000000, 1200000], subtotal: [1000000, 1000000, 520000], tax_amount: [180000, 180000, 93600],
+          total_amount: [1180000, 1180000, 613600], unit_price: [420, 72, 120000], total_cost: [210000, 360000, 120000],
+          budget_total: [4500000, 8000000, 1200000], actual_spend: [1850000, 1200000, 340000],
+        };
+        if (f.key === 'budget_total') return r.projectBudget ?? 0;
+        if (f.key === 'actual_spend') return r.projectActual ?? 0;
+        if (aeMoney[f.key]) return pick3(aeMoney[f.key]);
+      }
       if (r.cat === 'legal-and-accounting' && f.key in MONEY) return MONEY[f.key][k % 3] ?? undefined;
       const base = pick3([1250000, 480000, 3200000]);
       if (/high|max/.test(f.key)) return Math.round(base * 1.35);
@@ -451,6 +581,7 @@ function valueFor(
       return base;
     }
     case 'date':
+      if (f.key === 'approval_date') return r.closed ? r.ymd(-(6 + 3 * k)) : undefined;
       if (/next|expiry|renewal/.test(f.key)) return r.ymd(12 + 7 * k);
       if (/delivered|paid_on|signed|published|filed|notified|sent_on|award/.test(f.key)) return r.closed ? r.ymd(-(6 + 3 * k)) : undefined;
       return r.ymd(-(14 + 9 * k + fi));
@@ -459,14 +590,23 @@ function valueFor(
     case 'url':
       if (r.contact) return `https://www.linkedin.com/in/${r.contact.toLowerCase().replace(/[^a-z]+/g, '-')}`;
       return r.client?.company ? `https://www.${domain}` : undefined;
-    case 'textarea': return r.fillArea ? prose(f, r.title, short(r.client) ?? 'the client') : undefined;
+    case 'textarea':
+      if (!r.fillArea) return undefined;
+      if (r.cat === 'architecture-and-engineering' && f.key === 'bill_of_quantities') return [
+        'SAMPLE BOQ · Greenfield Residential Villa (AE-DEMO-PRJ-0001)',
+        'Cement · 500 bags × ₹420 = ₹2,10,000', 'Steel · 5,000 kg × ₹72 = ₹3,60,000',
+        'Sand · 100 loads × ₹1,500 = ₹1,50,000', 'Bricks · 20,000 pieces × ₹8 = ₹1,60,000',
+        'Electrical materials · 1 lot × ₹1,20,000 = ₹1,20,000', 'Subtotal ₹10,00,000 · GST 18% ₹1,80,000 · Total ₹11,80,000',
+      ].join('\n');
+      if (r.cat === 'architecture-and-engineering' && f.key === 'report_summary') return r.reportSummary ?? `SAMPLE REPORT · ${r.projectCount ?? 0} projects · total budget ₹${(r.projectBudget ?? 0).toLocaleString('en-IN')} · actual spend to date ₹${(r.projectActual ?? 0).toLocaleString('en-IN')}. Values calculated from the demo project register.`;
+      return prose(f, r.title, short(r.client) ?? 'the client');
     case 'text': {
       if (f.key === 'kpi') return r.title;
       if (f.key === 'address') return r.client?.address ?? undefined;
       if (PEOPLE_KEYS.has(f.key)) return PEOPLE[(k + fi) % PEOPLE.length];
       if (CODES[f.key]) return CODES[f.key](k);
       const list = SUB_TEXT[r.sub]?.[f.key] ?? CATEGORY_TEXT[r.cat]?.[f.key] ?? TEXT[f.key];
-      if (list) return pick3(list);
+      if (list) return r.cat === 'architecture-and-engineering' && ['project_reference', 'purchase_reference'].includes(f.key) ? list[k % list.length] : pick3(list);
       return f.required ? `${f.label} ${k + 1}` : undefined;
     }
   }
@@ -483,6 +623,50 @@ function statusFor(statuses: StatusDef[], k: number): StatusDef {
   if (k === 0) return open[1] ?? open[0] ?? statuses[0];
   if (k === 2) return closed[0] ?? open[open.length - 1] ?? statuses[0];
   return open[0] ?? statuses[0];
+}
+
+function architectureStatus(opKey: string, statuses: StatusDef[], k: number): StatusDef | undefined {
+  const desired: Record<string, string[]> = {
+    'ae-design-documents': ['Approved', 'Under review', 'Draft', 'Under review', 'Approved', 'Approved'],
+    'ae-site-operations': ['Completed', 'In progress', 'Scheduled', 'Pending', 'Scheduled'],
+    'ae-approvals-quality': ['Approved', 'Submitted', 'Under review', 'Approved', 'Submitted', 'Submitted', 'Submitted'],
+    'ae-procurement': ['Requested', 'Approved', 'Ordered', 'Part received', 'Received', 'Paid', 'Requested', 'Ordered'],
+  };
+  const label = desired[opKey]?.[k];
+  return label ? statuses.find((s) => s.label === label) : undefined;
+}
+
+async function architectureReportSummaries(prisma: Tx, businessId: string): Promise<string[]> {
+  const demoProjects = await prisma.project.findMany({ where: { businessId, description: { startsWith: '[DEMO SAMPLE]' } }, select: { id: true, status: true, contractValue: true, progress: true } });
+  const projectIds = demoProjects.map((p) => p.id);
+  const tasks = projectIds.length ? await prisma.task.findMany({ where: { businessId, projectId: { in: projectIds } }, select: { status: true } }) : [];
+  const resources = await prisma.csRecord.findMany({ where: { businessId, moduleKey: 'ae-resources', title: { startsWith: '[DEMO]' } }, select: { data: true } });
+  const inspections = await prisma.csRecord.findMany({ where: { businessId, moduleKey: 'ae-site-operations', title: { startsWith: '[DEMO]' } }, select: { status: true } });
+  const approvals = await prisma.csRecord.findMany({ where: { businessId, moduleKey: 'ae-approvals-quality', title: { startsWith: '[DEMO]' } }, select: { status: true } });
+  const orders = await prisma.purchaseOrder.findMany({ where: { businessId, number: { startsWith: 'AE-DEMO-PO-' } }, select: { status: true, total: true } });
+  const money = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+  const totalBudget = demoProjects.reduce((sum, p) => sum + p.contractValue, 0);
+  const actualSpend = demoProjects.reduce((sum, p) => sum + Math.round(p.contractValue * p.progress / 100), 0);
+  const statusCount = (status: string) => demoProjects.filter((p) => p.status === status).length;
+  const doneTasks = tasks.filter((t) => t.status === 'DONE').length;
+  const allocatedHours = resources.reduce((sum, item) => {
+    const data = item.data && typeof item.data === 'object' && !Array.isArray(item.data) ? item.data as Record<string, unknown> : {};
+    return sum + (typeof data.workload_hours === 'number' ? data.workload_hours : 0);
+  }, 0);
+  const pendingInspections = inspections.filter((i) => !['COMPLETED', 'CANCELLED'].includes(i.status)).length;
+  const pendingApprovals = approvals.filter((a) => !['APPROVED', 'REJECTED'].includes(a.status)).length;
+  const openOrders = orders.filter((o) => !['RECEIVED', 'CANCELLED'].includes(o.status)).length;
+  const poValue = orders.reduce((sum, o) => sum + o.total, 0);
+  return [
+    `SAMPLE PROJECT STATUS · ${demoProjects.length} projects: ${statusCount('ACTIVE')} active, ${statusCount('COMPLETED')} completed, ${statusCount('PLANNING')} planning. Derived from the demo project register.`,
+    `SAMPLE PROJECT COST · budget ${money(totalBudget)}; estimated actual spend ${money(actualSpend)} based on each project's progress and contract value.`,
+    `SAMPLE BUDGET VARIANCE · budget ${money(totalBudget)} less progress-based spend ${money(actualSpend)} = ${money(totalBudget - actualSpend)} remaining.`,
+    `SAMPLE TEAM WORKLOAD · ${resources.length} allocated team records totaling ${allocatedHours} hours; ${demoProjects.length} projects in scope.`,
+    `SAMPLE TASK COMPLETION · ${doneTasks} of ${tasks.length} project tasks complete (${tasks.length ? Math.round(doneTasks * 100 / tasks.length) : 0}%).`,
+    `SAMPLE SITE INSPECTIONS · ${inspections.length} site activities; ${pendingInspections} remain open or scheduled.`,
+    `SAMPLE PROCUREMENT · ${orders.length} purchase orders totaling ${money(poValue)}; ${openOrders} are still open.`,
+    `SAMPLE APPROVALS · ${approvals.length} review records; ${pendingApprovals} are awaiting a decision.`,
+  ];
 }
 
 // ── Meetings and documents ───────────────────────────────────────────────────
@@ -541,31 +725,116 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
   const ymd = (n: number) => day(n).toISOString().slice(0, 10);
   const at = (n: number, hhmm: string) => zonedDateTime(ymd(n), hhmm, tz);
 
-  const clients = await ensureClients(prisma, businessId, sub);
+  const clients = await ensureClients(prisma, businessId, sub, cat);
   const clientAt = (i: number) => (clients.length ? clients[i % clients.length] : null);
+  const projectPlan = cat === 'architecture-and-engineering' ? AE_PROJECT_PLAN : PROJECT_PLAN;
 
   // Projects and tasks (the generic Operations tables), unless the business already has projects.
   let projects = 0;
-  if (!(await prisma.project.count({ where: { businessId } }))) {
-    const names = PROJECTS[sub] ?? PROJECTS.other;
-    for (const [i, p] of PROJECT_PLAN.entries()) {
+  const shouldCreateProjects = cat === 'architecture-and-engineering'
+    ? !(await prisma.project.count({ where: { businessId, description: { startsWith: '[DEMO SAMPLE]' } } }))
+    : !(await prisma.project.count({ where: { businessId } }));
+  if (shouldCreateProjects) {
+    const names = cat === 'architecture-and-engineering' ? AE_PROJECT_NAMES : PROJECTS[sub] ?? PROJECTS.other;
+    for (const [i, p] of projectPlan.entries()) {
       const client = clientAt(i);
       const project = await prisma.project.create({
         data: {
-          businessId, code: `PRJ-${String(i + 1).padStart(4, '0')}`, name: names[i], customerId: client?.id ?? null,
-          description: `${names[i]} for ${short(client) ?? 'a client'}.`, managerUserId: ownerUserId, status: p.status,
+          businessId, code: cat === 'architecture-and-engineering' ? `AE-DEMO-PRJ-${String(i + 1).padStart(4, '0')}` : `PRJ-${String(i + 1).padStart(4, '0')}`, name: names[i], customerId: client?.id ?? null,
+          description: `[DEMO SAMPLE] ${names[i]} for ${short(client) ?? 'a client'}. Scope and progress are fictional demonstration data.`, managerUserId: ownerUserId, status: p.status,
           priority: i === 0 ? 'HIGH' : 'MEDIUM', startDate: day(p.start), endDate: day(p.end), contractValue: p.value, progress: p.progress,
           customFields: { team: [] },
         },
       });
       await prisma.task.createMany({
         data: p.tasks.map(([title, status, priority, due]) => ({
-          businessId, projectId: project.id, title, status, priority, assigneeUserId: ownerUserId, dueDate: day(due), completedAt: status === 'DONE' ? day(due) : null,
+          businessId, projectId: project.id, title: cat === 'architecture-and-engineering' ? `[DEMO] ${title}` : title, status, priority, assigneeUserId: ownerUserId, dueDate: day(due), completedAt: status === 'DONE' ? day(due) : null,
         })),
       });
       projects++;
     }
   }
+  if (cat === 'architecture-and-engineering') {
+    const greenfield = await prisma.project.findFirst({ where: { businessId, name: 'Greenfield Residential Villa', description: { startsWith: '[DEMO SAMPLE]' } }, select: { id: true } });
+    if (greenfield && !(await prisma.milestone.count({ where: { businessId, projectId: greenfield.id, name: { startsWith: '[DEMO]' } } }))) {
+      await prisma.milestone.createMany({ data: [
+        { businessId, projectId: greenfield.id, name: '[DEMO] Architectural floor plan approved', status: 'DONE', dueDate: day(-20), completedAt: day(-20), sortOrder: 0, billingAmount: 450000 },
+        { businessId, projectId: greenfield.id, name: '[DEMO] Foundation inspection complete', status: 'DONE', dueDate: day(-8), completedAt: day(-8), sortOrder: 1, billingAmount: 900000 },
+        { businessId, projectId: greenfield.id, name: '[DEMO] Structural frame review', status: 'IN_PROGRESS', dueDate: day(12), sortOrder: 2, billingAmount: 1200000 },
+        { businessId, projectId: greenfield.id, name: '[DEMO] Electrical and plumbing sign-off', status: 'PENDING', dueDate: day(28), sortOrder: 3, billingAmount: 850000 },
+        { businessId, projectId: greenfield.id, name: '[DEMO] Practical completion', status: 'PENDING', dueDate: day(70), sortOrder: 4, billingAmount: 1100000 },
+      ] });
+    }
+
+    const sampleEmployees = [
+      ['AE-DEMO-EMP-001', 'Arun Kumar', 'Project Manager', 'Project Management', 65000],
+      ['AE-DEMO-EMP-002', 'Priya Sharma', 'Architect', 'Design', 58000],
+      ['AE-DEMO-EMP-003', 'Rahul Kumar', 'Civil Engineer', 'Engineering', 52000],
+      ['AE-DEMO-EMP-004', 'Karthik Raj', 'Site Supervisor', 'Site Operations', 42000],
+      ['AE-DEMO-EMP-005', 'Meena Devi', 'Quantity Surveyor', 'Estimation', 48000],
+      ['AE-DEMO-EMP-006', 'Vignesh Kumar', 'Procurement Officer', 'Procurement', 44000],
+    ] as const;
+    for (const [code, name, designation, department, wageRate] of sampleEmployees) {
+      if (!(await prisma.employee.findFirst({ where: { businessId, code } }))) {
+        await prisma.employee.create({ data: { businessId, code, name: `[DEMO] ${name}`, designation, department, wageRate, wageType: 'MONTHLY', joinDate: day(-180), projectId: greenfield?.id ?? null } });
+      }
+    }
+
+    if (greenfield && !(await prisma.qcInspection.count({ where: { businessId, projectId: greenfield.id, title: { startsWith: '[DEMO]' } } }))) {
+      const foundation = await prisma.milestone.findFirst({ where: { businessId, projectId: greenfield.id, name: '[DEMO] Foundation inspection complete' }, select: { id: true } });
+      await prisma.qcInspection.createMany({ data: [
+        { businessId, projectId: greenfield.id, milestoneId: foundation?.id, title: '[DEMO] Foundation Inspection', area: 'Villa foundation', status: 'PASSED', scheduledFor: day(-8), inspectedAt: at(-8, '10:00'), inspectorUserId: ownerUserId, remarks: 'Sample record: reinforcement and concrete checks passed.' },
+        { businessId, projectId: greenfield.id, title: '[DEMO] Structural Inspection', area: 'Ground floor frame', status: 'SCHEDULED', scheduledFor: day(4), inspectorUserId: ownerUserId, remarks: 'Sample record: verify columns and beam connections.' },
+        { businessId, projectId: greenfield.id, title: '[DEMO] Electrical Inspection', area: 'First floor', status: 'SCHEDULED', scheduledFor: day(12), inspectorUserId: ownerUserId, remarks: 'Sample record: check wiring against approved layout.' },
+      ] });
+    }
+
+    const orderExamples = [
+      { number: 'AE-DEMO-PO-001', vendor: 'ABC Building Materials · Chennai', sku: 'AE-DEMO-CEMENT', item: 'Cement', unit: 'Bags', quantity: 500, unitCost: 420, total: 210000, status: 'REQUESTED' as const },
+      { number: 'AE-DEMO-PO-002', vendor: 'Prime Steel Suppliers · Chennai', sku: 'AE-DEMO-STEEL', item: 'Steel', unit: 'Kg', quantity: 5000, unitCost: 72, total: 360000, status: 'APPROVED' as const },
+      { number: 'AE-DEMO-PO-003', vendor: 'Smart Electrical Solutions · Bengaluru', sku: 'AE-DEMO-ELECTRICAL', item: 'Electrical Materials', unit: 'Lot', quantity: 1, unitCost: 120000, total: 120000, status: 'ORDERED' as const },
+      { number: 'AE-DEMO-PO-004', vendor: 'ABC Building Materials · Chennai', sku: 'AE-DEMO-SAND', item: 'Sand', unit: 'Loads', quantity: 100, unitCost: 1500, total: 150000, status: 'REQUESTED' as const },
+    ];
+    for (const sample of orderExamples) {
+      let sku = sample.sku;
+      let item = null as { id: string } | null;
+      for (let suffix = 1; suffix <= 20; suffix++) {
+        const candidateSku = suffix === 1 ? sku : `${sample.sku}-SAMPLE-${suffix}`;
+        const candidate = await prisma.inventoryItem.findFirst({ where: { businessId, sku: candidateSku }, select: { id: true, name: true } });
+        if (!candidate || candidate.name.startsWith('[DEMO]')) {
+          sku = candidateSku;
+          item = candidate;
+          break;
+        }
+      }
+      if (!item) item = await prisma.inventoryItem.create({ data: { businessId, sku: `${sample.sku}-SAMPLE-21`, name: `[DEMO] ${sample.item}`, category: 'Architecture & Engineering demo materials', unit: sample.unit, quantity: 0, unitCost: sample.unitCost }, select: { id: true } });
+      let orderNumber = sample.number;
+      let order = null as { id: string; note?: string | null } | null;
+      for (let suffix = 1; suffix <= 20; suffix++) {
+        const candidateNumber = suffix === 1 ? orderNumber : `${sample.number}-SAMPLE-${suffix}`;
+        const candidate = await prisma.purchaseOrder.findFirst({ where: { businessId, number: candidateNumber }, select: { id: true, note: true } });
+        if (!candidate || candidate.note?.startsWith('[DEMO SAMPLE]')) {
+          orderNumber = candidateNumber;
+          order = candidate;
+          break;
+        }
+      }
+      if (!order) {
+        order = await prisma.purchaseOrder.create({ data: {
+          businessId, projectId: greenfield?.id ?? null, number: orderNumber, vendor: sample.vendor, status: sample.status,
+          neededBy: day(15), total: sample.total, requestedByUserId: ownerUserId, note: '[DEMO SAMPLE] Procurement example linked to Greenfield Residential Villa.',
+        }, select: { id: true } });
+        await prisma.purchaseOrderLine.create({ data: { businessId, orderId: order.id, itemId: item.id, quantity: sample.quantity, unitCost: sample.unitCost, total: sample.total } });
+      }
+    }
+  }
+  const aeProjectRollup = cat === 'architecture-and-engineering'
+    ? (await prisma.project.findMany({ where: { businessId, description: { startsWith: '[DEMO SAMPLE]' } }, select: { contractValue: true, progress: true } })).reduce((totals, project) => ({
+      count: totals.count + 1,
+      budget: totals.budget + Number(project.contractValue ?? 0),
+      actual: totals.actual + Math.round(Number(project.contractValue ?? 0) * project.progress / 100),
+    }), { count: 0, budget: 0, actual: 0 })
+    : undefined;
 
   // Operation records, built from the sub-category's published configuration.
   const cfg = await prisma.osConfiguration.findUnique({ where: { industryKey: ctx.industryKey }, select: { id: true, publishedVersion: true } });
@@ -575,21 +844,27 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
   const ops = (published ? parseSnapshot(published.items) : []).filter((o) => o.kind === 'RECORDS' && o.visible && o.schema);
   const linkable: { id: string; customerId: string | null }[] = [];
   let records = 0;
-  for (const [i, op] of ops.entries()) {
+  const orderedOps = cat === 'architecture-and-engineering' ? [...ops].sort((a, b) => Number(a.key === 'ae-reports') - Number(b.key === 'ae-reports')) : ops;
+  for (const [i, op] of orderedOps.entries()) {
     const schema = op.schema as RecordSchema;
     if (!schema.statuses?.length) continue;
     const isContacts = op.key === 'contacts';
-    const count = isContacts ? Math.min(CONTACTS.length, Math.max(clients.length, 3)) : 3;
+    const aeCounts: Record<string, number> = { 'ae-work-planning': 24, 'ae-design-documents': 6, 'ae-site-operations': 9, 'ae-approvals-quality': 7, 'ae-resources': 6, 'ae-reports': 8, 'ae-procurement': 8 };
+    const count = isContacts ? Math.min(CONTACTS.length, Math.max(clients.length, 3)) : cat === 'architecture-and-engineering' ? aeCounts[op.key] ?? 3 : 3;
+    const reportSummaries = cat === 'architecture-and-engineering' && op.key === 'ae-reports' ? await architectureReportSummaries(prisma, businessId) : undefined;
     const firstArea = schema.fields.findIndex((f) => f.type === 'textarea');
     for (let k = 0; k < count; k++) {
-      const status = statusFor(schema.statuses, k);
+      const status = (cat === 'architecture-and-engineering' ? architectureStatus(op.key, schema.statuses, k) : undefined) ?? statusFor(schema.statuses, k);
       const closed = !!status.closed;
       const client = schema.client === 'none' ? null : clientAt(isContacts ? k : i + k);
       const contact = isContacts ? CONTACTS[k] : null;
-      const title = contact ?? TITLES[op.key]?.[k] ?? (client ? `${schema.titleLabel}: ${short(client)}` : `${schema.titleLabel} ${k + 1}`);
+      const operationTitles = TITLES[op.key];
+      const repeatedTitle = operationTitles ? `${operationTitles[k % operationTitles.length]}${k >= operationTitles.length ? ` · Request ${k + 1}` : ''}` : null;
+      const baseTitle = contact ?? repeatedTitle ?? (client ? `${schema.titleLabel}: ${short(client)}` : `${schema.titleLabel} ${k + 1}`);
+      const title = cat === 'architecture-and-engineering' ? `[DEMO] ${baseTitle}` : baseTitle;
       const raw: Record<string, unknown> = {};
       schema.fields.forEach((f, fi) => {
-        const v = valueFor(f, fi, k, { title, client, contact, closed, fillArea: k === 0 || (k === 1 && fi === firstArea), sub, cat, ymd });
+        const v = valueFor(f, fi, k, { title, client, contact, closed, fillArea: op.key === 'ae-reports' || k === 0 || (k === 1 && fi === firstArea), sub, cat, ymd, projectCount: aeProjectRollup?.count, projectBudget: aeProjectRollup?.budget, projectActual: aeProjectRollup?.actual, reportSummary: reportSummaries?.[k] });
         if (v !== undefined) raw[f.key] = v;
       });
       const data = validateData(schema, raw);
@@ -624,9 +899,10 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
     const link = !internal && i % 3 === 0 && linkable.length ? linkable[(i / 3) % linkable.length] : null;
     const client = internal ? null : (link?.customerId && clients.find((c) => c.id === link.customerId)) || clientAt(i);
     const startAt = at(d, time);
+    const meetingTitle = internal ? 'Weekly team huddle' : `${kind}: ${short(client)}`;
     await prisma.csMeeting.create({
       data: {
-        businessId, title: internal ? 'Weekly team huddle' : `${kind}: ${short(client)}`, kind, customerId: client?.id ?? null,
+        businessId, title: cat === 'architecture-and-engineering' ? `[DEMO] ${meetingTitle}` : meetingTitle, kind, customerId: client?.id ?? null,
         consultantUserId: ownerUserId, recordId: link?.id ?? null, startAt, endAt: new Date(startAt.getTime() + mins * 60_000), mode,
         location: mode === 'IN_PERSON' ? (client?.address ?? 'Our office') : mode === 'VIDEO' ? 'Google Meet' : client?.phone ?? null,
         status, createdById: ownerUserId, createdAt: at(Math.min(d, 0) - 5, '09:00'),
@@ -642,7 +918,8 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
   // Documents with a stored file (one with two versions), so download and version history work.
   let documents = 0;
   const storage = fileStorage();
-  for (const [title, category, fileName, access, versions, ci, linkRecord, expiresIn] of organizer ? ORGANIZER_DOCS : legal ? LEGAL_DOCS : DOCS) {
+  for (const [title0, category, fileName, access, versions, ci, linkRecord, expiresIn] of organizer ? ORGANIZER_DOCS : legal ? LEGAL_DOCS : DOCS) {
+    const title = cat === 'architecture-and-engineering' ? `[DEMO] ${title0}` : title0;
     const client = clientAt(ci);
     const link = linkRecord ? linkable[0] ?? null : null;
     const files: { key: string; size: number; createdAt: Date; note: string }[] = [];

@@ -10,7 +10,8 @@ import { OpGate } from '@/components/consulting/shared';
 import { cn } from '@/lib/cn';
 import { FinanceKpis, FinanceOverview } from '@/components/consulting/fi-dashboard';
 import { useSession } from '@/lib/session';
-import { CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING } from '@/lib/products';
+import { ARCHITECTURE_ENGINEERING, CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING } from '@/lib/products';
+import { ArchitectureKpis, ArchitectureOverview } from '@/components/consulting/ae-dashboard';
 
 interface Dashboard {
   name: string;
@@ -28,6 +29,7 @@ interface Dashboard {
   finance: { invoicedThisMonth: number; outstanding: number; collectedThisMonth: number; expensesThisMonth?: number | null } | null;
   /** Finance & Insurance OS only. */
   fi: FinanceKpis | null;
+  ae: ArchitectureKpis | null;
 }
 
 export default function ConsultingDashboardPage() {
@@ -43,7 +45,10 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
   const legal = hasProduct(LEGAL_ACCOUNTING);
   const finance = hasProduct(FINANCE_INSURANCE);
   const manufacturing = hasProduct(MANUFACTURING);
-  const accent = manufacturing
+  const architecture = hasProduct(ARCHITECTURE_ENGINEERING);
+  const accent = architecture
+    ? { shell: 'from-sky-700 via-blue-700 to-indigo-800', eyebrow: 'text-sky-100', sub: 'text-blue-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
+    : manufacturing
     ? { shell: 'from-amber-600 via-orange-600 to-rose-700', eyebrow: 'text-amber-100', sub: 'text-orange-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
     : legal
     ? { shell: 'from-slate-950 via-teal-950 to-emerald-900', eyebrow: 'text-teal-100', sub: 'text-teal-50', icon: 'bg-white/10 text-teal-100', glow: 'text-white/5' }
@@ -69,8 +74,9 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
         {d && (
           <div className="space-y-6">
             {d.fi && <FinanceOverview fi={d.fi} />}
+            {d.ae && <ArchitectureOverview kpis={d.ae} />}
             {manufacturing && <ManufacturingOverview operations={d.operations} />}
-            {d.fi && <SectionTitle>Workspace</SectionTitle>}
+            {(d.fi || d.ae) && <SectionTitle>Workspace</SectionTitle>}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Stat icon={ClipboardList} label="Open items across operations" value={d.totals.open} tint="bg-indigo-50 text-indigo-600" />
               <Stat icon={AlertTriangle} label="Overdue" value={d.totals.overdue} tint={d.totals.overdue ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'} />

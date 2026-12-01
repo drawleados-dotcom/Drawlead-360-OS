@@ -6,6 +6,7 @@ import { consultingProductName } from './consulting-products';
 import { fiProductName } from './fi-products';
 import { laProductName } from './la-products';
 import { manufacturingProductName } from './manufacturing-products';
+import { aeProductName } from './architecture-engineering-products';
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
@@ -22,10 +23,11 @@ export const CONSULTING = 'consulting' as const;
 export const FINANCE_INSURANCE = 'finance-insurance' as const;
 export const LEGAL_ACCOUNTING = 'legal-accounting' as const;
 export const MANUFACTURING = 'manufacturing' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING;
+export const ARCHITECTURE_ENGINEERING = 'architecture-engineering' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING;
 
 /** Products whose workspace is assembled from a Super Admin-published configuration (same runtime, /consulting routes). */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING];
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -74,6 +76,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: FINANCE_INSURANCE, categories: ['finance-and-insurance'], keys: [] },
   { key: LEGAL_ACCOUNTING, categories: ['legal-and-accounting'], keys: [] },
   { key: MANUFACTURING, categories: ['manufacturing'], keys: [] },
+  { key: ARCHITECTURE_ENGINEERING, categories: ['architecture-and-engineering'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -345,6 +348,20 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     ],
     roles: ['Admin', 'Production Manager', 'Planner', 'Quality Manager', 'Inventory Manager', 'Maintenance Technician'],
   },
+  'architecture-engineering': {
+    key: 'architecture-engineering',
+    name: 'Architecture & Engineering OS',
+    tagline: 'Projects, design reviews, estimates, site work, resources and procurement in one configurable workspace.',
+    features: [
+      'Work requests, project scope, schedules and milestones',
+      'Design files, drawings, versions and technical reviews',
+      'Estimates, bills of quantities and quotations',
+      'Site visits, inspections, approvals and compliance checks',
+      'Team, equipment and material allocation',
+      'Vendor purchase requests, orders, deliveries and payments',
+    ],
+    roles: ['Admin', 'Project Manager', 'Architect', 'Civil Engineer', 'Site Supervisor', 'Quantity Surveyor', 'Procurement Officer'],
+  },
 };
 
 export function activeProduct(industryKey?: string | null): ProductInfo | null {
@@ -358,5 +375,6 @@ export function activeProduct(industryKey?: string | null): ProductInfo | null {
   if (first === FINANCE_INSURANCE) return { ...PRODUCTS['finance-insurance'], name: fiProductName(industryKey) };
   if (first === LEGAL_ACCOUNTING) return { ...PRODUCTS['legal-accounting'], name: laProductName(industryKey) };
   if (first === MANUFACTURING) return { ...PRODUCTS.manufacturing, name: manufacturingProductName(industryKey) };
+  if (first === ARCHITECTURE_ENGINEERING) return { ...PRODUCTS['architecture-engineering'], name: aeProductName(industryKey) };
   return PRODUCTS[first];
 }

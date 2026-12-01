@@ -176,6 +176,13 @@ const BY_CATEGORY: Record<string, IndustryConfig> = {
       LOST: 'Lost',
     },
   },
+  'architecture-and-engineering': {
+    leadLabel: 'Project enquiry',
+    leadLabelPlural: 'Project enquiries',
+    customerLabel: 'Client',
+    customerLabelPlural: 'Clients',
+    stageLabels: { NEW: 'New Request', CONTACTED: 'Brief Confirmed', QUALIFIED: 'Site Visit', PROPOSAL: 'Estimate', WON: 'Project Awarded', LOST: 'Not Proceeding' },
+  },
   'car-and-motorcycle': {
     leadLabel: 'Enquiry',
     leadLabelPlural: 'Enquiries',

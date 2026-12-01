@@ -21,7 +21,7 @@ import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, Genera
  * an older version get the new (still empty) sections topped up next time
  * they are opened.
  */
-export const SAMPLE_DATA_VERSION = 9;
+export const SAMPLE_DATA_VERSION = 10;
 
 const logger = new Logger('SampleData');
 
@@ -105,7 +105,7 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
       await fillPrintSample(tx, { ...ctx, industryKey });
     }]);
   } else if (CONFIGURABLE_PRODUCTS.some((p) => products.includes(p))) {
-    // Consulting, Finance & Insurance and Legal & Accounting OS: records come from the published configuration.
+    // Configurable OS records (including Architecture & Engineering) come from the published configuration.
     steps.push(['consulting', async (tx) => {
       // Record numbers (BA-0001…) are per business + operation: only fill a workspace nobody has started.
       if ((await tx.csRecord.count({ where })) || (await tx.csMeeting.count({ where }))) return;

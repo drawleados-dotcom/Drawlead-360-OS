@@ -9,6 +9,7 @@ import { closedKeys, recordRef } from './consulting-records.service';
 import { osCategoryOf } from './os-categories';
 import { FI_CATEGORY } from '../finance-insurance/fi-products';
 import { FI_DASHBOARD_KEYS, FinanceKpis, financeKpis } from '../finance-insurance/fi-dashboard';
+import { AE_CATEGORY } from '../architecture-engineering/ae-products';
 
 const DAY_MS = 86_400_000;
 const todayUtc = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
@@ -197,9 +198,57 @@ export class ConsultingService {
       }
     }
 
+    // Architecture & Engineering OS: derive portfolio KPIs from project, task,
+    // site-review, approval and procurement records under the user's scopes.
+    let ae: {
+      totalProjects: number | null; activeProjects: number | null; completedProjects: number | null; planningProjects: number | null;
+      tasks: number | null; workRequests: number | null; budget: number | null; actual: number | null; siteVisits: number | null; activeSiteVisits: number | null;
+      pendingApprovals: number | null; openPurchaseOrders: number | null;
+    } | null = null;
+    if (osCategoryOf(ws.industryKey)?.slug === AE_CATEGORY) {
+      const canProjects = this.access.can(t, u, 'consult.project.read');
+      const projectRows = canProjects
+        ? await this.prisma.project.findMany({ where: { AND: [{ businessId: t.businessId }, this.access.projectScope(t, u)] }, select: { id: true, status: true, contractValue: true, progress: true } })
+        : [];
+      const projectIds = projectRows.map((p) => p.id);
+      const taskCount = canProjects && projectIds.length
+        ? await this.prisma.task.count({ where: { businessId: t.businessId, projectId: { in: projectIds } } })
+        : canProjects ? 0 : null;
+      const requestModule = ops.find((o) => o.key === 'ae-work-planning');
+      const workRequests = canRecords && requestModule
+        ? await this.prisma.csRecord.count({ where: { AND: [{ businessId: t.businessId, moduleKey: requestModule.key }, scope] } })
+        : null;
+      const siteModule = ops.find((o) => o.key === 'ae-site-operations');
+      const siteRows = canRecords && siteModule
+        ? await this.prisma.csRecord.findMany({ where: { AND: [{ businessId: t.businessId, moduleKey: siteModule.key }, scope] }, select: { status: true } })
+        : null;
+      const approvalModule = ops.find((o) => o.key === 'ae-approvals-quality');
+      const approvalRows = canRecords && approvalModule
+        ? await this.prisma.csRecord.findMany({ where: { AND: [{ businessId: t.businessId, moduleKey: approvalModule.key }, scope] }, select: { status: true } })
+        : null;
+      const openPurchaseOrders = this.access.can(t, u, 'operations.inventory.read')
+        ? await this.prisma.purchaseOrder.count({ where: { businessId: t.businessId, status: { notIn: ['RECEIVED', 'CANCELLED'] } } })
+        : null;
+      ae = {
+        totalProjects: canProjects ? projectRows.length : null,
+        activeProjects: canProjects ? projectRows.filter((p) => p.status === 'ACTIVE').length : null,
+        completedProjects: canProjects ? projectRows.filter((p) => p.status === 'COMPLETED').length : null,
+        planningProjects: canProjects ? projectRows.filter((p) => p.status === 'PLANNING').length : null,
+        tasks: taskCount,
+        workRequests,
+        budget: canProjects ? projectRows.reduce((sum, p) => sum + p.contractValue, 0) : null,
+        actual: canProjects ? projectRows.reduce((sum, p) => sum + Math.round(p.contractValue * p.progress / 100), 0) : null,
+        siteVisits: siteRows?.length ?? null,
+        activeSiteVisits: siteRows ? siteRows.filter((r) => !['COMPLETED', 'CANCELLED'].includes(r.status)).length : null,
+        pendingApprovals: approvalRows ? approvalRows.filter((r) => !['APPROVED', 'REJECTED'].includes(r.status)).length : null,
+        openPurchaseOrders,
+      };
+    }
+
     const names = await this.access.names(recent.map((e) => e.actorUserId));
     return {
       fi,
+      ae,
       name: ws.name,
       subcategory: ws.subcategory,
       totals: {

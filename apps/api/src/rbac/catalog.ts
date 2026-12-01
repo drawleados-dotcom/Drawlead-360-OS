@@ -1235,6 +1235,33 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all'],
   },
   {
+    // Architecture & Engineering OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Architecture Project Manager',
+    slug: 'ae-project-manager',
+    description: 'Coordinates architecture and engineering projects, teams, tasks, budgets and approvals.',
+    permissions: [...CONSULT_ALL, 'operations.dashboard.view', 'operations.project.read', 'operations.project.manage', 'operations.task.read', 'operations.task.manage', 'operations.inventory.read', 'operations.inventory.manage', 'hr.employee.read', 'finance.budget.read', 'management.report.read'],
+  },
+  {
+    name: 'Architect', slug: 'ae-architect', description: 'Prepares and reviews architectural designs and technical documentation.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.record.approve', 'consult.report.export'],
+  },
+  {
+    name: 'Civil Engineer', slug: 'ae-civil-engineer', description: 'Manages civil and structural drawings, site inspections and technical reviews.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.record.approve', 'operations.project.read', 'operations.task.read', 'operations.task.manage'],
+  },
+  {
+    name: 'Site Supervisor', slug: 'ae-site-supervisor', description: 'Updates site activities, inspection checklists and field progress.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'operations.project.read', 'operations.task.read', 'operations.task.manage'],
+  },
+  {
+    name: 'Quantity Surveyor', slug: 'ae-quantity-surveyor', description: 'Prepares bills of quantities, estimates, project cost reports and budget reviews.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export', 'finance.budget.read', 'operations.project.read'],
+  },
+  {
+    name: 'Procurement Officer', slug: 'ae-procurement-officer', description: 'Tracks material purchase requests, suppliers, purchase orders and deliveries.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'operations.inventory.read', 'operations.inventory.manage', 'operations.project.read'],
+  },
+  {
     // Construction OS + Real Estate OS + Advertising & Marketing OS + Agriculture OS buyers (see PRODUCT_ONLY_ROLES).
     name: 'Client',
     slug: 'client',
