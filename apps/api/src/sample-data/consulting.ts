@@ -49,6 +49,18 @@ const HOUSEHOLDS: ClientRow[] = [
 
 async function ensureClients(prisma: Tx, businessId: string, sub: string, cat: string): Promise<Client[]> {
   const select = { id: true, name: true, company: true, email: true, phone: true, address: true };
+  if (cat === 'event-and-business-service') {
+    // Event & Business Service: its own six demo clients (matched by email), in EB_CLIENTS order, so
+    // scripted records always link to the client their title names, even when generic customers exist.
+    const out: Client[] = [];
+    for (const [name, company, phone, email, address, industry, status] of EB_CLIENTS) {
+      out.push(
+        (await prisma.customer.findFirst({ where: { businessId, email }, select }))
+          ?? (await prisma.customer.create({ data: { businessId, name, company, phone, email, address, preferences: { consulting: { status, industry, demoSample: true } } }, select })),
+      );
+    }
+    return out;
+  }
   const customerWhere = cat === 'architecture-and-engineering'
     ? { businessId, company: { startsWith: '[DEMO]' } }
     : { businessId };
@@ -554,7 +566,7 @@ function valueFor(
     review_type: ['Plan approval', 'Drawing approval', 'Drawing approval', 'Material quality', 'Safety inspection', 'Regulatory compliance', 'Safety inspection'],
         resource_type: ['Employee', 'Employee', 'Employee', 'Equipment', 'Equipment', 'Material'],
       };
-      return (r.cat === 'architecture-and-engineering' && aeChoices[f.key]?.[k]) ?? (f.options?.length ? f.options[(k + fi) % f.options.length] : undefined);
+      return (r.cat === 'architecture-and-engineering' ? aeChoices[f.key]?.[k] : undefined) ?? (f.options?.length ? f.options[(k + fi) % f.options.length] : undefined);
     }
     case 'boolean': return k % 2 === 0;
     case 'number':
