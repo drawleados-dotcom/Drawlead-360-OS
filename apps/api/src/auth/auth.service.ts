@@ -236,11 +236,18 @@ export class AuthService {
           await this.provisioning.createBusiness(tx, {
             accountId: account.id,
             ownerUserId: user.id,
-            name: `${industry.subIndustry} Demo`,
+            name: industry.key.startsWith('sports-and-leisure.') ? 'ActiveLife Sports & Fitness Centre' : `${industry.subIndustry} Demo`,
             slug: `demo-${industry.key.replace(/\./g, '-')}`,
             industryKey: industry.key,
+            ...(industry.key.startsWith('sports-and-leisure.') ? { branchName: 'Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : {}),
           })
         ).business.id;
+      if (industry.key.startsWith('sports-and-leisure.')) {
+        await tx.branch.updateMany({
+          where: { businessId, isPrimary: true },
+          data: { name: 'Chennai Centre', city: 'Chennai', state: 'Tamil Nadu', country: 'IN', address: 'Chennai, Tamil Nadu, India' },
+        });
+      }
       // Sample data is filled when the app opens the business (ensureDemoData).
       return { user, businessId };
     }, { timeout: 30_000, maxWait: 10_000 });

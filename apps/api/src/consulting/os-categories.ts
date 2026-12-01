@@ -18,6 +18,8 @@ import { EB_CATALOG, EB_DEFAULT_LABELS, EB_DEFAULT_OPERATIONS, ebSuggestedFor } 
 import { EB_CATEGORY, EB_CATEGORY_NAME, ebProductName } from '../event-business/eb-products';
 import { SECURITY_CATALOG, SECURITY_DEFAULT_LABELS, SECURITY_DEFAULT_OPERATIONS, SECURITY_DEFAULT_ROLES, securitySuggestedFor } from '../security/security-catalog';
 import { SECURITY_CATEGORY, SECURITY_CATEGORY_NAME, securityProductName } from '../security/security-products';
+import { SPORTS_LEISURE_CATALOG, SPORTS_LEISURE_DEFAULT_OPERATIONS } from '../sports-leisure/sports-leisure-catalog';
+import { SPORTS_LEISURE_CATEGORY, SPORTS_LEISURE_CATEGORY_NAME, sportsLeisureProductName } from '../sports-leisure/sports-leisure-products';
 
 export interface ConfigurableCategory {
   slug: string;
@@ -89,12 +91,13 @@ export const OS_CATEGORIES: ConfigurableCategory[] = [
     defaultLabels: SECURITY_DEFAULT_LABELS,
     defaultRoles: SECURITY_DEFAULT_ROLES,
   },
+  { slug: SPORTS_LEISURE_CATEGORY, name: SPORTS_LEISURE_CATEGORY_NAME, productName: sportsLeisureProductName, defaultOperations: () => [...SPORTS_LEISURE_DEFAULT_OPERATIONS] },
 ];
 
 export const CONFIGURABLE_CATEGORIES: string[] = OS_CATEGORIES.map((c) => c.slug);
 
 /** Every built-in operation (common + each category's own). Keys are unique across categories. */
-export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG, ...SECURITY_CATALOG];
+export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG, ...SECURITY_CATALOG, ...SPORTS_LEISURE_CATALOG];
 
 export function osCategoryOf(industryKey: string): ConfigurableCategory | undefined {
   const slug = industryKey.split('.')[0];

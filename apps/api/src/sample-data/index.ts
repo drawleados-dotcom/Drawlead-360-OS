@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, PROPERTY_SERVICES, CONSTRUCTION, CONFIGURABLE_PRODUCTS, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT } from '../common/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, PROPERTY_SERVICES, CONSTRUCTION, CONFIGURABLE_PRODUCTS, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -14,6 +14,7 @@ import { fillAutomotiveSample } from './automotive';
 import { fillAgricultureSample } from './agriculture';
 import { fillTransportSample } from './transport';
 import { fillRetailSample } from './retail';
+import { fillSportsLeisureSample } from './sports-leisure';
 import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
 
 /**
@@ -21,7 +22,7 @@ import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, Genera
  * an older version get the new (still empty) sections topped up next time
  * they are opened.
  */
-export const SAMPLE_DATA_VERSION = 11;
+export const SAMPLE_DATA_VERSION = 12;
 
 const logger = new Logger('SampleData');
 
@@ -51,7 +52,12 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
     ['sales', (tx) => ensureDemoLeads(tx, p)],
     ['marketing', (tx) => ensureDemoMarketing(tx, p)],
   ];
-  if (products.includes(CONSTRUCTION)) {
+  if (products.includes(SPORTS_LEISURE)) {
+    steps.push(['sports-leisure', async (tx) => {
+      if (await tx.csRecord.count({ where: { businessId: t.businessId, moduleKey: { startsWith: 'sl-' } } })) return;
+      await fillSportsLeisureSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(CONSTRUCTION)) {
     steps.push(['construction', async (tx) => {
       await ensureDemoOperations(tx, p);
       await ensureDemoBackOffice(tx, p);

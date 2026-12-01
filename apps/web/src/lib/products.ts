@@ -10,6 +10,7 @@ import { aeProductName } from './architecture-engineering-products';
 import { ebProductName } from './event-business-products';
 import { healthProductName } from './health-products';
 import { securityProductName } from './security-products';
+import { sportsLeisureProductName } from './sports-leisure-products';
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
@@ -29,10 +30,11 @@ export const MANUFACTURING = 'manufacturing' as const;
 export const ARCHITECTURE_ENGINEERING = 'architecture-engineering' as const;
 export const EVENT_BUSINESS = 'event-business' as const;
 export const SECURITY = 'security' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY;
+export const SPORTS_LEISURE = 'sports-leisure' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE;
 
 /** Products whose workspace is assembled from a Super Admin-published configuration (same runtime, /consulting routes). */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE];
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -89,6 +91,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: ARCHITECTURE_ENGINEERING, categories: ['architecture-and-engineering'], keys: [] },
   { key: EVENT_BUSINESS, categories: ['event-and-business-service'], keys: [] },
   { key: SECURITY, categories: ['security-and-investigation'], keys: [] },
+  { key: SPORTS_LEISURE, categories: ['sports-and-leisure'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -402,6 +405,13 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     ],
     roles: ['Admin', 'Security Manager', 'Operations Coordinator', 'Field Officer', 'Safety Officer', 'Accountant'],
   },
+  'sports-leisure': {
+    key: 'sports-leisure',
+    name: 'Sports & Leisure OS',
+    tagline: 'Members, programs, bookings, facilities, coaches and performance in one configurable workspace.',
+    features: ['Enquiries and memberships', 'Programs and courses', 'Bookings and scheduling', 'Facilities, equipment and maintenance', 'Coaches, staff and assignments', 'Activities, attendance and performance'],
+    roles: ['Admin', 'Club Manager', 'Coach / Instructor', 'Front Desk'],
+  },
 };
 
 export function activeProduct(industryKey?: string | null): ProductInfo | null {
@@ -435,5 +445,6 @@ export function activeProduct(industryKey?: string | null): ProductInfo | null {
   if (first === ARCHITECTURE_ENGINEERING) return { ...PRODUCTS['architecture-engineering'], name: aeProductName(industryKey) };
   if (first === EVENT_BUSINESS) return { ...PRODUCTS['event-business'], name: ebProductName(industryKey) };
   if (first === SECURITY) return { ...PRODUCTS.security, name: securityProductName(industryKey) };
+  if (first === SPORTS_LEISURE) return { ...PRODUCTS['sports-leisure'], name: sportsLeisureProductName(industryKey ?? '') };
   return PRODUCTS[first];
 }
