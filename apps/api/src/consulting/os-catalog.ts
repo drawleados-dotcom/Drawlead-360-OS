@@ -710,59 +710,37 @@ const CONSULTING: CatalogModule[] = [
 
 export const CATALOG: CatalogModule[] = [...COMMON, ...CONSULTING];
 
-/** Operations every consulting sub-category starts with, around its own operations. */
+/**
+ * Operations every consulting sub-category starts with, around its own four.
+ * The sidebar keeps 8 operations (Dashboard sits in its own section): Clients,
+ * four core sub-category operations, Projects, Meetings, Documents. Every other
+ * catalog operation (Leads, Contacts, Contracts, Invoices, Reports, …) stays in
+ * the catalog for the Super Admin to add in the OS Configuration Manager.
+ */
 const HEAD = ['dashboard', 'clients'];
-const TAIL = ['leads', 'contacts', 'engagements', 'projects', 'meetings', 'calendar', 'documents', 'contracts', 'invoices', 'finance', 'team', 'reports', 'notifications'];
+const TAIL = ['projects', 'meetings', 'documents'];
 
-/** Sub-category slug → its own operations (in sidebar order) and common ones it leaves out. */
-const DEFAULTS: Record<string, { ops: string[]; omit?: string[] }> = {
-  'business-advisor': { ops: ['business-assessments', 'advisory-sessions', 'business-valuation', 'growth-planning', 'financial-reviews', 'strategic-recommendations'] },
-  'business-broker': {
-    ops: ['business-listings', 'seller-management', 'buyer-management', 'business-valuation', 'deal-pipeline', 'buyer-seller-matching', 'due-diligence', 'negotiations', 'transaction-management', 'commission-management'],
-    omit: ['engagements'],
-  },
-  'business-consultant': {
-    ops: ['consulting-engagements', 'business-assessments', 'consulting-proposals', 'strategy-development', 'recommendations', 'client-reviews', 'consulting-reports'],
-    omit: ['engagements'],
-  },
-  'business-consultant-management': { ops: ['management-audits', 'organizational-assessments', 'leadership-consulting', 'process-improvement', 'performance-management', 'change-management', 'management-reports'] },
-  'business-consultant-organization-and-process': {
-    ops: ['organizational-assessments', 'organization-structure', 'department-mapping', 'roles-responsibilities', 'workflow-design', 'resource-planning', 'organization-improvement-plans'],
-  },
-  'business-consultant-quality-management': {
-    ops: ['quality-audits', 'quality-management-systems', 'sop-management', 'compliance-tracking', 'non-conformances', 'corrective-actions', 'quality-documentation', 'audit-reports'],
-  },
-  'business-consultant-small-business': {
-    ops: ['business-registrations', 'business-planning', 'startup-advisory', 'financial-planning', 'business-growth-plans', 'marketing-advisory', 'small-business-assessments'],
-  },
-  'business-consultant-turnaround': {
-    ops: ['business-health-assessments', 'financial-distress-analysis', 'turnaround-plans', 'debt-management', 'cost-reduction', 'restructuring-projects', 'recovery-tracking', 'turnaround-reports'],
-  },
-  'diversity-equity-and-inclusion': {
-    ops: ['dei-assessments', 'inclusion-strategies', 'workplace-audits', 'policy-management', 'training-programs', 'employee-engagement', 'diversity-metrics', 'dei-reports'],
-  },
-  'energy-consulting': {
-    ops: ['energy-audits', 'energy-assessments', 'utility-consumption', 'energy-usage-tracking', 'efficiency-projects', 'sustainability-plans', 'cost-savings-analysis', 'energy-reports'],
-  },
-  'privacy-expert-data-protection-officer': {
-    ops: ['privacy-assessments', 'processing-records', 'data-inventory', 'privacy-policies', 'consent-management', 'data-subject-requests', 'privacy-impact-assessments', 'data-breaches', 'compliance-tracking', 'privacy-audit-reports'],
-  },
-  'professional-organizer': {
-    ops: ['client-assessments', 'organization-projects', 'space-planning', 'item-inventory', 'decluttering-plans', 'task-scheduling', 'project-progress', 'before-after-records', 'client-deliveries'],
-    omit: ['engagements', 'contracts', 'contacts'],
-  },
-  tendering: {
-    ops: ['tender-opportunities', 'tender-database', 'bid-management', 'proposal-management', 'document-preparation', 'compliance-checklists', 'vendor-management', 'submission-tracking', 'evaluation-tracking', 'contract-awards', 'tender-reports'],
-    omit: ['engagements'],
-  },
-  other: { ops: ['custom-services', 'custom-projects', 'client-assessments', 'custom-workflows', 'custom-documents'] },
+/** Sub-category slug → its own core operations (in sidebar order). */
+const DEFAULTS: Record<string, { ops: string[] }> = {
+  'business-advisor': { ops: ['business-assessments', 'advisory-sessions', 'growth-planning', 'financial-reviews'] },
+  'business-broker': { ops: ['business-listings', 'seller-management', 'buyer-management', 'deal-pipeline'] },
+  'business-consultant': { ops: ['consulting-engagements', 'consulting-proposals', 'business-assessments', 'recommendations'] },
+  'business-consultant-management': { ops: ['management-audits', 'organizational-assessments', 'process-improvement', 'change-management'] },
+  'business-consultant-organization-and-process': { ops: ['organizational-assessments', 'organization-structure', 'workflow-design', 'organization-improvement-plans'] },
+  'business-consultant-quality-management': { ops: ['quality-audits', 'compliance-tracking', 'non-conformances', 'corrective-actions'] },
+  'business-consultant-small-business': { ops: ['business-registrations', 'business-planning', 'startup-advisory', 'financial-planning'] },
+  'business-consultant-turnaround': { ops: ['business-health-assessments', 'turnaround-plans', 'cost-reduction', 'recovery-tracking'] },
+  'diversity-equity-and-inclusion': { ops: ['dei-assessments', 'inclusion-strategies', 'training-programs', 'diversity-metrics'] },
+  'energy-consulting': { ops: ['energy-audits', 'energy-usage-tracking', 'efficiency-projects', 'cost-savings-analysis'] },
+  'privacy-expert-data-protection-officer': { ops: ['privacy-assessments', 'privacy-impact-assessments', 'data-subject-requests', 'data-breaches'] },
+  'professional-organizer': { ops: ['client-assessments', 'organization-projects', 'decluttering-plans', 'task-scheduling'] },
+  tendering: { ops: ['tender-opportunities', 'bid-management', 'submission-tracking', 'contract-awards'] },
+  other: { ops: ['custom-services', 'custom-projects', 'client-assessments', 'custom-workflows'] },
 };
 
 /** Starting operation keys of a sub-category (unknown ones get the common set). */
 export function defaultOperations(subSlug: string): string[] {
-  const d = DEFAULTS[subSlug] ?? { ops: [] };
-  const omit = new Set(d.omit ?? []);
-  return [...HEAD, ...d.ops, ...TAIL.filter((k) => !omit.has(k))];
+  return [...HEAD, ...(DEFAULTS[subSlug]?.ops ?? []), ...TAIL];
 }
 
 /** Sub-categories whose default configuration includes an operation ("suggested for"). */

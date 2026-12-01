@@ -40,6 +40,32 @@ export async function bootstrapOsConfig(prisma: PrismaClient): Promise<{ modules
   const modules = await prisma.osOperationModule.findMany({ where: { archivedAt: null } });
   const byKey = new Map(modules.map((m) => [m.key, m]));
 
+  // Starting configurations the Super Admin never touched (revision 1, version 1,
+  // no draft) move to the current, shorter default as version 2. Edited ones are left alone.
+  const untouched = await prisma.osConfiguration.findMany({
+    where: { categorySlug: { in: CONFIGURABLE_CATEGORIES }, revision: 1, publishedVersion: 1, hasDraft: false },
+    select: { id: true, industryKey: true, name: true },
+  });
+  for (const cfg of untouched) {
+    const picked = defaultOperations(subSlugOf(cfg.industryKey))
+      .map((k) => byKey.get(k))
+      .filter((m): m is NonNullable<typeof m> => !!m);
+    const items = snapshotItems(picked.map((m) => ({ moduleId: m.id, label: null, icon: null, visible: true, roles: [], module: m })));
+    await prisma.$transaction(async (tx) => {
+      // Guarded on revision so a concurrent edit or another API instance wins.
+      const bumped = await tx.osConfiguration.updateMany({
+        where: { id: cfg.id, revision: 1, publishedVersion: 1 },
+        data: { revision: 2, publishedVersion: 2, publishedAt: new Date() },
+      });
+      if (!bumped.count) return;
+      await tx.osConfigurationItem.deleteMany({ where: { configurationId: cfg.id } });
+      await tx.osConfigurationItem.createMany({ data: picked.map((m, i) => ({ configurationId: cfg.id, moduleId: m.id, position: i, visible: true, roles: [] })) });
+      await tx.osConfigurationVersion.create({
+        data: { configurationId: cfg.id, version: 2, name: cfg.name, items: items as unknown as Prisma.InputJsonValue, note: 'Streamlined starting configuration (8 operations)' },
+      });
+    });
+  }
+
   let created = 0;
   for (const { key: industryKey } of industries) {
     if (existing.has(industryKey)) continue;
