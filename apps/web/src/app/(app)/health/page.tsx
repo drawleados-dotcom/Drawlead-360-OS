@@ -59,11 +59,15 @@ export default function HealthDashboardPage() {
                   ? <Stat icon={CalendarCheck} label="Sessions waiting" value={data.appointments.waiting} tint="bg-amber-50 text-amber-600" href="/health/appointments" />
                   : <Stat icon={FlaskConical} label="Lab pending" value={data.lab.pending} tint="bg-amber-50 text-amber-600" href="/health/lab" />
               )}
-              {!wellnessProduct && <Stat icon={FlaskConical} label="Lab orders pending" value={data.lab.pending}
-                hint={data.lab.urgent ? <span className="font-semibold text-red-600">{data.lab.urgent} urgent</span> : 'None urgent'} tint="bg-amber-50 text-amber-600" href="/health/lab" />
-              <Stat icon={Pill} label="Prescriptions to dispense" value={data.pharmacy.pendingPrescriptions}
-                hint={`${data.pharmacy.lowStock} low stock · ${data.pharmacy.expiring} expiring ≤30d`}
-                tint={data.pharmacy.lowStock || data.pharmacy.expiring ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-500'} href="/health/pharmacy" />}
+              {!wellnessProduct && (
+                <>
+                  <Stat icon={FlaskConical} label="Lab orders pending" value={data.lab.pending}
+                    hint={data.lab.urgent ? <span className="font-semibold text-red-600">{data.lab.urgent} urgent</span> : 'None urgent'} tint="bg-amber-50 text-amber-600" href="/health/lab" />
+                  <Stat icon={Pill} label="Prescriptions to dispense" value={data.pharmacy.pendingPrescriptions}
+                    hint={`${data.pharmacy.lowStock} low stock · ${data.pharmacy.expiring} expiring ≤30d`}
+                    tint={data.pharmacy.lowStock || data.pharmacy.expiring ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-500'} href="/health/pharmacy" />
+                </>
+              )}
             </div>
 
             <div>
