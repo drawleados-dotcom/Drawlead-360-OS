@@ -1305,6 +1305,27 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.report.read', 'consult.report.export', 'finance.invoice.read', 'finance.payment.read'],
   },
   {
+    // Security & Investigation OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Security Manager', slug: 'security-manager',
+    description: 'Oversees clients, contracts, sites, incidents, inspections, personnel assignments and reports.',
+    permissions: [...CONSULT_ALL, 'sales.dashboard.view', 'sales.lead.read', 'sales.customer.read', 'hr.employee.read', 'finance.invoice.read', 'finance.payment.read', 'management.report.read'],
+  },
+  {
+    name: 'Security Coordinator', slug: 'security-coordinator',
+    description: 'Coordinates client enquiries, site visits, security jobs, inspections and assigned personnel.',
+    permissions: [...CONSULT_WORK, 'consult.record.approve', 'consult.report.export'],
+  },
+  {
+    name: 'Security Officer', slug: 'security-officer',
+    description: 'Updates assigned patrols, site visits, incident logs and field handovers.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read'],
+  },
+  {
+    name: 'Safety Officer', slug: 'safety-officer',
+    description: 'Records workplace safety inspections, findings, corrective actions and closure evidence.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.report.read'],
+  },
+  {
     // Construction OS + Real Estate OS + Advertising & Marketing OS + Agriculture OS buyers (see PRODUCT_ONLY_ROLES).
     name: 'Client',
     slug: 'client',

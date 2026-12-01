@@ -16,6 +16,8 @@ import { AE_CATALOG, AE_DEFAULT_OPERATIONS, aeSuggestedFor } from '../architectu
 import { AE_CATEGORY, AE_CATEGORY_NAME, aeProductName } from '../architecture-engineering/ae-products';
 import { EB_CATALOG, EB_DEFAULT_LABELS, EB_DEFAULT_OPERATIONS, ebSuggestedFor } from '../event-business/eb-catalog';
 import { EB_CATEGORY, EB_CATEGORY_NAME, ebProductName } from '../event-business/eb-products';
+import { SECURITY_CATALOG, SECURITY_DEFAULT_LABELS, SECURITY_DEFAULT_OPERATIONS, SECURITY_DEFAULT_ROLES, securitySuggestedFor } from '../security/security-catalog';
+import { SECURITY_CATEGORY, SECURITY_CATEGORY_NAME, securityProductName } from '../security/security-products';
 
 export interface ConfigurableCategory {
   slug: string;
@@ -79,12 +81,20 @@ export const OS_CATEGORIES: ConfigurableCategory[] = [
       'eb-billing': ['owner', 'admin', 'eb-manager', 'eb-accounts'],
     },
   },
+  {
+    slug: SECURITY_CATEGORY,
+    name: SECURITY_CATEGORY_NAME,
+    productName: securityProductName,
+    defaultOperations: () => [...SECURITY_DEFAULT_OPERATIONS],
+    defaultLabels: SECURITY_DEFAULT_LABELS,
+    defaultRoles: SECURITY_DEFAULT_ROLES,
+  },
 ];
 
 export const CONFIGURABLE_CATEGORIES: string[] = OS_CATEGORIES.map((c) => c.slug);
 
 /** Every built-in operation (common + each category's own). Keys are unique across categories. */
-export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG];
+export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG, ...SECURITY_CATALOG];
 
 export function osCategoryOf(industryKey: string): ConfigurableCategory | undefined {
   const slug = industryKey.split('.')[0];
@@ -93,5 +103,5 @@ export function osCategoryOf(industryKey: string): ConfigurableCategory | undefi
 
 /** Sub-category slugs that start with this operation (the editor's "Suggested" filter). */
 export function suggestedFor(moduleKey: string): string[] {
-  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey), ...laSuggestedFor(moduleKey), ...manufacturingSuggestedFor(moduleKey), ...aeSuggestedFor(moduleKey), ...ebSuggestedFor(moduleKey)])];
+  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey), ...laSuggestedFor(moduleKey), ...manufacturingSuggestedFor(moduleKey), ...aeSuggestedFor(moduleKey), ...ebSuggestedFor(moduleKey), ...securitySuggestedFor(moduleKey)])];
 }
