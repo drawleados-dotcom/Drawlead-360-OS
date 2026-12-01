@@ -24,6 +24,8 @@ import { FOOD_BEVERAGE_CATALOG, FOOD_BEVERAGE_DEFAULT_OPERATIONS } from '../food
 import { FOOD_BEVERAGE_CATEGORY, FOOD_BEVERAGE_CATEGORY_NAME, foodBeverageProductName } from '../food-beverage/food-beverage-products';
 import { ANIMALS_CATALOG, ANIMALS_DEFAULT_OPERATIONS } from '../animals/animals-catalog';
 import { ANIMALS_CATEGORY, ANIMALS_CATEGORY_NAME, animalsProductName } from '../animals/animals-products';
+import { ART_ENTERTAINMENT_CATALOG, ART_ENTERTAINMENT_DEFAULT_OPERATIONS, artEntertainmentSuggestedFor } from '../art-entertainment/art-entertainment-catalog';
+import { ART_ENTERTAINMENT_CATEGORY, ART_ENTERTAINMENT_CATEGORY_NAME, artEntertainmentProductName } from '../art-entertainment/art-entertainment-products';
 
 export interface ConfigurableCategory {
   slug: string;
@@ -98,12 +100,13 @@ export const OS_CATEGORIES: ConfigurableCategory[] = [
   { slug: SPORTS_LEISURE_CATEGORY, name: SPORTS_LEISURE_CATEGORY_NAME, productName: sportsLeisureProductName, defaultOperations: () => [...SPORTS_LEISURE_DEFAULT_OPERATIONS] },
   { slug: FOOD_BEVERAGE_CATEGORY, name: FOOD_BEVERAGE_CATEGORY_NAME, productName: foodBeverageProductName, defaultOperations: () => [...FOOD_BEVERAGE_DEFAULT_OPERATIONS] },
   { slug: ANIMALS_CATEGORY, name: ANIMALS_CATEGORY_NAME, productName: animalsProductName, defaultOperations: () => [...ANIMALS_DEFAULT_OPERATIONS] },
+  { slug: ART_ENTERTAINMENT_CATEGORY, name: ART_ENTERTAINMENT_CATEGORY_NAME, productName: artEntertainmentProductName, defaultOperations: () => [...ART_ENTERTAINMENT_DEFAULT_OPERATIONS] },
 ];
 
 export const CONFIGURABLE_CATEGORIES: string[] = OS_CATEGORIES.map((c) => c.slug);
 
 /** Every built-in operation (common + each category's own). Keys are unique across categories. */
-export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG, ...SECURITY_CATALOG, ...SPORTS_LEISURE_CATALOG, ...FOOD_BEVERAGE_CATALOG, ...ANIMALS_CATALOG];
+export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG, ...SECURITY_CATALOG, ...SPORTS_LEISURE_CATALOG, ...FOOD_BEVERAGE_CATALOG, ...ANIMALS_CATALOG, ...ART_ENTERTAINMENT_CATALOG];
 
 export function osCategoryOf(industryKey: string): ConfigurableCategory | undefined {
   const slug = industryKey.split('.')[0];
@@ -112,5 +115,5 @@ export function osCategoryOf(industryKey: string): ConfigurableCategory | undefi
 
 /** Sub-category slugs that start with this operation (the editor's "Suggested" filter). */
 export function suggestedFor(moduleKey: string): string[] {
-  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey), ...laSuggestedFor(moduleKey), ...manufacturingSuggestedFor(moduleKey), ...aeSuggestedFor(moduleKey), ...ebSuggestedFor(moduleKey), ...securitySuggestedFor(moduleKey)])];
+  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey), ...laSuggestedFor(moduleKey), ...manufacturingSuggestedFor(moduleKey), ...aeSuggestedFor(moduleKey), ...ebSuggestedFor(moduleKey), ...securitySuggestedFor(moduleKey), ...artEntertainmentSuggestedFor(moduleKey)])];
 }

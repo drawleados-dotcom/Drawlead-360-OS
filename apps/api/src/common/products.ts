@@ -15,6 +15,7 @@ import { SECURITY_CATEGORY } from '../security/security-products';
 import { SPORTS_LEISURE_CATEGORY } from '../sports-leisure/sports-leisure-products';
 import { FOOD_BEVERAGE_CATEGORY } from '../food-beverage/food-beverage-products';
 import { ANIMALS_CATEGORY } from '../animals/animals-products';
+import { ART_ENTERTAINMENT_CATEGORY } from '../art-entertainment/art-entertainment-products';
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
@@ -37,7 +38,8 @@ export const SECURITY = 'security' as const;
 export const SPORTS_LEISURE = 'sports-leisure' as const;
 export const FOOD_BEVERAGE = 'food-beverage' as const;
 export const ANIMALS = 'animals' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS;
+export const ART_ENTERTAINMENT = 'art-entertainment' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS | typeof ART_ENTERTAINMENT;
 
 /** Printers, embroidery, promotional products and sign makers (Advertising & Marketing category). */
 export const PRINT_KEYS = [
@@ -336,10 +338,11 @@ export const PRODUCTS: ProductDef[] = [
   { key: SPORTS_LEISURE, categories: [SPORTS_LEISURE_CATEGORY], keys: [], roles: [] },
   { key: FOOD_BEVERAGE, categories: [FOOD_BEVERAGE_CATEGORY], keys: [], roles: [] },
   { key: ANIMALS, categories: [ANIMALS_CATEGORY], keys: [], roles: [] },
+  { key: ART_ENTERTAINMENT, categories: [ART_ENTERTAINMENT_CATEGORY], keys: [], roles: ['artist-manager', 'performer', 'creative-producer', 'production-coordinator', 'accounts'] },
 ];
 
 /** Products whose workspace is assembled from a Super Admin-published configuration. */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS, ART_ENTERTAINMENT];
 
 /** Products activated for an industry key (e.g. "construction.carpenter"). */
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {

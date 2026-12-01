@@ -238,10 +238,10 @@ export class AuthService {
           await this.provisioning.createBusiness(tx, {
             accountId: account.id,
             ownerUserId: user.id,
-            name: industry.key.startsWith(`${ANIMALS_CATEGORY}.`) ? 'HappyPaws Animal Care Centre' : industry.key.startsWith('sports-and-leisure.') ? 'ActiveLife Sports & Fitness Centre' : industry.key.startsWith(`${FOOD_BEVERAGE_CATEGORY}.`) ? 'Food & Beverage Demo' : `${industry.subIndustry} Demo`,
+            name: industry.key.startsWith(`${ANIMALS_CATEGORY}.`) ? 'HappyPaws Animal Care Centre' : industry.key.startsWith('art-and-entertainment.') ? 'Rhythm & Canvas Creative Studio' : industry.key.startsWith('sports-and-leisure.') ? 'ActiveLife Sports & Fitness Centre' : industry.key.startsWith(`${FOOD_BEVERAGE_CATEGORY}.`) ? 'Food & Beverage Demo' : `${industry.subIndustry} Demo`,
             slug: `demo-${industry.key.replace(/\./g, '-')}`,
             industryKey: industry.key,
-            ...(industry.key.startsWith(`${ANIMALS_CATEGORY}.`) ? { branchName: 'HappyPaws Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith('sports-and-leisure.') ? { branchName: 'Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : {}),
+            ...(industry.key.startsWith(`${ANIMALS_CATEGORY}.`) ? { branchName: 'HappyPaws Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith('art-and-entertainment.') ? { branchName: 'Chennai Studio', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : industry.key.startsWith('sports-and-leisure.') ? { branchName: 'Chennai Centre', branchCity: 'Chennai', branchState: 'Tamil Nadu', branchAddress: 'Chennai, Tamil Nadu, India' } : {}),
           })
         ).business.id;
       if (industry.key.startsWith(`${ANIMALS_CATEGORY}.`)) {

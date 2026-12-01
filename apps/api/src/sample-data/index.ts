@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, PROPERTY_SERVICES, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE } from '../common/products';
+import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ART_ENTERTAINMENT, PROPERTY_SERVICES, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -17,6 +17,7 @@ import { fillRetailSample } from './retail';
 import { fillSportsLeisureSample } from './sports-leisure';
 import { fillFoodBeverageSample } from './food-beverage';
 import { fillAnimalsSample } from './animals';
+import { fillArtEntertainmentSample } from './art-entertainment';
 import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
 
 /**
@@ -61,6 +62,11 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
   } else if (products.includes(ANIMALS)) {
     steps.push(['animals', async (tx) => {
       await fillAnimalsSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(ART_ENTERTAINMENT)) {
+    steps.push(['art-entertainment', async (tx) => {
+      if (await tx.csRecord.count({ where: { businessId: t.businessId, moduleKey: { startsWith: 'ae-' }, title: { startsWith: '[DEMO]' } } })) return;
+      await fillArtEntertainmentSample(tx, { ...p, subIndustry: t.subIndustry });
     }]);
   } else if (products.includes(SPORTS_LEISURE)) {
     steps.push(['sports-leisure', async (tx) => {
