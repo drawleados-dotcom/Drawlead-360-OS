@@ -104,6 +104,18 @@ export class ConsultingAccess {
     return op;
   }
 
+  /**
+   * Client pages and the client API: open when the workspace has a Clients
+   * operation, or any operation whose records link to a client (Legal &
+   * Accounting and Finance register clients from their engagement or
+   * application forms instead of a separate Clients page).
+   */
+  async clientsOp(tenant: TenantContext, user: AuthUser): Promise<void> {
+    const ws = await this.workspace(tenant, user);
+    if (ws.ops.some((o) => o.kind === 'CLIENTS' || (o.kind === 'RECORDS' && o.schema && o.schema.client !== 'none'))) return;
+    throw new ForbiddenException('This operation is not enabled for your workspace or your role');
+  }
+
   async hasOp(tenant: TenantContext, user: AuthUser, kind: OsModuleKind): Promise<boolean> {
     return (await this.workspace(tenant, user)).ops.some((o) => o.kind === kind);
   }

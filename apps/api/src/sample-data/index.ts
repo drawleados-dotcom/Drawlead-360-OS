@@ -105,7 +105,7 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
       await fillPrintSample(tx, { ...ctx, industryKey });
     }]);
   } else if (CONFIGURABLE_PRODUCTS.some((p) => products.includes(p))) {
-    // Consulting OS and Finance & Insurance OS: records come from the published configuration.
+    // Consulting, Finance & Insurance and Legal & Accounting OS: records come from the published configuration.
     steps.push(['consulting', async (tx) => {
       // Record numbers (BA-0001…) are per business + operation: only fill a workspace nobody has started.
       if ((await tx.csRecord.count({ where })) || (await tx.csMeeting.count({ where }))) return;

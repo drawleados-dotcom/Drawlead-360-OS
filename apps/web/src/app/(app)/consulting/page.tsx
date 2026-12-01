@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { AlertTriangle, CalendarClock, ClipboardList, Contact, FileText, FolderKanban, Receipt, Wallet } from 'lucide-react';
+import { AlertTriangle, CalendarClock, ClipboardList, Contact, FileText, FolderKanban, Receipt, ShieldAlert, Wallet } from 'lucide-react';
 import { fmtDateTime, useConsultingWorkspace } from '@/lib/consulting';
 import { Card } from '@/components/ui';
 import { fmtDate, SectionTitle, Stat, StateCard, useApiData, useMoney } from '@/components/kit';
@@ -21,7 +21,9 @@ interface Dashboard {
   meetings: { thisWeek: number; upcoming: { id: string; title: string; kind: string; startAt: string; client: string | null; consultant: string | null }[] } | null;
   projects: { active: number; myOpenTasks: number; overdueTasks: number } | null;
   documents: number | null;
-  finance: { invoicedThisMonth: number; outstanding: number; collectedThisMonth: number } | null;
+  documentExpiry?: { expired: number; soon: number } | null;
+  alerts?: { id: string; moduleKey: string; operation: string; ref: string; title: string; status: string }[];
+  finance: { invoicedThisMonth: number; outstanding: number; collectedThisMonth: number; expensesThisMonth?: number | null } | null;
   /** Finance & Insurance OS only. */
   fi: FinanceKpis | null;
 }
@@ -47,12 +49,14 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Stat icon={ClipboardList} label="Open items across operations" value={d.totals.open} tint="bg-indigo-50 text-indigo-600" />
               <Stat icon={AlertTriangle} label="Overdue" value={d.totals.overdue} tint={d.totals.overdue ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'} />
-              {d.clients && <Stat icon={Contact} label="Clients" value={d.clients.total} hint={`${d.clients.newThisMonth} new this month`} href={opHref('CLIENTS')} />}
+              {d.clients && <Stat icon={Contact} label="Clients" value={d.clients.total} hint={`${d.clients.newThisMonth} new this month`} href={opHref('CLIENTS') ?? '/consulting/clients'} />}
               {d.meetings && <Stat icon={CalendarClock} label="Meetings in the next 7 days" value={d.meetings.thisWeek} href={opHref('MEETINGS')} tint="bg-sky-50 text-sky-600" />}
               {d.projects && <Stat icon={FolderKanban} label="Active projects" value={d.projects.active} hint={`${d.projects.myOpenTasks} open tasks for you · ${d.projects.overdueTasks} overdue`} href={opHref('PROJECTS')} tint="bg-violet-50 text-violet-600" />}
-              {d.documents != null && <Stat icon={FileText} label="Documents" value={d.documents} href={opHref('DOCUMENTS')} tint="bg-slate-100 text-slate-600" />}
+              {d.documents != null && <Stat icon={FileText} label="Documents" value={d.documents} hint={d.documentExpiry && (d.documentExpiry.expired || d.documentExpiry.soon) ? `${d.documentExpiry.expired} expired · ${d.documentExpiry.soon} expiring in 30 days` : undefined} href={opHref('DOCUMENTS')} tint={d.documentExpiry?.expired ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-600'} />}
+              {d.alerts && d.alerts.length > 0 && <Stat icon={ShieldAlert} label="Alerts" value={d.alerts.length} hint="Non-compliant, escalated or flagged" tint="bg-red-50 text-red-600" />}
               {d.finance && <Stat icon={Receipt} label="Invoiced this month" value={money(d.finance.invoicedThisMonth)} hint={`${money(d.finance.collectedThisMonth)} collected`} href="/finance/invoices" tint="bg-emerald-50 text-emerald-600" />}
               {d.finance && <Stat icon={Wallet} label="Outstanding" value={money(d.finance.outstanding)} href="/finance/invoices" tint="bg-amber-50 text-amber-600" />}
+              {d.finance?.expensesThisMonth != null && <Stat icon={Receipt} label="Expenses this month" value={money(d.finance.expensesThisMonth)} hint={`Net ${money(d.finance.collectedThisMonth - d.finance.expensesThisMonth)} after collections`} href="/finance/expenses" tint="bg-slate-100 text-slate-600" />}
             </div>
 
             {d.operations.length > 0 && (
@@ -77,6 +81,30 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
                     );
                   })}
                 </div>
+              </div>
+            )}
+
+            {(d.operations.some((o) => o.total > 0) || (d.alerts?.length ?? 0) > 0) && (
+              <div className="grid gap-6 lg:grid-cols-2">
+                {d.operations.some((o) => o.total > 0) && <WorkloadChart operations={d.operations} />}
+                {d.alerts && d.alerts.length > 0 && (
+                  <Card>
+                    <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-3 text-sm font-semibold text-slate-800"><ShieldAlert className="h-4 w-4 text-red-600" /> Needs attention</div>
+                    <ul className="divide-y divide-slate-50">
+                      {d.alerts.slice(0, 8).map((a) => (
+                        <li key={a.id}>
+                          <Link href={`/consulting/m/${a.moduleKey}?open=${a.id}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-slate-50">
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-medium text-slate-800">{a.title}</div>
+                              <div className="truncate text-xs text-slate-500">{a.operation} · {a.ref}</div>
+                            </div>
+                            <span className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">{a.status}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                )}
               </div>
             )}
 
@@ -132,6 +160,34 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
         )}
       </StateCard>
     </div>
+  );
+}
+
+/** Open items per operation: one series, one hue; overdue is stated in text, not a second colour. */
+function WorkloadChart({ operations }: { operations: Dashboard['operations'] }) {
+  const rows = operations.filter((o) => o.total > 0);
+  const max = Math.max(1, ...rows.map((o) => o.open));
+  return (
+    <Card>
+      <div className="border-b border-slate-100 px-5 py-3 text-sm font-semibold text-slate-800">Open items by operation</div>
+      <ul className="space-y-3 p-5">
+        {rows.map((o) => (
+          <li key={o.key} title={`${o.label}: ${o.open} open of ${o.total}${o.overdue ? `, ${o.overdue} overdue` : ''}`}>
+            <Link href={`/consulting/m/${o.key}`} className="block">
+              <div className="mb-1 flex items-baseline justify-between gap-3 text-xs">
+                <span className="truncate font-medium text-slate-700">{o.label}</span>
+                <span className="shrink-0 tabular-nums text-slate-600">
+                  {o.open} open{o.overdue > 0 && <span className="ml-1 font-medium text-red-600">· {o.overdue} overdue</span>}
+                </span>
+              </div>
+              <div className="h-2 rounded bg-slate-100">
+                <div className="h-2 rounded bg-indigo-500" style={{ width: `${Math.max(o.open ? 2 : 0, (o.open / max) * 100)}%` }} />
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

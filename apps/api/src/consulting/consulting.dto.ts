@@ -126,6 +126,8 @@ export const DOC_ACCESS = ['ALL_STAFF', 'RESTRICTED', 'PRIVATE'] as const;
 
 export class DocumentQuery extends PageQuery {
   @IsOptional() @IsString() @MaxLength(60) category?: string;
+  /** expired = past its expiry date; soon = expires in the next 30 days. */
+  @IsOptional() @IsIn(['expired', 'soon']) expiry?: 'expired' | 'soon';
   @IsOptional() @IsUUID() clientId?: string;
   @IsOptional() @IsUUID() recordId?: string;
 }
@@ -140,6 +142,7 @@ export class UploadDocumentDto {
   @IsOptional() @IsIn(DOC_ACCESS) access?: (typeof DOC_ACCESS)[number];
   /** Comma-separated role slugs (RESTRICTED). */
   @IsOptional() @IsString() @MaxLength(600) accessRoles?: string;
+  @IsOptional() @Matches(DAY) expiresOn?: string;
 }
 
 export class NewVersionDto {
@@ -151,6 +154,7 @@ export class UpdateDocumentDto {
   @IsOptional() @IsString() @Length(1, 60) category?: string;
   @IsOptional() @nullable @IsString() @MaxLength(1000) description?: string | null;
   @IsOptional() @nullable @IsUUID() customerId?: string | null;
+  @IsOptional() @nullable @Matches(DAY) expiresOn?: string | null;
   @IsOptional() @IsIn(DOC_ACCESS) access?: (typeof DOC_ACCESS)[number];
   @IsOptional() @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @Matches(/^[a-z0-9][a-z0-9-]{0,59}$/, { each: true }) accessRoles?: string[];
 }
@@ -210,6 +214,14 @@ export class CreateTaskDto extends TaskDto {
 export class RangeQuery {
   @Matches(DAY) from!: string;
   @Matches(DAY) to!: string;
+}
+
+export class ExportQuery extends RangeQuery {
+  @IsOptional() @IsIn(['csv', 'xlsx']) format?: 'csv' | 'xlsx';
+}
+
+export class RecordExportQuery extends RecordQuery {
+  @IsOptional() @IsIn(['csv', 'xlsx']) format?: 'csv' | 'xlsx';
 }
 
 export class WorkspaceSettingsDto {

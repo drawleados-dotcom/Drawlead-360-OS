@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { CalendarClock, ClipboardList, Contact, Download, Receipt } from 'lucide-react';
-import { downloadFile, Tone, TONE_DOT } from '@/lib/consulting';
+import { CalendarClock, ClipboardList, Contact, Receipt, Wallet } from 'lucide-react';
+import { Tone, TONE_DOT } from '@/lib/consulting';
 import { cn } from '@/lib/cn';
 import { Button, Card, Input } from '@/components/ui';
-import { ErrorNote, humanize, localDay, Stat, StateCard, Table, Td, useAction, useApiData, useMoney } from '@/components/kit';
-import { OpGate, OpTitle } from '@/components/consulting/shared';
+import { ErrorNote, humanize, localDay, Stat, StateCard, Table, Td, useApiData, useMoney } from '@/components/kit';
+import { ExportButtons, OpGate, OpTitle } from '@/components/consulting/shared';
 
 interface Report {
   from: string; to: string; name: string; canExport: boolean;
@@ -14,7 +14,7 @@ interface Report {
   meetings: { total: number; byStatus: { status: string; count: number }[]; byKind: { kind: string; count: number }[]; byConsultant: { name: string; meetings: number; hours: number }[] } | null;
   clients: { total: number; added: number } | null;
   projects: { byStatus: { status: string; count: number }[]; tasksCompleted: number } | null;
-  finance: { invoices: number; invoiced: number; collected: number } | null;
+  finance: { invoices: number; invoiced: number; collected: number; expenses?: number } | null;
 }
 
 const PRESETS: { label: string; days?: number; ytd?: boolean }[] = [
@@ -33,7 +33,7 @@ function ReportsView({ label, icon, description }: { label: string; icon: string
   const [from, setFrom] = useState(() => localDay(new Date(Date.now() - 89 * 86_400_000)));
   const [to, setTo] = useState(() => localDay());
   const { data: r, loading, error, forbidden } = useApiData<Report>(from && to && from <= to ? `/consulting/reports?from=${from}&to=${to}` : null);
-  const { busy, error: exportError, run } = useAction();
+  const [exportError, setExportError] = useState<string | null>(null);
 
   function preset(p: (typeof PRESETS)[number]) {
     const now = new Date();
@@ -45,9 +45,10 @@ function ReportsView({ label, icon, description }: { label: string; icon: string
     <div>
       <OpTitle
         op={{ label, icon, description }}
-        action={r?.canExport ? <Button variant="secondary" disabled={busy} onClick={() => run(() => downloadFile(`/consulting/reports/export?from=${from}&to=${to}`, `report-${from}-to-${to}.csv`))}><Download className="h-4 w-4" /> Export CSV</Button> : undefined}
+        subtitle={r ? <>{description} <span className="hidden print:inline">· {r.name} · {from} to {to}</span></> : undefined}
+        action={r?.canExport ? <ExportButtons path={`/consulting/reports/export?from=${from}&to=${to}`} fileBase={`report-${from}-to-${to}`} onError={setExportError} /> : undefined}
       />
-      <Card className="mb-5 flex flex-wrap items-end gap-3 p-4">
+      <Card className="mb-5 flex flex-wrap items-end gap-3 p-4 print:hidden">
         <label className="text-sm"><span className="mb-1 block text-xs font-medium text-slate-500">From</span><Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} className="h-9 w-40" /></label>
         <label className="text-sm"><span className="mb-1 block text-xs font-medium text-slate-500">To</span><Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="h-9 w-40" /></label>
         <div className="flex flex-wrap gap-1.5">
@@ -63,6 +64,7 @@ function ReportsView({ label, icon, description }: { label: string; icon: string
               {r.clients && <Stat icon={Contact} label="Clients added" value={r.clients.added} hint={`${r.clients.total} in total`} />}
               {r.meetings && <Stat icon={CalendarClock} label="Meetings" value={r.meetings.total} hint={`${r.meetings.byStatus.find((s) => s.status === 'COMPLETED')?.count ?? 0} completed`} tint="bg-sky-50 text-sky-600" />}
               {r.finance && <Stat icon={Receipt} label="Invoiced" value={money(r.finance.invoiced)} hint={`${money(r.finance.collected)} collected · ${r.finance.invoices} invoices`} tint="bg-emerald-50 text-emerald-600" />}
+              {r.finance?.expenses !== undefined && <Stat icon={Wallet} label="Expenses" value={money(r.finance.expenses)} hint={`Net ${money(r.finance.collected - r.finance.expenses)} (collected − spent)`} tint="bg-amber-50 text-amber-600" />}
             </div>
 
             {r.operations.length > 0 && (

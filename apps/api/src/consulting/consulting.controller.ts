@@ -25,6 +25,7 @@ import { AuthUser, RequestWithUser, TenantContext, requestMeta } from '../common
 import { CONFIGURABLE_PRODUCTS } from '../common/products';
 import { MAX_FILE_BYTES, UploadedFile as Upload } from '../real-estate/storage';
 import { sendBytes } from '../tech/tech.controller';
+import { Cell, toCsv, toXlsx, XLSX_TYPE } from '../common/xlsx';
 import { ConsultingService } from './consulting.service';
 import { ConsultingClientsService } from './consulting-clients.service';
 import { ConsultingRecordsService } from './consulting-records.service';
@@ -47,7 +48,7 @@ import {
   NoteDto,
   ProjectDto,
   ProjectQuery,
-  RangeQuery,
+  ExportQuery, RangeQuery, RecordExportQuery,
   RecordDto,
   RecordQuery,
   TaskDto,
@@ -66,6 +67,18 @@ const MODULE_KEY = /^[a-z0-9][a-z0-9-]{0,59}$/;
  * access; each service then checks the operation is in the user's published
  * workspace and the finer permission.
  */
+/** Sends a table as a CSV (default) or Excel download. */
+function sendTable(res: Response, file: string, sheet: string, rows: Cell[][], format?: 'csv' | 'xlsx') {
+  const safe = file.replace(/[^a-z0-9.-]+/gi, '-');
+  if (format === 'xlsx') {
+    res.set({ 'Content-Type': XLSX_TYPE, 'Content-Disposition': `attachment; filename="${safe}.xlsx"`, 'Cache-Control': 'no-store' });
+    res.send(toXlsx([{ name: sheet, rows }]));
+    return;
+  }
+  res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${safe}.csv"`, 'Cache-Control': 'no-store' });
+  res.send('\ufeff' + toCsv(rows));
+}
+
 @ApiTags('consulting')
 @ApiBearerAuth()
 @Controller('consulting')
@@ -101,14 +114,9 @@ export class ConsultingController {
   }
 
   @Get('reports/export')
-  async exportReports(@Tenant() t: TenantContext, @CurrentUser() u: AuthUser, @Query() q: RangeQuery, @Req() req: RequestWithUser, @Res() res: Response) {
-    const csv = await this.svc.reportsCsv(t, u, q, requestMeta(req));
-    res.set({
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="consulting-report-${q.from}-to-${q.to}.csv"`,
-      'Cache-Control': 'no-store',
-    });
-    res.send('﻿' + csv);
+  async exportReports(@Tenant() t: TenantContext, @CurrentUser() u: AuthUser, @Query() q: ExportQuery, @Req() req: RequestWithUser, @Res() res: Response) {
+    const { rows } = await this.svc.reportRows(t, u, q, requestMeta(req));
+    sendTable(res, `report-${q.from}-to-${q.to}`, 'Report', rows, q.format);
   }
 
   @Get('settings')
@@ -169,6 +177,12 @@ export class ConsultingRecordsController {
   private key(key: string) {
     if (!MODULE_KEY.test(key)) throw new NotFoundException('Unknown operation');
     return key;
+  }
+
+  @Get('ops/:key/records/export')
+  async exportRecords(@Tenant() t: TenantContext, @CurrentUser() u: AuthUser, @Param('key') key: string, @Query() q: RecordExportQuery, @Req() req: RequestWithUser, @Res() res: Response) {
+    const { name, rows } = await this.svc.exportRows(t, u, this.key(key), q, requestMeta(req));
+    sendTable(res, `${key}-${new Date().toISOString().slice(0, 10)}`, name, rows, q.format);
   }
 
   @Get('ops/:key/records')

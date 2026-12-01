@@ -30,6 +30,8 @@ export interface StatusDef {
   tone: StatusTone;
   /** A finished state (completed, sold, cancelled…): not counted as open or overdue. */
   closed?: boolean;
+  /** Maker-checker: only a second person with approval permission may move a record here. */
+  approval?: boolean;
 }
 
 export interface RecordSchema {
@@ -76,9 +78,10 @@ export function validateSchema(input: unknown): RecordSchema {
     statusKeys.add(st.key);
     if (!str(st.label, 1, 40)) bad(`Status ${i + 1}: name must be 1 to 40 characters`);
     if (!STATUS_TONES.includes(st.tone as StatusTone)) bad(`Status ${i + 1}: unknown colour`);
-    return { key: st.key, label: (st.label as string).trim(), tone: st.tone as StatusTone, ...(st.closed ? { closed: true } : {}) };
+    return { key: st.key, label: (st.label as string).trim(), tone: st.tone as StatusTone, ...(st.closed ? { closed: true } : {}), ...(st.approval ? { approval: true } : {}) };
   });
   if (statuses[0].closed) bad('The first status is where new records start, so it cannot be a finished status');
+  if (statuses[0].approval) bad('The first status is where new records start, so it cannot need approval');
 
   if (!Array.isArray(s.fields) || s.fields.length > 30) bad('An operation can have up to 30 fields');
   const fieldKeys = new Set<string>();

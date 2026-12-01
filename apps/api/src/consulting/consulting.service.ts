@@ -102,9 +102,34 @@ export class ConsultingService {
       };
     });
 
-    const clients = has('CLIENTS') && this.access.can(t, u, 'consult.client.read')
+    const clientLinked = has('CLIENTS') || ops.some((o) => o.schema.client !== 'none');
+    const clients = clientLinked && this.access.can(t, u, 'consult.client.read')
       ? { total: await this.prisma.customer.count({ where: { businessId: t.businessId } }), newThisMonth: await this.prisma.customer.count({ where: { businessId: t.businessId, createdAt: { gte: monthStart } } }) }
       : null;
+
+    // Needs attention: open records in a red status (non-compliant, escalated…)
+    // or with an alert raised.
+    const redKeys = (o: RecordsOp) => o.schema.statuses.filter((s) => s.tone === 'red' && !s.closed).map((s) => s.key);
+    const alertRows = canRecords
+      ? await this.prisma.csRecord.findMany({
+            where: {
+              AND: [
+                { businessId: t.businessId, moduleKey: { in: keys } },
+                scope,
+                { OR: [...ops.filter((o) => redKeys(o).length).map((o) => ({ moduleKey: o.key, status: { in: redKeys(o) } })), { data: { path: ['alert'], equals: true } }] },
+              ],
+            },
+            orderBy: { updatedAt: 'desc' },
+            take: 50,
+            select: { id: true, moduleKey: true, number: true, title: true, status: true },
+          })
+      : [];
+    const alerts = alertRows
+      .filter((r) => !isClosed(r.moduleKey, r.status))
+      .map((r) => {
+        const o = opByKey.get(r.moduleKey)!;
+        return { id: r.id, moduleKey: r.moduleKey, operation: o.label, ref: recordRef(o.schema, r.number), title: r.title, status: o.schema.statuses.find((s) => s.key === r.status)?.label ?? r.status };
+      });
 
     let meetings: { thisWeek: number; upcoming: unknown[] } | null = null;
     if (has('MEETINGS') && this.access.can(t, u, 'consult.meeting.read')) {
@@ -132,18 +157,30 @@ export class ConsultingService {
       projects = { active, myOpenTasks, overdueTasks };
     }
 
-    const documents = has('DOCUMENTS') && this.access.can(t, u, 'consult.document.read')
-      ? await this.prisma.csDocument.count({ where: { AND: [{ businessId: t.businessId }, await this.access.documentScope(t, u)] } })
-      : null;
+    let documents: number | null = null;
+    let documentExpiry: { expired: number; soon: number } | null = null;
+    if (has('DOCUMENTS') && this.access.can(t, u, 'consult.document.read')) {
+      const dScope = await this.access.documentScope(t, u);
+      const [all, expired, soon] = await Promise.all([
+        this.prisma.csDocument.count({ where: { AND: [{ businessId: t.businessId }, dScope] } }),
+        this.prisma.csDocument.count({ where: { AND: [{ businessId: t.businessId, expiresOn: { lt: today } }, dScope] } }),
+        this.prisma.csDocument.count({ where: { AND: [{ businessId: t.businessId, expiresOn: { gte: today, lt: new Date(today.getTime() + 30 * DAY_MS) } }, dScope] } }),
+      ]);
+      documents = all;
+      documentExpiry = { expired, soon };
+    }
 
-    let finance: { invoicedThisMonth: number; outstanding: number; collectedThisMonth: number } | null = null;
+    let finance: { invoicedThisMonth: number; outstanding: number; collectedThisMonth: number; expensesThisMonth: number | null } | null = null;
     if (this.access.can(t, u, 'finance.invoice.read')) {
       const [inv, open, paid] = await Promise.all([
         this.prisma.invoice.aggregate({ where: { businessId: t.businessId, issueDate: { gte: monthStart }, status: { notIn: ['DRAFT', 'VOID'] } }, _sum: { total: true } }),
         this.prisma.invoice.findMany({ where: { businessId: t.businessId, status: { in: ['SENT', 'PARTIAL'] } }, select: { total: true, amountPaid: true } }),
         this.prisma.payment.aggregate({ where: { businessId: t.businessId, date: { gte: monthStart } }, _sum: { amount: true } }),
       ]);
-      finance = { invoicedThisMonth: inv._sum.total ?? 0, outstanding: open.reduce((n, i) => n + (i.total - i.amountPaid), 0), collectedThisMonth: paid._sum.amount ?? 0 };
+      const spent = this.access.can(t, u, 'finance.expense.read')
+        ? (await this.prisma.expense.aggregate({ where: { businessId: t.businessId, date: { gte: monthStart } }, _sum: { amount: true } }))._sum.amount ?? 0
+        : null;
+      finance = { invoicedThisMonth: inv._sum.total ?? 0, outstanding: open.reduce((n, i) => n + (i.total - i.amountPaid), 0), collectedThisMonth: paid._sum.amount ?? 0, expensesThisMonth: spent };
     }
 
     // Finance & Insurance OS: KPIs from the finance record operations.
@@ -185,6 +222,8 @@ export class ConsultingService {
       meetings,
       projects,
       documents,
+      documentExpiry,
+      alerts,
       finance,
     };
   }
@@ -298,7 +337,7 @@ export class ConsultingService {
       };
     }
 
-    const clients = has('CLIENTS') && this.access.can(t, u, 'consult.client.read')
+    const clients = (has('CLIENTS') || ops.some((o) => o.schema.client !== 'none')) && this.access.can(t, u, 'consult.client.read')
       ? { total: await this.prisma.customer.count({ where: { businessId: t.businessId } }), added: await this.prisma.customer.count({ where: { businessId: t.businessId, createdAt: { gte: from, lt: to } } }) }
       : null;
 
@@ -318,34 +357,39 @@ export class ConsultingService {
         this.prisma.invoice.aggregate({ where: { businessId: t.businessId, issueDate: { gte: from, lt: to }, status: { notIn: ['DRAFT', 'VOID'] } }, _sum: { total: true }, _count: { _all: true } }),
         this.prisma.payment.aggregate({ where: { businessId: t.businessId, date: { gte: from, lt: to } }, _sum: { amount: true } }),
       ]);
-      finance = { invoices: inv._count._all, invoiced: inv._sum.total ?? 0, collected: pay._sum.amount ?? 0 };
+      const spent = this.access.can(t, u, 'finance.expense.read')
+        ? (await this.prisma.expense.aggregate({ where: { businessId: t.businessId, date: { gte: from, lt: to } }, _sum: { amount: true } }))._sum.amount ?? 0
+        : undefined;
+      finance = { invoices: inv._count._all, invoiced: inv._sum.total ?? 0, collected: pay._sum.amount ?? 0, ...(spent !== undefined ? { expenses: spent } : {}) };
     }
 
     return { from: q.from, to: q.to, name: ws.name, operations, meetings, clients, projects, finance, canExport: this.access.can(t, u, 'consult.report.export') };
   }
 
-  async reportsCsv(t: TenantContext, u: AuthUser, q: RangeQuery, meta: RequestMeta): Promise<string> {
+  /** The report as a table (Section, Item, Measure, Value) for CSV / Excel. Audit-logged. */
+  async reportRows(t: TenantContext, u: AuthUser, q: RangeQuery & { format?: string }, meta: RequestMeta): Promise<{ name: string; rows: (string | number)[][] }> {
     this.access.need(t, u, 'consult.report.export');
     const r = await this.reports(t, u, q);
-    const lines: string[][] = [['Section', 'Item', 'Measure', 'Value']];
+    const lines: (string | number)[][] = [['Section', 'Item', 'Measure', 'Value']];
     for (const o of r.operations) {
-      lines.push([o.label, 'All', 'Total records', String(o.total)], [o.label, 'All', `Created ${q.from} to ${q.to}`, String(o.created)], [o.label, 'All', 'Open', String(o.open)], [o.label, 'All', 'Overdue', String(o.overdue)]);
-      for (const s of o.byStatus) lines.push([o.label, s.label, 'Records', String(s.count)]);
-      for (const m of o.money) lines.push([o.label, m.field, `Sum (created in range)`, String(m.total)]);
+      lines.push([o.label, 'All', 'Total records', o.total], [o.label, 'All', `Created ${q.from} to ${q.to}`, o.created], [o.label, 'All', 'Open', o.open], [o.label, 'All', 'Overdue', o.overdue]);
+      for (const s of o.byStatus) lines.push([o.label, s.label, 'Records', s.count]);
+      for (const m of o.money) lines.push([o.label, m.field, `Sum (created in range)`, m.total]);
     }
     const m = r.meetings as { total: number; byStatus: { status: string; count: number }[]; byConsultant: { name: string; meetings: number; hours: number }[] } | null;
     if (m) {
-      lines.push(['Meetings', 'All', 'Meetings in range', String(m.total)]);
-      for (const s of m.byStatus) lines.push(['Meetings', s.status, 'Meetings', String(s.count)]);
+      lines.push(['Meetings', 'All', 'Meetings in range', m.total]);
+      for (const s of m.byStatus) lines.push(['Meetings', s.status, 'Meetings', s.count]);
       for (const c of m.byConsultant) lines.push(['Meetings', c.name, 'Meetings / hours completed', `${c.meetings} / ${c.hours}`]);
     }
-    if (r.clients) lines.push(['Clients', 'All', 'Total', String(r.clients.total)], ['Clients', 'All', 'Added in range', String(r.clients.added)]);
-    const f = r.finance as { invoices: number; invoiced: number; collected: number } | null;
-    if (f) lines.push(['Finance', 'Invoices', 'Issued in range', String(f.invoices)], ['Finance', 'Invoices', 'Amount invoiced', String(f.invoiced)], ['Finance', 'Payments', 'Collected', String(f.collected)]);
-    await this.audit.log({ action: 'consulting.report.exported', entityType: 'Report', accountId: t.accountId, businessId: t.businessId, actorUserId: u.id, metadata: { from: q.from, to: q.to }, ip: meta.ip, userAgent: meta.userAgent });
-    // Quote every cell; neutralise spreadsheet formulas.
-    const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
-    return lines.map((l) => l.map(cell).join(',')).join('\r\n');
+    if (r.clients) lines.push(['Clients', 'All', 'Total', r.clients.total], ['Clients', 'All', 'Added in range', r.clients.added]);
+    const f = r.finance as { invoices: number; invoiced: number; collected: number; expenses?: number } | null;
+    if (f) {
+      lines.push(['Finance', 'Invoices', 'Issued in range', f.invoices], ['Finance', 'Invoices', 'Amount invoiced', f.invoiced], ['Finance', 'Payments', 'Collected', f.collected]);
+      if (f.expenses !== undefined) lines.push(['Finance', 'Expenses', 'Spent in range', f.expenses]);
+    }
+    await this.audit.log({ action: 'consulting.report.exported', entityType: 'Report', accountId: t.accountId, businessId: t.businessId, actorUserId: u.id, metadata: { from: q.from, to: q.to, format: q.format ?? 'csv' }, ip: meta.ip, userAgent: meta.userAgent });
+    return { name: r.name, rows: lines };
   }
 
   // ── Organisation workspace settings (Org Admin) ──────────────────────────────

@@ -7,7 +7,11 @@ import { UploadedFile, fileStorage, newStorageKey, safeName, validateUpload } fr
 import { ConsultingAccess } from './consulting-access';
 import { DocumentQuery, NewVersionDto, UpdateDocumentDto, UploadDocumentDto } from './consulting.dto';
 
-export const DEFAULT_DOC_CATEGORIES = ['Proposal', 'Contract', 'Report', 'Financials', 'Legal', 'Correspondence', 'Deliverable', 'Photo', 'Other'];
+export const DEFAULT_DOC_CATEGORIES = [
+  'Proposal', 'Contract', 'Agreement', 'Report', 'Financials', 'Tax', 'Legal', 'Court filing', 'Identity / KYC', 'Correspondence', 'Deliverable', 'Photo', 'Other',
+];
+
+const todayUtc = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
 const ROLE_SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
 /**
@@ -34,6 +38,8 @@ export class ConsultingDocumentsService {
       recordId: d.recordId,
       access: d.access,
       accessRoles: d.accessRoles,
+      expiresOn: d.expiresOn ? d.expiresOn.toISOString().slice(0, 10) : null,
+      expired: !!d.expiresOn && d.expiresOn < todayUtc(),
       version: d.version,
       fileName: d.fileName,
       mimeType: d.mimeType,
@@ -66,6 +72,8 @@ export class ConsultingDocumentsService {
         ...(q.category ? [{ category: q.category }] : []),
         ...(q.clientId ? [{ customerId: q.clientId }] : []),
         ...(q.recordId ? [{ recordId: q.recordId }] : []),
+        ...(q.expiry === 'expired' ? [{ expiresOn: { lt: todayUtc() } }] : []),
+        ...(q.expiry === 'soon' ? [{ expiresOn: { gte: todayUtc(), lt: new Date(todayUtc().getTime() + 30 * 86_400_000) } }] : []),
         ...(term ? [{ OR: [{ title: { contains: term, mode: 'insensitive' as const } }, { fileName: { contains: term, mode: 'insensitive' as const } }, { description: { contains: term, mode: 'insensitive' as const } }] }] : []),
       ],
     };
@@ -147,6 +155,7 @@ export class ConsultingDocumentsService {
             recordId: dto.recordId ?? null,
             access,
             accessRoles: access === 'RESTRICTED' ? accessRoles : [],
+            expiresOn: dto.expiresOn ? new Date(`${dto.expiresOn}T00:00:00Z`) : null,
             version: 1,
             fileName: name,
             mimeType: file!.mimetype,
@@ -217,6 +226,7 @@ export class ConsultingDocumentsService {
         ...(dto.category !== undefined ? { category: dto.category.trim() } : {}),
         ...(dto.description !== undefined ? { description: dto.description?.trim() || null } : {}),
         ...(dto.customerId !== undefined ? { customerId: dto.customerId } : {}),
+        ...(dto.expiresOn !== undefined ? { expiresOn: dto.expiresOn ? new Date(`${dto.expiresOn}T00:00:00Z`) : null } : {}),
         access,
         accessRoles: access === 'RESTRICTED' ? accessRoles : [],
         updatedById: u.id,

@@ -7,10 +7,11 @@ import { Briefcase, Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sp
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONFIGURABLE_PRODUCTS, CONSTRUCTION, FINANCE_INSURANCE, HEALTH, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONFIGURABLE_PRODUCTS, CONSTRUCTION, FINANCE_INSURANCE, HEALTH, LEGAL_ACCOUNTING, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
 import { techProductFor } from '@/lib/tech-products';
 import { consultingProductName } from '@/lib/consulting-products';
 import { fiProductName } from '@/lib/fi-products';
+import { laProductName } from '@/lib/la-products';
 import { useConsultingWorkspace } from '@/lib/consulting';
 import { TECH_NAV } from '@/lib/tech-nav';
 import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
@@ -233,10 +234,12 @@ export function Sidebar() {
   const auto = hasProduct(AUTOMOTIVE);
   const psvc = hasProduct(PROPERTY_SERVICES);
   const tech = hasProduct(TECH);
-  // Consulting OS and Finance & Insurance OS: the operations come from the configuration the Super Admin published for this sub-category.
+  // Consulting, Finance & Insurance and Legal & Accounting OS: the operations come from the configuration the Super Admin published for this sub-category.
   const consulting = CONFIGURABLE_PRODUCTS.some((p) => hasProduct(p));
   const financeOs = hasProduct(FINANCE_INSURANCE);
-  const configurableOsLabel = financeOs ? 'Finance & Insurance OS' : 'Consulting OS';
+  const legalOs = hasProduct(LEGAL_ACCOUNTING);
+  const configurableOsLabel = financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
+  const configurableName = financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
   const { workspace: consultingWs } = useConsultingWorkspace();
   const consultingOps: GroupChild[] = consulting && consultingWs ? consultingWs.operations.map((o) => ({ href: o.href, label: o.label, icon: o.icon })) : [];
   const consultingDashboard: NavItem | null = consulting && consultingWs?.dashboard ? { href: consultingWs.dashboard.href, label: consultingWs.dashboard.label, icon: consultingWs.dashboard.icon } : null;
@@ -322,7 +325,7 @@ export function Sidebar() {
     <aside
       data-collapsed={collapsed}
       className={cn(
-        'group/side fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col bg-slate-900 transition-[transform,width] duration-200 lg:static lg:translate-x-0',
+        'group/side fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col bg-slate-900 transition-[transform,width] duration-200 lg:static lg:translate-x-0 print:hidden',
         mobileOpen ? 'translate-x-0' : '-translate-x-full',
         collapsed && 'lg:w-16',
       )}
@@ -397,7 +400,7 @@ export function Sidebar() {
       )}
       {consulting && (
         <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-200" title={consultingWs?.subcategory}>
-          <Briefcase className="h-4 w-4 shrink-0 text-indigo-300" /> <span className="truncate">{consultingWs?.name ?? (financeOs ? fiProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey))}</span>
+          <Briefcase className="h-4 w-4 shrink-0 text-indigo-300" /> <span className="truncate">{consultingWs?.name ?? configurableName}</span>
         </div>
       )}
 
@@ -429,12 +432,16 @@ export function Sidebar() {
           </div>
         )}
         {!isPortalOnly && (<>
-        <div className="space-y-1">
-          <NavLink
-            item={{ href: '/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' }}
-            active={pathname === '/dashboard'}
-          />
-        </div>
+        {/* Configurable OSes (Consulting, Finance & Insurance, Legal & Accounting): /dashboard redirects to the
+            workspace's own Dashboard, so it is listed once, under the OS heading. */}
+        {!consultingDashboard && (
+          <div className="space-y-1">
+            <NavLink
+              item={{ href: '/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' }}
+              active={pathname === '/dashboard'}
+            />
+          </div>
+        )}
 
         {/* Computer & Programming OS: same pattern as Retail OS — its dashboard on top, modules in the Operations dropdown. */}
         {techProduct && showTechDashboard && (

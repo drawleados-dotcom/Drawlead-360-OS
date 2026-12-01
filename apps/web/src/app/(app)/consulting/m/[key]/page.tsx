@@ -7,8 +7,8 @@ import { Paged, RecordRow, RecordSchema, displayValue, TONE_DOT, useConsultingWo
 import { useSession } from '@/lib/session';
 import { cn } from '@/lib/cn';
 import { Button, Select } from '@/components/ui';
-import { fmtDate, Pagination, StateCard, Table, Td, useApiData, useMoney } from '@/components/kit';
-import { OpGate, OpTitle, PersonSelect, SearchBox, StatusPill, useDebounced, useLookups } from '@/components/consulting/shared';
+import { ErrorNote, fmtDate, Pagination, StateCard, Table, Td, useApiData, useMoney } from '@/components/kit';
+import { ExportButtons, OpGate, OpTitle, PersonSelect, SearchBox, StatusPill, useDebounced, useLookups } from '@/components/consulting/shared';
 import { RecordFormModal } from '@/components/consulting/record-form';
 import { RecordDrawer } from '@/components/consulting/record-drawer';
 
@@ -49,6 +49,7 @@ function RecordsView({ opKey, label, icon, description }: { opKey: string; label
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string | null>(params.get('open'));
+  const [exportError, setExportError] = useState<string | null>(null);
   const term = useDebounced(q);
 
   useEffect(() => setPage(1), [term, status, state, clientId, ownerId, sort]);
@@ -64,6 +65,13 @@ function RecordsView({ opKey, label, icon, description }: { opKey: string; label
     if (ownerId) sp.set('ownerId', ownerId);
     return `/consulting/ops/${opKey}/records?${sp}`;
   }, [opKey, page, sort, term, status, state, clientId, ownerId]);
+  // The register export uses the same filters, every page.
+  const exportPath = useMemo(() => {
+    const sp = new URLSearchParams(path.split('?')[1]);
+    sp.delete('page');
+    sp.delete('pageSize');
+    return `/consulting/ops/${opKey}/records/export?${sp}`;
+  }, [opKey, path]);
   const { data, loading, error, forbidden, reload } = useApiData<ListResponse>(path);
   const sch = data?.operation.schema ?? schema;
   const columns = sch?.fields.filter((f) => f.column).slice(0, 4) ?? [];
@@ -78,10 +86,14 @@ function RecordsView({ opKey, label, icon, description }: { opKey: string; label
     <div>
       <OpTitle
         op={{ label, icon, description }}
-        action={hasPermission('consult.record.create') && sch ? (
-          <Button onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> New {sch.titleLabel.toLowerCase()}</Button>
+        action={sch && (hasPermission('consult.record.create') || hasPermission('consult.report.export')) ? (
+          <>
+            {hasPermission('consult.report.export') && <ExportButtons path={exportPath} fileBase={`${label}-${new Date().toISOString().slice(0, 10)}`.replace(/[^a-z0-9-]+/gi, '-')} onError={setExportError} />}
+            {hasPermission('consult.record.create') && <Button onClick={() => setCreating(true)} className="print:hidden"><Plus className="h-4 w-4" /> New {sch.titleLabel.toLowerCase()}</Button>}
+          </>
         ) : undefined}
       />
+      <ErrorNote error={exportError} />
 
       {sch && data && (
         <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none]">

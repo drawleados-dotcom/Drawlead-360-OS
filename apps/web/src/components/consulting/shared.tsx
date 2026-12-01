@@ -4,21 +4,31 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Lock, X } from 'lucide-react';
+import { Download, FileSpreadsheet, Lock, Printer, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useSession } from '@/lib/session';
-import { FieldDef, Lookups, ModuleKind, RecordSchema, statusOf, TONE_BADGE, useConsultingWorkspace, WorkspaceOp } from '@/lib/consulting';
-import { Card, Input, Select, Textarea } from '@/components/ui';
+import { downloadFile, FieldDef, Lookups, ModuleKind, RecordSchema, statusOf, TONE_BADGE, useConsultingWorkspace, WorkspaceOp } from '@/lib/consulting';
+import { Button, Card, Input, Select, Textarea } from '@/components/ui';
 import { iconFor } from '@/components/icons';
 
 // ── Lookups (clients + people), cached per business for the session ──────────
 let lookupCache: { biz: string; data: Lookups; at: number } | null = null;
+/** Every mounted useLookups(): a reload (e.g. after adding a client) refreshes all of them. */
+const lookupListeners = new Set<() => void>();
+let lookupInflight: Promise<Lookups> | null = null;
 
 export function useLookups() {
   const { activeBusinessId } = useSession();
   const [data, setData] = useState<Lookups | null>(lookupCache?.biz === activeBusinessId ? lookupCache.data : null);
   const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setVersion((v) => v + 1);
+    lookupListeners.add(bump);
+    return () => {
+      lookupListeners.delete(bump);
+    };
+  }, []);
   useEffect(() => {
     if (!activeBusinessId) return;
     if (lookupCache?.biz === activeBusinessId && Date.now() - lookupCache.at < 60_000 && version === 0) {
@@ -26,7 +36,10 @@ export function useLookups() {
       return;
     }
     let cancelled = false;
-    api<Lookups>('/consulting/lookups')
+    lookupInflight ??= api<Lookups>('/consulting/lookups').finally(() => {
+      lookupInflight = null;
+    });
+    lookupInflight
       .then((d) => {
         lookupCache = { biz: activeBusinessId, data: d, at: Date.now() };
         if (!cancelled) setData(d);
@@ -36,7 +49,7 @@ export function useLookups() {
       cancelled = true;
     };
   }, [activeBusinessId, version]);
-  return { lookups: data, reloadLookups: () => { lookupCache = null; setVersion((v) => v + 1); } };
+  return { lookups: data, reloadLookups: () => { lookupCache = null; lookupListeners.forEach((fn) => fn()); } };
 }
 
 // ── Operation gate: the page only opens if the operation is in the user's workspace ──
@@ -44,9 +57,12 @@ export function OpGate({ kind, opKey, children }: { kind?: ModuleKind; opKey?: s
   const { workspace, loading, error } = useConsultingWorkspace();
   if (loading && !workspace) return <Card className="p-8 text-center text-sm text-slate-400">Loading…</Card>;
   if (error) return <Card className="p-8 text-center text-sm text-red-600">{error}</Card>;
-  const op = workspace?.dashboard && (workspace.dashboard.kind === kind || workspace.dashboard.key === opKey)
+  const found = workspace?.dashboard && (workspace.dashboard.kind === kind || workspace.dashboard.key === opKey)
     ? workspace.dashboard
     : workspace?.operations.find((o) => (opKey ? o.key === opKey : o.kind === kind));
+  // Client profiles also open in workspaces whose records link to clients (no separate Clients operation).
+  const clientLinked = kind === 'CLIENTS' && !!workspace && Object.values(workspace.schemas).some((s) => s.client !== 'none');
+  const op = found ?? (clientLinked ? { key: 'clients', kind: 'CLIENTS' as const, label: 'Clients', icon: 'Contact', href: '/consulting/clients', description: 'Every client, with their records, documents and history.' } : undefined);
   if (!op) {
     return (
       <Card className="mx-auto max-w-md p-8 text-center">
@@ -74,6 +90,32 @@ export function OpTitle({ op, subtitle, action }: { op: { label: string; icon: s
         </div>
       </div>
       {action && <div className="flex flex-wrap gap-2">{action}</div>}
+    </div>
+  );
+}
+
+/**
+ * CSV / Excel downloads of an API table plus Print / Save as PDF (the
+ * browser's print dialog; the app's sidebar and top bar are hidden in print).
+ * `path` is the export URL without the format, e.g. /consulting/reports/export?from=…
+ */
+export function ExportButtons({ path, fileBase, onError }: { path: string; fileBase: string; onError?: (message: string) => void }) {
+  const [busy, setBusy] = useState<'' | 'csv' | 'xlsx'>('');
+  async function get(format: 'csv' | 'xlsx') {
+    setBusy(format);
+    try {
+      await downloadFile(`${path}${path.includes('?') ? '&' : '?'}format=${format}`, `${fileBase}.${format}`);
+    } catch (e) {
+      onError?.(e instanceof Error ? e.message : 'Export failed');
+    } finally {
+      setBusy('');
+    }
+  }
+  return (
+    <div className="flex flex-wrap gap-2 print:hidden">
+      <Button variant="secondary" disabled={!!busy} onClick={() => void get('csv')}><Download className="h-4 w-4" /> {busy === 'csv' ? 'Exporting…' : 'CSV'}</Button>
+      <Button variant="secondary" disabled={!!busy} onClick={() => void get('xlsx')}><FileSpreadsheet className="h-4 w-4" /> {busy === 'xlsx' ? 'Exporting…' : 'Excel'}</Button>
+      <Button variant="secondary" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print / PDF</Button>
     </div>
   );
 }

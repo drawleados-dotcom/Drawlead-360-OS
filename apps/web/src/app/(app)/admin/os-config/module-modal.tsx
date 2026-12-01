@@ -152,7 +152,7 @@ export function ModuleModal({ meta, module, categorySlug, onClose, onSaved }: { 
 
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <h4 className="text-sm font-semibold text-slate-800">Statuses <span className="font-normal text-slate-500">(new records start in the first; tick the finished ones)</span></h4>
+                <h4 className="text-sm font-semibold text-slate-800">Statuses <span className="font-normal text-slate-500">(new records start in the first; tick the finished ones, and the ones a second person must approve)</span></h4>
                 <Button type="button" size="sm" variant="ghost" disabled={schema.statuses.length >= 12} onClick={() => setSchema({ ...schema, statuses: [...schema.statuses, { key: `STATUS_${schema.statuses.length + 1}`, label: 'New status', tone: 'slate' }] })}><Plus className="h-4 w-4" /> Status</Button>
               </div>
               <div className="space-y-2">
@@ -162,6 +162,7 @@ export function ModuleModal({ meta, module, categorySlug, onClose, onSaved }: { 
                     <Input value={s.label} onChange={(e) => setStatus(i, { label: e.target.value, ...(editing && module!.schema?.statuses.some((x) => x.key === s.key) ? {} : { key: statusKey(e.target.value) }) })} className="h-8 w-40" maxLength={40} required />
                     <Select value={s.tone} onChange={(e) => setStatus(i, { tone: e.target.value as Tone })} className="h-8 w-28">{meta.statusTones.map((t) => <option key={t} value={t}>{t}</option>)}</Select>
                     <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={!!s.closed} disabled={i === 0} onChange={(e) => setStatus(i, { closed: e.target.checked || undefined })} /> Finished</label>
+                    <label className="flex items-center gap-1 text-xs text-slate-600" title="Maker-checker: the person who created the record cannot set this status; a second person with approval permission must."><input type="checkbox" checked={!!s.approval} disabled={i === 0} onChange={(e) => setStatus(i, { approval: e.target.checked || undefined })} /> Needs approval</label>
                     <div className="ml-auto flex gap-1">
                       <button type="button" disabled={i === 0} onClick={() => setSchema({ ...schema, statuses: move(schema.statuses, i, -1) })} className="text-slate-400 disabled:opacity-30" aria-label="Move up"><ArrowUp className="h-4 w-4" /></button>
                       <button type="button" disabled={i === schema.statuses.length - 1} onClick={() => setSchema({ ...schema, statuses: move(schema.statuses, i, 1) })} className="text-slate-400 disabled:opacity-30" aria-label="Move down"><ArrowDown className="h-4 w-4" /></button>

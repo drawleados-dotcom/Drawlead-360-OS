@@ -304,6 +304,7 @@ export const PERMISSIONS: Perm[] = [
   { key: 'consult.record.create', department: 'CONSULTING', description: 'Create operation records' },
   { key: 'consult.record.update', department: 'CONSULTING', description: 'Edit records, move their status, add notes and files' },
   { key: 'consult.record.delete', department: 'CONSULTING', description: 'Delete operation records' },
+  { key: 'consult.record.approve', department: 'CONSULTING', description: 'Approve records (set a status that needs approval) created by someone else; you can never approve your own' },
   { key: 'consult.project.read', department: 'CONSULTING', description: 'View projects and tasks' },
   { key: 'consult.project.manage', department: 'CONSULTING', description: 'Create and edit projects and tasks, assign people' },
   { key: 'consult.meeting.read', department: 'CONSULTING', description: 'View meetings and the calendar' },
@@ -311,7 +312,7 @@ export const PERMISSIONS: Perm[] = [
   { key: 'consult.document.read', department: 'CONSULTING', description: 'View and download documents (the access set on each document still applies)' },
   { key: 'consult.document.manage', department: 'CONSULTING', description: 'Upload, replace, categorise and delete documents, set who can open them' },
   { key: 'consult.report.read', department: 'CONSULTING', description: 'View reports and analytics' },
-  { key: 'consult.report.export', department: 'CONSULTING', description: 'Export reports to CSV' },
+  { key: 'consult.report.export', department: 'CONSULTING', description: 'Export reports and operation registers (CSV / Excel)' },
   { key: 'consult.settings.manage', department: 'CONSULTING', description: 'Organisation workspace settings: hide operations for this organisation' },
   { key: 'consult.data.all', department: 'CONSULTING', description: 'See every record, meeting and project (not only your own)' },
 ];
@@ -1032,6 +1033,50 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: [
       'consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update',
       'consult.project.read', 'consult.meeting.read', 'consult.document.read', 'hr.employee.read',
+    ],
+  },
+  // Legal & Accounting OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Managing Partner',
+    slug: 'managing-partner',
+    description: 'Runs the firm: every client, engagement, case, accounting entry, document and compliance item; approves; reports, team and workspace settings.',
+    permissions: [
+      ...CONSULT_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+      'operations.project.read', 'operations.task.read', 'operations.task.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.payment.manage',
+      'finance.expense.read', 'finance.expense.manage', 'finance.budget.read',
+      'hr.employee.read', 'hr.attendance.read', 'management.report.read',
+    ],
+  },
+  {
+    name: 'Lawyer / Accountant',
+    slug: 'fee-earner',
+    description: 'Fee earner (lawyer, accountant, tax adviser, auditor, notary): their own clients, engagements, cases and deadlines; approves the work of colleagues.',
+    permissions: [
+      ...CONSULT_WORK, 'consult.record.approve', 'consult.report.export',
+      'sales.dashboard.view', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read',
+      'finance.invoice.read', 'finance.expense.read', 'hr.employee.read',
+    ],
+  },
+  {
+    name: 'Paralegal / Assistant',
+    slug: 'paralegal',
+    description: 'Prepares work: records, tasks and documents assigned to them; cannot approve or delete.',
+    permissions: [
+      'consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update',
+      'consult.project.read', 'consult.meeting.read', 'consult.document.read', 'consult.document.manage', 'hr.employee.read',
+    ],
+  },
+  {
+    name: 'Compliance Officer',
+    slug: 'compliance-officer',
+    description: 'Sees every record to check compliance and risk, signs off compliance items, reads the audit log and exports reports.',
+    permissions: [
+      ...CONSULT_OPS_READ, 'consult.record.create', 'consult.record.update', 'consult.record.approve',
+      'consult.report.export', 'platform.audit.read', 'hr.employee.read',
     ],
   },
   // Computer & Programming OS only (see PRODUCT_ONLY_ROLES)

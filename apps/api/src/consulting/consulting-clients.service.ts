@@ -47,7 +47,7 @@ export class ConsultingClientsService {
   }
 
   async list(t: TenantContext, u: AuthUser, q: ClientQuery) {
-    await this.access.op(t, u, 'CLIENTS');
+    await this.access.clientsOp(t, u);
     this.access.need(t, u, 'consult.client.read');
     const term = q.q?.trim();
     // Customers added elsewhere (Sales, Finance) have no consulting status yet: they count as active.
@@ -106,7 +106,7 @@ export class ConsultingClientsService {
 
   /** Client details with everything linked to it that this user may see, and one merged history. */
   async get(t: TenantContext, u: AuthUser, id: string) {
-    await this.access.op(t, u, 'CLIENTS');
+    await this.access.clientsOp(t, u);
     this.access.need(t, u, 'consult.client.read');
     const c = await this.find(t, id);
     const ws = await this.access.workspace(t, u);
@@ -216,7 +216,7 @@ export class ConsultingClientsService {
   }
 
   async create(t: TenantContext, u: AuthUser, dto: CreateClientDto) {
-    await this.access.op(t, u, 'CLIENTS');
+    await this.access.clientsOp(t, u);
     this.access.need(t, u, 'consult.client.manage');
     await this.assertUnique(t, dto);
     const c = await this.prisma.customer.create({
@@ -235,7 +235,7 @@ export class ConsultingClientsService {
   }
 
   async update(t: TenantContext, u: AuthUser, id: string, dto: ClientDto) {
-    await this.access.op(t, u, 'CLIENTS');
+    await this.access.clientsOp(t, u);
     this.access.need(t, u, 'consult.client.manage');
     const c = await this.find(t, id);
     await this.assertUnique(t, { name: dto.name !== undefined && dto.name.trim() !== c.name ? dto.name : undefined, email: dto.email && dto.email !== c.email ? dto.email : undefined }, id);
@@ -263,7 +263,7 @@ export class ConsultingClientsService {
   }
 
   async remove(t: TenantContext, u: AuthUser, id: string, meta: RequestMeta) {
-    await this.access.op(t, u, 'CLIENTS');
+    await this.access.clientsOp(t, u);
     this.access.need(t, u, 'consult.client.delete');
     const c = await this.find(t, id);
     const [invoices, payments] = await Promise.all([this.prisma.invoice.count({ where: { customerId: id } }), this.prisma.payment.count({ where: { customerId: id } })]);

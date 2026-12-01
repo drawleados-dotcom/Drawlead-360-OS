@@ -13,7 +13,7 @@ export type FieldType = 'text' | 'textarea' | 'number' | 'money' | 'percent' | '
 export type Tone = 'slate' | 'blue' | 'sky' | 'violet' | 'amber' | 'emerald' | 'red';
 
 export interface FieldDef { key: string; label: string; type: FieldType; required?: boolean; options?: string[]; column?: boolean }
-export interface StatusDef { key: string; label: string; tone: Tone; closed?: boolean }
+export interface StatusDef { key: string; label: string; tone: Tone; closed?: boolean; /** Only a second person with approval permission may set it. */ approval?: boolean }
 export interface RecordSchema { prefix: string; titleLabel: string; client: 'required' | 'optional' | 'none'; dueLabel: string | null; statuses: StatusDef[]; fields: FieldDef[] }
 
 export interface WorkspaceOp { key: string; kind: ModuleKind; label: string; icon: string; href: string; description: string | null }

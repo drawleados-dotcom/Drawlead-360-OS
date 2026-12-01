@@ -214,12 +214,20 @@ const TITLES: Record<string, string[]> = {
   'fi-policies-loans-claims': ['Equipment loan agreement', 'Fleet insurance policy', 'Vehicle damage claim'],
   'fi-underwriting': ['Credit assessment', 'Collateral valuation', 'Annual risk review'],
   'fi-compliance': ['KYC review', 'AML transaction review', 'Annual regulatory filing'],
+  // Legal & Accounting OS
+  'la-engagements': ['Commercial dispute retainer', 'Annual tax compliance', 'Company incorporation'],
+  'la-matters-law': ['Iyer v Sundaram Traders (recovery suit)', 'Employment claim: wrongful dismissal', 'Lease dispute with Apex Builders'],
+  'la-matters-accounting': ['FY 2025-26 statutory audit', 'GST annual return FY 2025-26', 'June 2026 payroll run'],
+  'la-matters-corporate': ['Private company incorporation', 'Offshore holding company set-up', 'Power of attorney notarisation'],
+  'la-accounting': ['Professional fees: June retainer', 'Office rent: June', 'Client trust receipt: settlement funds'],
+  'la-deadlines': ['Hearing: recovery suit', 'Advance tax instalment due', 'Client meeting: annual review'],
+  'la-compliance': ['Client due diligence review', 'Practising certificate renewal', 'Trust account annual audit'],
 };
 
 /** People at the clients (the Contacts operation). */
 const CONTACTS = ['Lakshmi Narayanan', 'Deepak Sharma', 'Sneha Kulkarni', 'Imran Qureshi', 'Pooja Bhatt', 'Harish Gowda'];
 const PEOPLE = ['Ananya Rao', 'Karthik Subramanian', 'Meera Pillai', 'Rahul Verma'];
-const PEOPLE_KEYS = new Set(['responsible', 'client_owner', 'auditor', 'bid_manager', 'writer', 'facilitator', 'approver', 'stage_owner', 'head', 'sponsor', 'leader', 'contact_person', 'submitted_by', 'founder', 'received_by']);
+const PEOPLE_KEYS = new Set(['responsible_person', 'preparer', 'reviewer', 'responsible', 'client_owner', 'auditor', 'bid_manager', 'writer', 'facilitator', 'approver', 'stage_owner', 'head', 'sponsor', 'leader', 'contact_person', 'submitted_by', 'founder', 'received_by']);
 
 /** Values for text fields, by field key. */
 const TEXT: Record<string, string[]> = {
@@ -319,6 +327,48 @@ const TEXT: Record<string, string[]> = {
   regulator: ['Financial services regulator', 'Financial intelligence unit', 'Registrar of companies'],
   requirement: ['Customer due diligence', 'Suspicious transaction reporting', 'Annual return'],
   filing_reference: ['FIL-2026-0012', 'FIL-2026-0019', 'FIL-2026-0027'],
+  // Legal & Accounting OS
+  service_area: ['Commercial litigation', 'Tax compliance', 'Corporate services'],
+  referral_source: ['Existing client referral', 'Website enquiry', 'Professional body referral'],
+  primary_contact: ['Lakshmi Narayanan', 'Deepak Sharma', 'Sneha Kulkarni'],
+  case_category: ['Commercial dispute', 'Employment dispute', 'Property dispute'],
+  case_number: ['CS(COMM) 412/2026', 'LC 1187/2026', 'OS 9921/2026'],
+  court: ['High Court, Commercial Division', 'Labour Court', 'City Civil Court'],
+  judge: ['Hon. Justice R. Krishnan', 'Presiding Officer A. Rao', 'Hon. Judge S. Menon'],
+  opposing_party: ['Sundaram Traders', 'Former employee', 'Apex Builders Ltd'],
+  opposing_counsel: ['Khaitan & Co', 'Rao & Associates', 'Menon Legal'],
+  assigned_team: ['Ananya Rao, Karthik Subramanian', 'Meera Pillai', 'Rahul Verma, Ananya Rao'],
+  outcome: ['Decree in favour of the client', 'Settled out of court', 'Claim dismissed'],
+  filing_type: ['Statutory audit report', 'GST annual return', 'Payroll statutory return'],
+  authority_reference: ['AUD-2026-118', 'GSTR9-ARN-4471', 'PF-ECR-2026-06'],
+  entity_name: ['Iyer Precision Components Pvt Ltd', 'Kapoor Holdings Ltd', 'Reddy Logistics Ltd'],
+  application_number: ['SPICe-2026-48213', 'REG-2026-7712', 'NOT-2026-2291'],
+  certificate_number: ['U74999TN2026PTC180412', 'HC-2026-0091', 'NR-2026-0412'],
+  registered_agent: ['In-house', 'Registered agent partner', 'In-house'],
+  property_address: ['Plot 14, Besant Nagar, Chennai', 'Flat 3B, Bandra West, Mumbai', 'Villa 7, Whitefield, Bengaluru'],
+  register_entry: ['NR-2026-0412', 'NR-2026-0413', 'NR-2026-0414'],
+  account: ['Professional fees income', 'Office rent', 'Client trust account'],
+  account_code: ['4000', '6100', '2100'],
+  contra_account: ['Bank: current account', 'Accounts payable', 'Client ledger'],
+  statement_ref: ['Statement Jun 2026', 'Statement May 2026', 'Statement Jun 2026'],
+  related_matter: ['MAT-0001', 'ENG-0002', 'MAT-0002'],
+  time: ['10:30', '14:00', '09:15'],
+};
+
+/** Category-specific values that win over TEXT (same field key, different meaning). */
+const CATEGORY_TEXT: Record<string, Record<string, string[]>> = {
+  'legal-and-accounting': {
+    regulator: ['Bar council / law society', 'Institute of chartered accountants', 'Data protection authority'],
+    requirement: ['Client due diligence', 'Practising certificate renewal', 'Trust account annual audit'],
+    authority: ['Income tax department', 'GST department', 'Registrar of Companies'],
+    period: ['FY 2025-26', 'Q1 FY 2026-27', 'Jun 2026'],
+    reference: ['INV-2026-0141', 'NEFT-88213', 'JV-2026-0007'],
+    counterparty: ['Iyer Precision Components', 'Office landlord', 'Kapoor Foods & Beverages'],
+    location: ['High Court, Chennai', 'Our office', 'Video call'],
+    attendees: ['Partner, client CFO', 'Associate and client', 'Whole team'],
+    filing_reference: ['ACK-2026-58213', 'ARN-2026-4471', 'FIL-2026-0027'],
+    jurisdiction: ['India', 'India', 'United Arab Emirates'],
+  },
 };
 const SUB_TEXT: Record<string, Record<string, string[]>> = {
   'privacy-expert-data-protection-officer': { regulation: ['DPDP Act 2023', 'GDPR', 'DPDP Rules 2025'] },
@@ -341,6 +391,17 @@ const NUMS: Record<string, number[]> = {
   // Finance & Insurance OS
   risk_score: [42, 68, 25], credit_score: [742, 688, 801], missed_payments: [0, 2, 0], term_months: [60, 36, 12],
   min_term_months: [12, 6, 12], max_term_months: [84, 60, 36],
+  // Legal & Accounting OS
+  hours_budget: [120, 16, 10], hours_spent: [96, 12, 4], duration_minutes: [60, 30, 45],
+};
+
+/** Legal & Accounting money fields with plausible values (null = leave blank, e.g. payroll fields on a fee entry). */
+const MONEY: Record<string, (number | null)[]> = {
+  amount: [185000, 65000, 3200000], tax_amount: [33300, 11700, null], amount_paid: [185000, 30000, 3200000], outstanding: [0, 35000, 0],
+  gross_pay: [null, null, null], deductions: [null, null, null], net_pay: [null, null, null], budget_amount: [null, null, null],
+  fee_amount: [15000, 250000, 45000], retainer_amount: [100000, 50000, 25000], claim_value: [4800000, 1200000, 2600000],
+  estimated_fees: [350000, 150000, 220000], materiality: [500000, 250000, 150000], tax_payable: [0, 184500, -12000],
+  fee: [250000, 45000, 18000], transaction_value: [null, null, 8500000], government_fees: [12000, 85000, 500], service_fee: [45000, 180000, 2500],
 };
 const PCTS: Record<string, number[]> = {
   probability: [60, 35, 90], variance: [-4, 6, 2], commission_rate: [3, 2.5, 4], split_rate: [50, 40, 50],
@@ -365,7 +426,7 @@ function prose(f: FieldDef, title: string, who: string): string {
 /** A sample value for one field of a record, or undefined to leave it blank. */
 function valueFor(
   f: FieldDef, fi: number, k: number,
-  r: { title: string; client: Client | null; contact: string | null; closed: boolean; fillArea: boolean; sub: string; ymd: (n: number) => string },
+  r: { title: string; client: Client | null; contact: string | null; closed: boolean; fillArea: boolean; sub: string; cat: string; ymd: (n: number) => string },
 ): string | number | boolean | undefined {
   const pick3 = <T>(list: T[]) => list[k % list.length];
   const domain = r.client?.email?.split('@')[1] ?? 'client.example';
@@ -375,6 +436,7 @@ function valueFor(
     case 'number': return f.key in NUMS ? pick3(NUMS[f.key]) : /kwh|consumption/.test(f.key) ? pick3([480000, 215000, 96000]) : /area|sqft/.test(f.key) ? pick3([12000, 2400, 850]) : pick3([12, 6, 24]);
     case 'percent': return pick3(PCTS[f.key] ?? [72, 58, 85]);
     case 'money': {
+      if (r.cat === 'legal-and-accounting' && f.key in MONEY) return MONEY[f.key][k % 3] ?? undefined;
       const base = pick3([1250000, 480000, 3200000]);
       if (/high|max/.test(f.key)) return Math.round(base * 1.35);
       if (/fee|commission|emd|security|saving|burn|monthly|overdue/.test(f.key)) return Math.round(base / 5);
@@ -396,7 +458,7 @@ function valueFor(
       if (f.key === 'address') return r.client?.address ?? undefined;
       if (PEOPLE_KEYS.has(f.key)) return PEOPLE[(k + fi) % PEOPLE.length];
       if (CODES[f.key]) return CODES[f.key](k);
-      const list = SUB_TEXT[r.sub]?.[f.key] ?? TEXT[f.key];
+      const list = SUB_TEXT[r.sub]?.[f.key] ?? CATEGORY_TEXT[r.cat]?.[f.key] ?? TEXT[f.key];
       if (list) return pick3(list);
       return f.required ? `${f.label} ${k + 1}` : undefined;
     }
@@ -404,10 +466,13 @@ function valueFor(
   return undefined;
 }
 
-/** Status of the k-th sample record: in progress, new, finished, then new again. */
+/**
+ * Status of the k-th sample record: in progress, new, finished, then new again.
+ * Never a status that needs approval: the sample's creator could not approve it.
+ */
 function statusFor(statuses: StatusDef[], k: number): StatusDef {
-  const open = statuses.filter((s) => !s.closed);
-  const closed = statuses.filter((s) => s.closed);
+  const open = statuses.filter((s) => !s.closed && !s.approval);
+  const closed = statuses.filter((s) => s.closed && !s.approval);
   if (k === 0) return open[1] ?? open[0] ?? statuses[0];
   if (k === 2) return closed[0] ?? open[open.length - 1] ?? statuses[0];
   return open[0] ?? statuses[0];
@@ -433,13 +498,20 @@ const MEETINGS: [day: number, time: string, mins: number, kind: string, status: 
 const ORGANIZER_KINDS: Record<string, string> = { Workshop: 'Site visit', 'Advisory session': 'Consultation', Presentation: 'Review' };
 const OUTCOMES = ['Proposal requested', 'Scope agreed', 'Findings accepted', 'Next session booked'];
 
-type DocRow = [title: string, category: string, fileName: string, access: CsDocAccess, versions: number, client: number, linkRecord: boolean];
+type DocRow = [title: string, category: string, fileName: string, access: CsDocAccess, versions: number, client: number, linkRecord: boolean, expiresInDays?: number];
 const DOCS: DocRow[] = [
   ['Engagement letter', 'Contract', 'engagement-letter.txt', 'ALL_STAFF', 1, 0, false],
   ['Proposal', 'Proposal', 'proposal.txt', 'ALL_STAFF', 1, 1, false],
   ['Findings report', 'Report', 'findings-report.txt', 'ALL_STAFF', 2, 0, true],
   ['Financial statements FY 2025-26', 'Financials', 'financial-statements.txt', 'RESTRICTED', 1, 2, false],
   ['Kick-off meeting minutes', 'Correspondence', 'kick-off-minutes.txt', 'ALL_STAFF', 1, 3, false],
+];
+const LEGAL_DOCS: DocRow[] = [
+  ['Engagement letter', 'Contract', 'engagement-letter.txt', 'ALL_STAFF', 1, 0, false, 340],
+  ['Statement of claim', 'Court filing', 'statement-of-claim.txt', 'ALL_STAFF', 2, 0, true],
+  ['Client passport copy', 'Identity / KYC', 'passport-copy.txt', 'RESTRICTED', 1, 1, false, -4],
+  ['Tax return FY 2025-26', 'Tax', 'tax-return.txt', 'RESTRICTED', 1, 2, false],
+  ['Professional indemnity policy', 'Agreement', 'indemnity-policy.txt', 'ALL_STAFF', 1, 3, false, 21],
 ];
 const ORGANIZER_DOCS: DocRow[] = [
   ['Service agreement', 'Contract', 'service-agreement.txt', 'ALL_STAFF', 1, 0, false],
@@ -452,6 +524,8 @@ const ORGANIZER_DOCS: DocRow[] = [
 export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { industryKey: string }) {
   const { businessId, ownerUserId } = ctx;
   const sub = subSlugOf(ctx.industryKey);
+  const cat = ctx.industryKey.split('.')[0];
+  const legal = cat === 'legal-and-accounting';
   const organizer = sub === 'professional-organizer';
   const biz = await prisma.business.findUnique({ where: { id: businessId }, select: { name: true, timezone: true } });
   const tz = biz?.timezone || 'Asia/Kolkata';
@@ -508,7 +582,7 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
       const title = contact ?? TITLES[op.key]?.[k] ?? (client ? `${schema.titleLabel}: ${short(client)}` : `${schema.titleLabel} ${k + 1}`);
       const raw: Record<string, unknown> = {};
       schema.fields.forEach((f, fi) => {
-        const v = valueFor(f, fi, k, { title, client, contact, closed, fillArea: k === 0 || (k === 1 && fi === firstArea), sub, ymd });
+        const v = valueFor(f, fi, k, { title, client, contact, closed, fillArea: k === 0 || (k === 1 && fi === firstArea), sub, cat, ymd });
         if (v !== undefined) raw[f.key] = v;
       });
       const data = validateData(schema, raw);
@@ -561,7 +635,7 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
   // Documents with a stored file (one with two versions), so download and version history work.
   let documents = 0;
   const storage = fileStorage();
-  for (const [title, category, fileName, access, versions, ci, linkRecord] of organizer ? ORGANIZER_DOCS : DOCS) {
+  for (const [title, category, fileName, access, versions, ci, linkRecord, expiresIn] of organizer ? ORGANIZER_DOCS : legal ? LEGAL_DOCS : DOCS) {
     const client = clientAt(ci);
     const link = linkRecord ? linkable[0] ?? null : null;
     const files: { key: string; size: number; createdAt: Date; note: string }[] = [];
@@ -579,7 +653,8 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
     const doc = await prisma.csDocument.create({
       data: {
         businessId, title, category, description: null, customerId: client?.id ?? null, recordId: link?.id ?? null,
-        access, accessRoles: access === 'RESTRICTED' ? ['practice-manager'] : [], version: versions, fileName, mimeType: 'text/plain',
+        access, accessRoles: access === 'RESTRICTED' ? [legal ? 'managing-partner' : 'practice-manager'] : [], version: versions, fileName, mimeType: 'text/plain',
+        expiresOn: expiresIn !== undefined ? day(expiresIn) : null,
         size: last.size, storageKey: last.key, uploadedById: ownerUserId, updatedById: ownerUserId, createdAt: files[0].createdAt,
       },
     });

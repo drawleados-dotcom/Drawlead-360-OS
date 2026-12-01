@@ -28,7 +28,7 @@ export function Topbar() {
   const isDemo = !!user?.email.endsWith('@drawlead.os') && !user.isSuperAdmin;
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 md:gap-4 md:px-6">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 md:gap-4 md:px-6 print:hidden">
       <div className="flex min-w-0 items-center gap-2 md:gap-4">
         <button
           type="button"

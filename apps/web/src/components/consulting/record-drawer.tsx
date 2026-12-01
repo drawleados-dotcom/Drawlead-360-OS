@@ -17,7 +17,7 @@ interface Detail {
   events: { id: string; kind: string; content: string | null; changes: unknown; actor: string; createdAt: string }[];
   documents: { id: string; title: string; fileName: string; category: string; size: number; version: number; uploadedBy: string | null; updatedAt: string }[];
   meetings: { id: string; title: string; startAt: string; status: string }[];
-  permissions: { update: boolean; delete: boolean; attach: boolean };
+  permissions: { update: boolean; delete: boolean; attach: boolean; approve: boolean };
 }
 
 export function RecordDrawer({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
@@ -88,7 +88,11 @@ export function RecordDrawer({ id, onClose, onChanged }: { id: string; onClose: 
           <div className="flex flex-wrap items-center gap-3">
             {d.permissions.update ? (
               <Select value={d.record.status} onChange={(e) => setStatus(e.target.value)} disabled={busy} className="h-9 w-auto">
-                {schema.statuses.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+                {schema.statuses.map((s) => (
+                  <option key={s.key} value={s.key} disabled={!!s.approval && !d.permissions.approve && s.key !== d.record.status}>
+                    {s.label}{s.approval ? ' (needs approval)' : ''}
+                  </option>
+                ))}
               </Select>
             ) : (
               <StatusPill schema={schema} status={d.record.status} />
@@ -96,6 +100,15 @@ export function RecordDrawer({ id, onClose, onChanged }: { id: string; onClose: 
             <span className="text-xs text-slate-500">Priority: {humanize(d.record.priority)}</span>
             {d.record.overdue && <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">Overdue</span>}
           </div>
+          {schema.statuses.some((s) => s.approval) && (
+            <p className="-mt-3 text-xs text-slate-500">
+              {schema.statuses.find((s) => s.key === d.record.status)?.approval
+                ? 'Approved: the details are locked. Move it back to an earlier status to change them; it then needs approval again.'
+                : d.permissions.approve
+                  ? 'You can approve this record.'
+                  : 'Statuses marked “needs approval” are set by a colleague with approval permission, never by the person who created the record.'}
+            </p>
+          )}
 
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
             {schema.client !== 'none' && (
@@ -182,6 +195,7 @@ export function RecordDrawer({ id, onClose, onChanged }: { id: string; onClose: 
           opLabel={d.operation.label}
           schema={schema}
           record={d.record}
+          canApprove={d.permissions.approve}
           onClose={() => setEditing(false)}
           onSaved={() => { setEditing(false); void load(); onChanged(); }}
         />

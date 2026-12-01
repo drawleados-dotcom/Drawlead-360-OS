@@ -8,6 +8,8 @@ import { CATALOG, CatalogModule, defaultOperations as consultingDefaults, sugges
 import { CONSULTING_CATEGORY, CONSULTING_CATEGORY_NAME, consultingProductName, subSlugOf } from './consulting-products';
 import { FI_CATALOG, FI_DEFAULT_OPERATIONS, fiSuggestedFor } from '../finance-insurance/fi-catalog';
 import { FI_CATEGORY, FI_CATEGORY_NAME, fiProductName } from '../finance-insurance/fi-products';
+import { LA_CATALOG, LA_DEFAULT_LABELS, laDefaultOperations, laSuggestedFor } from '../legal-accounting/la-catalog';
+import { LA_CATEGORY, LA_CATEGORY_NAME, laProductName } from '../legal-accounting/la-products';
 
 export interface ConfigurableCategory {
   slug: string;
@@ -16,17 +18,20 @@ export interface ConfigurableCategory {
   productName(industryKey: string): string;
   /** Operation keys a sub-category's first published version contains, in order. */
   defaultOperations(industryKey: string): string[];
+  /** Sidebar names the first published version gives some operations (module key → name). */
+  defaultLabels?: Record<string, string>;
 }
 
 export const OS_CATEGORIES: ConfigurableCategory[] = [
   { slug: CONSULTING_CATEGORY, name: CONSULTING_CATEGORY_NAME, productName: consultingProductName, defaultOperations: (k) => consultingDefaults(subSlugOf(k)) },
   { slug: FI_CATEGORY, name: FI_CATEGORY_NAME, productName: fiProductName, defaultOperations: () => [...FI_DEFAULT_OPERATIONS] },
+  { slug: LA_CATEGORY, name: LA_CATEGORY_NAME, productName: laProductName, defaultOperations: laDefaultOperations, defaultLabels: LA_DEFAULT_LABELS },
 ];
 
 export const CONFIGURABLE_CATEGORIES: string[] = OS_CATEGORIES.map((c) => c.slug);
 
 /** Every built-in operation (common + each category's own). Keys are unique across categories. */
-export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG];
+export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG];
 
 export function osCategoryOf(industryKey: string): ConfigurableCategory | undefined {
   const slug = industryKey.split('.')[0];
@@ -35,5 +40,5 @@ export function osCategoryOf(industryKey: string): ConfigurableCategory | undefi
 
 /** Sub-category slugs that start with this operation (the editor's "Suggested" filter). */
 export function suggestedFor(moduleKey: string): string[] {
-  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey)])];
+  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey), ...laSuggestedFor(moduleKey)])];
 }

@@ -1,7 +1,7 @@
 /**
  * Puts the built-in operation library and the starting configuration of every
  * sub-category of every configurable category (Consulting, Finance &
- * Insurance — see os-categories.ts) into the database. Idempotent and additive:
+ * Insurance, Legal & Accounting — see os-categories.ts) into the database. Idempotent and additive:
  *  - operations missing from os_operation_modules are inserted (existing rows,
  *    including the Super Admin's edits, are never overwritten);
  *  - a sub-category with no configuration gets one, published as version 1.
@@ -78,7 +78,9 @@ export async function bootstrapOsConfig(prisma: PrismaClient): Promise<{ modules
     const picked = defaultsFor(industryKey)
       .map((k) => byKey.get(k))
       .filter((m): m is NonNullable<typeof m> => !!m);
-    const name = osCategoryOf(industryKey)!.productName(industryKey);
+    const category = osCategoryOf(industryKey)!;
+    const name = category.productName(industryKey);
+    const labelOf = (key: string) => category.defaultLabels?.[key] ?? null;
     try {
       await prisma.$transaction(async (tx) => {
         const cfg = await tx.osConfiguration.create({
@@ -89,10 +91,10 @@ export async function bootstrapOsConfig(prisma: PrismaClient): Promise<{ modules
             revision: 1,
             publishedVersion: 1,
             publishedAt: new Date(),
-            items: { create: picked.map((m, i) => ({ moduleId: m.id, position: i, visible: true, roles: [] })) },
+            items: { create: picked.map((m, i) => ({ moduleId: m.id, position: i, label: labelOf(m.key), visible: true, roles: [] })) },
           },
         });
-        const items = snapshotItems(picked.map((m) => ({ moduleId: m.id, label: null, icon: null, visible: true, roles: [], module: m })));
+        const items = snapshotItems(picked.map((m) => ({ moduleId: m.id, label: labelOf(m.key), icon: null, visible: true, roles: [], module: m })));
         await tx.osConfigurationVersion.create({
           data: { configurationId: cfg.id, version: 1, name, items: items as unknown as Prisma.InputJsonValue, note: 'Starting configuration' },
         });

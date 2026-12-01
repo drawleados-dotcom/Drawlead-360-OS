@@ -4,6 +4,7 @@
 import { CREATIVE_KEYS, techProductFor } from './tech-products';
 import { consultingProductName } from './consulting-products';
 import { fiProductName } from './fi-products';
+import { laProductName } from './la-products';
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
@@ -18,10 +19,11 @@ export const TECH = 'tech' as const;
 export const PRINT = 'print' as const;
 export const CONSULTING = 'consulting' as const;
 export const FINANCE_INSURANCE = 'finance-insurance' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE;
+export const LEGAL_ACCOUNTING = 'legal-accounting' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING;
 
 /** Products whose workspace is assembled from a Super Admin-published configuration (same runtime, /consulting routes). */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING];
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -68,6 +70,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: PRINT, categories: [], keys: PRINT_KEYS },
   { key: CONSULTING, categories: ['consulting'], keys: [] },
   { key: FINANCE_INSURANCE, categories: ['finance-and-insurance'], keys: [] },
+  { key: LEGAL_ACCOUNTING, categories: ['legal-and-accounting'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -310,6 +313,21 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     ],
     roles: ['Admin', 'Manager', 'Accountant'],
   },
+  'legal-accounting': {
+    key: 'legal-accounting',
+    // Generic name; each sub-category shows its own (Family Law OS, Bookkeeping OS…), see activeProduct().
+    name: 'Legal & Accounting OS',
+    tagline: 'Clients, engagements, cases and matters, accounting, documents, deadlines and compliance: configured for your kind of law or accounting practice.',
+    features: [
+      'Operations chosen for your kind of practice by the Drawlead team',
+      'Client onboarding and engagements with conflict checks and engagement letters',
+      'Cases, matters and service assignments with courts, hearings, filings and outcomes',
+      'Accounting entries, payroll and tax records with two-person approval',
+      'Documents and contracts with versions, access control and expiry reminders',
+      'Deadlines, hearings and appointments with reminders; compliance and risk sign-off',
+    ],
+    roles: ['Admin', 'Managing Partner', 'Lawyer / Accountant', 'Paralegal / Assistant', 'Compliance Officer'],
+  },
 };
 
 export function activeProduct(industryKey?: string | null): ProductInfo | null {
@@ -321,5 +339,6 @@ export function activeProduct(industryKey?: string | null): ProductInfo | null {
   }
   if (first === CONSULTING) return { ...PRODUCTS.consulting, name: consultingProductName(industryKey) };
   if (first === FINANCE_INSURANCE) return { ...PRODUCTS['finance-insurance'], name: fiProductName(industryKey) };
+  if (first === LEGAL_ACCOUNTING) return { ...PRODUCTS['legal-accounting'], name: laProductName(industryKey) };
   return PRODUCTS[first];
 }

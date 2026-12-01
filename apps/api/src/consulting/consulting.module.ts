@@ -8,6 +8,7 @@ import { ConsultingRecordsService } from './consulting-records.service';
 import { ConsultingMeetingsService } from './consulting-meetings.service';
 import { ConsultingDocumentsService } from './consulting-documents.service';
 import { ConsultingProjectsService } from './consulting-projects.service';
+import { ConsultingReminderScheduler } from './consulting-reminders.service';
 import {
   ConsultingClientsController,
   ConsultingController,
@@ -40,6 +41,7 @@ import { OsConfigController } from './os-config.controller';
     ConsultingMeetingsService,
     ConsultingDocumentsService,
     ConsultingProjectsService,
+    ConsultingReminderScheduler,
   ],
   controllers: [
     OsConfigController,
