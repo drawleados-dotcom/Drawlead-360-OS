@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Download, MessageSquare, Paperclip, Pencil, Trash2 } from 'lucide-react';
+import { Download, MessageSquare, Paperclip, Pencil, Trash2, TriangleAlert } from 'lucide-react';
 import { api, apiUpload } from '@/lib/api';
 import { displayValue, downloadFile, fmtBytes, fmtDateTime, RecordRow, RecordSchema, statusOf } from '@/lib/consulting';
 import { cn } from '@/lib/cn';
@@ -12,6 +12,8 @@ import { Drawer, StatusPill } from './shared';
 import { RecordFormModal } from './record-form';
 
 interface Detail {
+  /** Booking clash warning (operations with a `resource` and an `end_date` field); null when not applicable. */
+  clashes?: { resource: string; records: { id: string; ref: string; title: string; status: string; start: string | null; end: string }[]; hidden: number } | null;
   operation: { key: string; label: string; schema: RecordSchema };
   record: RecordRow & { createdBy: string | null };
   events: { id: string; kind: string; content: string | null; changes: unknown; actor: string; createdAt: string }[];
@@ -108,6 +110,21 @@ export function RecordDrawer({ id, onClose, onChanged }: { id: string; onClose: 
                   ? 'You can approve this record.'
                   : 'Statuses marked “needs approval” are set by a colleague with approval permission, never by the person who created the record.'}
             </p>
+          )}
+
+          {d.clashes && (d.clashes.records.length > 0 || d.clashes.hidden > 0) && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <div className="flex items-center gap-2 font-medium"><TriangleAlert className="h-4 w-4 shrink-0" /> {d.clashes.resource} is also booked for overlapping dates</div>
+              <ul className="mt-2 space-y-1 text-xs">
+                {d.clashes.records.map((c) => (
+                  <li key={c.id}>
+                    <Link className="font-medium underline" href={`/consulting/m/${d.operation.key}?open=${c.id}`}>{c.ref}</Link> {c.title} · {fmtDate(c.start)}{c.end !== c.start ? ` – ${fmtDate(c.end)}` : ''} · {c.status}
+                  </li>
+                ))}
+                {d.clashes.hidden > 0 && <li>{d.clashes.hidden} more booking{d.clashes.hidden === 1 ? '' : 's'} you don’t have access to.</li>}
+              </ul>
+              <p className="mt-2 text-xs text-amber-800">The booking is saved. Change the resource or dates, or cancel one of them, if this is not intended.</p>
+            </div>
           )}
 
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">

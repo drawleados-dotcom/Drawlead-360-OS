@@ -14,6 +14,8 @@ import { MANUFACTURING_CATALOG, MANUFACTURING_DEFAULT_OPERATIONS, manufacturingS
 import { MANUFACTURING_CATEGORY, MANUFACTURING_CATEGORY_NAME, manufacturingProductName } from '../manufacturing/manufacturing-products';
 import { AE_CATALOG, AE_DEFAULT_OPERATIONS, aeSuggestedFor } from '../architecture-engineering/ae-catalog';
 import { AE_CATEGORY, AE_CATEGORY_NAME, aeProductName } from '../architecture-engineering/ae-products';
+import { EB_CATALOG, EB_DEFAULT_LABELS, EB_DEFAULT_OPERATIONS, ebSuggestedFor } from '../event-business/eb-catalog';
+import { EB_CATEGORY, EB_CATEGORY_NAME, ebProductName } from '../event-business/eb-products';
 
 export interface ConfigurableCategory {
   slug: string;
@@ -63,12 +65,26 @@ export const OS_CATEGORIES: ConfigurableCategory[] = [
       'ae-procurement': ['owner', 'admin', 'ae-project-manager', 'ae-quantity-surveyor', 'ae-procurement-officer'],
     },
   },
+  {
+    slug: EB_CATEGORY,
+    name: EB_CATEGORY_NAME,
+    productName: ebProductName,
+    defaultOperations: () => [...EB_DEFAULT_OPERATIONS],
+    defaultLabels: EB_DEFAULT_LABELS,
+    defaultRoles: {
+      'eb-inquiries': ['owner', 'admin', 'eb-manager', 'eb-coordinator', 'eb-front-desk'],
+      'eb-bookings': ['owner', 'admin', 'eb-manager', 'eb-coordinator', 'eb-front-desk', 'eb-accounts'],
+      'eb-delivery': ['owner', 'admin', 'eb-manager', 'eb-coordinator'],
+      'eb-resources': ['owner', 'admin', 'eb-manager', 'eb-coordinator', 'eb-front-desk'],
+      'eb-billing': ['owner', 'admin', 'eb-manager', 'eb-accounts'],
+    },
+  },
 ];
 
 export const CONFIGURABLE_CATEGORIES: string[] = OS_CATEGORIES.map((c) => c.slug);
 
 /** Every built-in operation (common + each category's own). Keys are unique across categories. */
-export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG];
+export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG];
 
 export function osCategoryOf(industryKey: string): ConfigurableCategory | undefined {
   const slug = industryKey.split('.')[0];
@@ -77,5 +93,5 @@ export function osCategoryOf(industryKey: string): ConfigurableCategory | undefi
 
 /** Sub-category slugs that start with this operation (the editor's "Suggested" filter). */
 export function suggestedFor(moduleKey: string): string[] {
-  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey), ...laSuggestedFor(moduleKey), ...manufacturingSuggestedFor(moduleKey), ...aeSuggestedFor(moduleKey)])];
+  return [...new Set([...consultingSuggestedFor(moduleKey), ...fiSuggestedFor(moduleKey), ...laSuggestedFor(moduleKey), ...manufacturingSuggestedFor(moduleKey), ...aeSuggestedFor(moduleKey), ...ebSuggestedFor(moduleKey)])];
 }

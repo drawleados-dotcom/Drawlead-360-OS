@@ -1262,6 +1262,28 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'operations.inventory.read', 'operations.inventory.manage', 'operations.project.read'],
   },
   {
+    // Event & Business Service OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Business Manager',
+    slug: 'eb-manager',
+    description: 'Runs the business: every inquiry, booking, event or job, resource, quote and invoice; reports, team and workspace settings.',
+    permissions: [...CONSULT_ALL, 'sales.dashboard.view', 'sales.lead.read', 'sales.customer.read', 'hr.employee.read', 'finance.invoice.read', 'finance.payment.read', 'finance.expense.read', 'management.report.read'],
+  },
+  {
+    name: 'Event / Service Coordinator', slug: 'eb-coordinator',
+    description: 'Handles their own clients: inquiries, bookings, events and jobs, resources and documents; approves the work of colleagues.',
+    permissions: [...CONSULT_WORK, 'consult.record.approve', 'consult.report.export'],
+  },
+  {
+    name: 'Front Desk / Reservations', slug: 'eb-front-desk',
+    description: 'Takes inquiries and bookings, checks availability and updates booking status; cannot delete or approve.',
+    permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.client.manage', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.meeting.read', 'consult.meeting.manage', 'consult.document.read'],
+  },
+  {
+    name: 'Accounts', slug: 'eb-accounts',
+    description: 'Keeps quotes, invoices, deposits and payments up to date and exports registers.',
+    permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.report.read', 'consult.report.export', 'finance.invoice.read', 'finance.payment.read'],
+  },
+  {
     // Construction OS + Real Estate OS + Advertising & Marketing OS + Agriculture OS buyers (see PRODUCT_ONLY_ROLES).
     name: 'Client',
     slug: 'client',

@@ -15,7 +15,7 @@ import { Meta, PreviewView } from './types';
  * configured operations are the Operations dropdown), Online and Settings.
  */
 /** Sidebar heading of each configurable category's OS. */
-const CATEGORY_OS: Record<string, string> = { consulting: 'Consulting OS', 'finance-and-insurance': 'Finance & Insurance OS', 'legal-and-accounting': 'Legal & Accounting OS' };
+const CATEGORY_OS: Record<string, string> = { consulting: 'Consulting OS', 'finance-and-insurance': 'Finance & Insurance OS', 'legal-and-accounting': 'Legal & Accounting OS', manufacturing: 'Manufacturing OS', 'architecture-and-engineering': 'Architecture & Engineering OS', 'event-and-business-service': 'Event & Business Service OS' };
 
 export function PreviewModal({ industryKey, meta, hasPublished, onClose }: { industryKey: string; meta: Meta; hasPublished: boolean; onClose: () => void }) {
   const [source, setSource] = useState<'draft' | 'published'>('draft');

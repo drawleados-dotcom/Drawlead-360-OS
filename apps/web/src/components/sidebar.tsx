@@ -7,13 +7,14 @@ import { Briefcase, Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sp
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, ARCHITECTURE_ENGINEERING, CONFIGURABLE_PRODUCTS, CONSTRUCTION, FINANCE_INSURANCE, HEALTH, LEGAL_ACCOUNTING, MANUFACTURING, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, ARCHITECTURE_ENGINEERING, CONFIGURABLE_PRODUCTS, CONSTRUCTION, EVENT_BUSINESS, FINANCE_INSURANCE, HEALTH, LEGAL_ACCOUNTING, MANUFACTURING, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, TECH, TRANSPORT } from '@/lib/products';
 import { techProductFor } from '@/lib/tech-products';
 import { consultingProductName } from '@/lib/consulting-products';
 import { fiProductName } from '@/lib/fi-products';
 import { laProductName } from '@/lib/la-products';
 import { manufacturingProductName } from '@/lib/manufacturing-products';
 import { aeProductName } from '@/lib/architecture-engineering-products';
+import { ebProductName } from '@/lib/event-business-products';
 import { useConsultingWorkspace } from '@/lib/consulting';
 import { TECH_NAV } from '@/lib/tech-nav';
 import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
@@ -242,8 +243,9 @@ export function Sidebar() {
   const legalOs = hasProduct(LEGAL_ACCOUNTING);
   const manufacturingOs = hasProduct(MANUFACTURING);
   const architectureOs = hasProduct(ARCHITECTURE_ENGINEERING);
-  const configurableOsLabel = architectureOs ? 'Architecture & Engineering OS' : manufacturingOs ? 'Manufacturing OS' : financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
-  const configurableName = architectureOs ? aeProductName(activeBusiness?.industryKey) : manufacturingOs ? manufacturingProductName(activeBusiness?.industryKey) : financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
+  const eventOs = hasProduct(EVENT_BUSINESS);
+  const configurableOsLabel = eventOs ? 'Event & Business Service OS' : architectureOs ? 'Architecture & Engineering OS' : manufacturingOs ? 'Manufacturing OS' : financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
+  const configurableName = eventOs ? ebProductName(activeBusiness?.industryKey) : architectureOs ? aeProductName(activeBusiness?.industryKey) : manufacturingOs ? manufacturingProductName(activeBusiness?.industryKey) : financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
   const { workspace: consultingWs } = useConsultingWorkspace();
   const consultingOps: GroupChild[] = consulting && consultingWs ? consultingWs.operations.map((o) => ({ href: o.href, label: o.label, icon: o.icon })) : [];
   const consultingDashboard: NavItem | null = consulting && consultingWs?.dashboard ? { href: consultingWs.dashboard.href, label: consultingWs.dashboard.label, icon: consultingWs.dashboard.icon } : null;

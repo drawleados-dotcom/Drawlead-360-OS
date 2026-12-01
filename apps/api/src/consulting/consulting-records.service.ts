@@ -164,6 +164,7 @@ export class ConsultingRecordsService {
     ]);
     const names = await this.access.names([r.ownerUserId, r.createdById, ...events.map((e) => e.actorUserId), ...documents.map((d) => d.uploadedById)]);
     return {
+      clashes: await this.clashes(t, u, op, r),
       operation: this.opView(op),
       record: { ...this.view(op, r, names), createdBy: r.createdById ? names.get(r.createdById) ?? null : null },
       events: events.map((e) => ({
@@ -186,6 +187,51 @@ export class ConsultingRecordsService {
         // Maker-checker: approvers may not approve what they created themselves.
         approve: this.access.can(t, u, 'consult.record.approve') && r.createdById !== u.id,
       },
+    };
+  }
+
+  /**
+   * Booking clashes (warn, never block): when an operation has a `resource`
+   * field, an `end_date` date field and a record date, other open records of
+   * the same operation for the same resource (case-insensitive) whose date
+   * range overlaps this one. A record without an end date covers one day.
+   * Closed records on either side never clash. Clashing records the user
+   * cannot see are only counted, so no title leaks.
+   */
+  private async clashes(t: TenantContext, u: AuthUser, op: RecordsOp, r: CsRecord) {
+    const s = op.schema;
+    const resourceField = s.fields.find((f) => f.key === 'resource');
+    const endField = s.fields.find((f) => f.key === 'end_date' && f.type === 'date');
+    if (!s.dueLabel || !resourceField || !endField || !r.dueDate || closedKeys(s).includes(r.status)) return null;
+    const norm = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase() : '');
+    const endOf = (start: Date, data: unknown) => {
+      const raw = isPlainObject(data) ? data.end_date : undefined;
+      const end = typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00Z`) : start;
+      return end < start ? start : end;
+    };
+    const resource = norm(isPlainObject(r.data) ? r.data.resource : undefined);
+    if (!resource) return null;
+    const start = r.dueDate;
+    const end = endOf(start, r.data);
+    // Bookings longer than a year are not expected; this bounds the scan.
+    const base: Prisma.CsRecordWhereInput = {
+      businessId: t.businessId, moduleKey: r.moduleKey, id: { not: r.id }, status: { notIn: closedKeys(s) },
+      dueDate: { lte: end, gte: new Date(start.getTime() - 366 * 86_400_000) },
+    };
+    const candidates = await this.prisma.csRecord.findMany({ where: base, select: { id: true, number: true, title: true, status: true, dueDate: true, data: true }, take: 2000 });
+    const hits = candidates.filter((c) => c.dueDate && norm(isPlainObject(c.data) ? c.data.resource : undefined) === resource && endOf(c.dueDate, c.data) >= start);
+    if (!hits.length) return { resource: String((r.data as Record<string, unknown>).resource), records: [], hidden: 0 };
+    const visible = new Set((await this.prisma.csRecord.findMany({
+      where: { AND: [{ businessId: t.businessId, id: { in: hits.map((h) => h.id) } }, this.access.recordScope(t, u)] }, select: { id: true },
+    })).map((v) => v.id));
+    const statusLabel = (k: string) => s.statuses.find((x) => x.key === k)?.label ?? k;
+    return {
+      resource: String((r.data as Record<string, unknown>).resource),
+      records: hits.filter((h) => visible.has(h.id)).map((h) => ({
+        id: h.id, ref: recordRef(s, h.number), title: h.title, status: statusLabel(h.status),
+        start: dayOf(h.dueDate), end: endOf(h.dueDate!, h.data).toISOString().slice(0, 10),
+      })),
+      hidden: hits.filter((h) => !visible.has(h.id)).length,
     };
   }
 

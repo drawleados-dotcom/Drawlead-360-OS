@@ -21,7 +21,7 @@ import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, Genera
  * an older version get the new (still empty) sections topped up next time
  * they are opened.
  */
-export const SAMPLE_DATA_VERSION = 10;
+export const SAMPLE_DATA_VERSION = 11;
 
 const logger = new Logger('SampleData');
 

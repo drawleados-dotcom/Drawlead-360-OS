@@ -7,6 +7,7 @@ import { fiProductName } from './fi-products';
 import { laProductName } from './la-products';
 import { manufacturingProductName } from './manufacturing-products';
 import { aeProductName } from './architecture-engineering-products';
+import { ebProductName } from './event-business-products';
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
@@ -24,10 +25,11 @@ export const FINANCE_INSURANCE = 'finance-insurance' as const;
 export const LEGAL_ACCOUNTING = 'legal-accounting' as const;
 export const MANUFACTURING = 'manufacturing' as const;
 export const ARCHITECTURE_ENGINEERING = 'architecture-engineering' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING;
+export const EVENT_BUSINESS = 'event-business' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS;
 
 /** Products whose workspace is assembled from a Super Admin-published configuration (same runtime, /consulting routes). */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS];
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -77,6 +79,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: LEGAL_ACCOUNTING, categories: ['legal-and-accounting'], keys: [] },
   { key: MANUFACTURING, categories: ['manufacturing'], keys: [] },
   { key: ARCHITECTURE_ENGINEERING, categories: ['architecture-and-engineering'], keys: [] },
+  { key: EVENT_BUSINESS, categories: ['event-and-business-service'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -362,6 +365,20 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     ],
     roles: ['Admin', 'Project Manager', 'Architect', 'Civil Engineer', 'Site Supervisor', 'Quantity Surveyor', 'Procurement Officer'],
   },
+  'event-business': {
+    key: 'event-business',
+    name: 'Event & Business Service OS',
+    tagline: 'Inquiries, bookings, events and jobs, resources and billing for event, venue, hotel and business service firms.',
+    features: [
+      'Client inquiries with follow-ups until they book',
+      'Venue, room, hotel, rental and staff bookings with clash warnings',
+      'Events, run-sheets and service jobs from planning to delivery',
+      'Rooms, equipment, crew, interpreters and vendors in one register',
+      'Quotes, invoices, deposits and payment status',
+      'Documents, contracts and reports',
+    ],
+    roles: ['Admin', 'Business Manager', 'Event / Service Coordinator', 'Front Desk / Reservations', 'Accounts'],
+  },
 };
 
 export function activeProduct(industryKey?: string | null): ProductInfo | null {
@@ -376,5 +393,6 @@ export function activeProduct(industryKey?: string | null): ProductInfo | null {
   if (first === LEGAL_ACCOUNTING) return { ...PRODUCTS['legal-accounting'], name: laProductName(industryKey) };
   if (first === MANUFACTURING) return { ...PRODUCTS.manufacturing, name: manufacturingProductName(industryKey) };
   if (first === ARCHITECTURE_ENGINEERING) return { ...PRODUCTS['architecture-engineering'], name: aeProductName(industryKey) };
+  if (first === EVENT_BUSINESS) return { ...PRODUCTS['event-business'], name: ebProductName(industryKey) };
   return PRODUCTS[first];
 }

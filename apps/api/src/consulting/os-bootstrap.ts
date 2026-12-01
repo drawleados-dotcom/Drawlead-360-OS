@@ -1,7 +1,7 @@
 /**
  * Puts the built-in operation library and the starting configuration of every
  * sub-category of every configurable category (Consulting, Finance &
- * Insurance, Legal & Accounting, Manufacturing and Architecture & Engineering — see os-categories.ts) into the database. Idempotent and additive:
+ * Insurance, Legal & Accounting, Manufacturing, Architecture & Engineering and Event & Business Service — see os-categories.ts) into the database. Idempotent and additive:
  *  - operations missing from os_operation_modules are inserted (existing rows,
  *    including the Super Admin's edits, are never overwritten);
  *  - a sub-category with no configuration gets one, published as version 1.

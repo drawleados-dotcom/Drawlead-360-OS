@@ -28,7 +28,8 @@ export const FINANCE_INSURANCE = 'finance-insurance' as const;
 export const LEGAL_ACCOUNTING = 'legal-accounting' as const;
 export const MANUFACTURING = 'manufacturing' as const;
 export const ARCHITECTURE_ENGINEERING = 'architecture-engineering' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING;
+export const EVENT_BUSINESS = 'event-business' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS;
 
 /** Printers, embroidery, promotional products and sign makers (Advertising & Marketing category). */
 export const PRINT_KEYS = [
@@ -284,10 +285,18 @@ export const PRODUCTS: ProductDef[] = [
     keys: [],
     roles: ['ae-project-manager', 'ae-architect', 'ae-civil-engineer', 'ae-site-supervisor', 'ae-quantity-surveyor', 'ae-procurement-officer'],
   },
+  {
+    // Event & Business Service OS: all 12 sub-categories (events, venues, hotel, call centre,
+    // office, AV and language services) on the shared configurable OS runtime.
+    key: EVENT_BUSINESS,
+    categories: ['event-and-business-service'],
+    keys: [],
+    roles: ['eb-manager', 'eb-coordinator', 'eb-front-desk', 'eb-accounts'],
+  },
 ];
 
 /** Products whose workspace is assembled from a Super Admin-published configuration. */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS];
 
 /** Products activated for an industry key (e.g. "construction.carpenter"). */
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {

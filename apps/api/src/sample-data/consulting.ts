@@ -18,6 +18,7 @@ import { subSlugOf } from '../consulting/consulting-products';
 import { parseSnapshot } from '../consulting/os-runtime';
 import { FieldDef, RecordSchema, StatusDef, searchTextFor, validateData } from '../consulting/os-schema';
 import { GeneralCtx } from './general';
+import { EB_CLIENTS, EB_DOCS, EB_MEETING_KINDS, EB_PROJECTS, EB_SAMPLE } from './event-business';
 
 type Tx = Prisma.TransactionClient;
 const DAY = 86_400_000;
@@ -60,7 +61,7 @@ async function ensureClients(prisma: Tx, businessId: string, sub: string, cat: s
       ['Nisha Iyer', '[DEMO] Cedarline Interiors', '+91 90000 10105', 'nisha@cedarline.example', 'T Nagar, Chennai', 'Interior architecture', 'PROSPECT'],
       ['Dev Shah', '[DEMO] Meridian Survey Partners', '+91 90000 10106', 'dev@meridiansurvey.example', 'Velachery, Chennai', 'Surveying', 'ACTIVE'],
     ];
-    for (const [name, company, phone, email, address, industry, status] of cat === 'architecture-and-engineering' ? aeClients : sub === 'professional-organizer' ? HOUSEHOLDS : COMPANIES) {
+    for (const [name, company, phone, email, address, industry, status] of cat === 'architecture-and-engineering' ? aeClients : cat === 'event-and-business-service' ? EB_CLIENTS : sub === 'professional-organizer' ? HOUSEHOLDS : COMPANIES) {
       const website = company ? `https://www.${email.split('@')[1]}` : null;
       await prisma.customer.create({
         data: { businessId, name, company, phone, email, address, preferences: { consulting: { status, industry, website, ...(cat === 'architecture-and-engineering' ? { demoSample: true } : {}) } } },
@@ -86,7 +87,6 @@ const PROJECTS: Record<string, [string, string, string]> = {
   surveyor: ['Greenfield Villa · topographic survey', 'Skyline Office · boundary survey', 'Green Park · level survey'],
   'tree-services': ['Green Park Tree Assessment', 'Greenfield Villa · arborist survey', 'Skyline Office · tree protection'],
   'vaastu-consultant': ['Greenfield Villa · Vaastu review', 'Skyline Office · layout consultation', 'Modern Interior · room review'],
-  other: ['Greenfield Residential Villa', 'Skyline Commercial Office', 'Green Park Landscape Design'],
   'business-advisor': ['Growth plan implementation', 'Annual business review', 'Finance function set-up'],
   'business-broker': ['Sale of packaging unit', 'Café chain buy-side search', 'IT services merger'],
   'business-consultant': ['Market entry programme', 'Cost optimisation programme', 'CRM implementation support'],
@@ -466,7 +466,6 @@ const CATEGORY_TEXT: Record<string, Record<string, string[]>> = {
     unit: ['Bags', 'Kg', 'Lot'],
     payment_status: ['Pending', 'Awaiting delivery', 'Not yet invoiced'],
     estimate_number: ['AE-EST-001', 'AE-EST-002', 'AE-EST-003'],
-    purchase_reference: ['AE-DEMO-PO-001', 'AE-DEMO-PO-002', 'AE-DEMO-PO-003', 'AE-DEMO-PO-004'],
     estimate_reference: ['AE-EST-001 · Greenfield Villa BOQ', 'AE-EST-001 · Greenfield Villa BOQ', 'AE-EST-001 · Greenfield Villa BOQ'],
     revision_history: ['Revision 1 · initial sample estimate · 1 Dec 2026', 'Revision 2 · adjusted electrical allowance · sample data', 'Revision 1 · landscape quantities · sample data'],
     supporting_document: ['AE-DOC-001 · Architectural Floor Plan v1', 'AE-DOC-002 · Structural Drawing v1', 'AE-DOC-003 · Electrical Layout draft', 'AE-DOC-006 · Material Specification'],
@@ -718,6 +717,7 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
   const cat = ctx.industryKey.split('.')[0];
   const legal = cat === 'legal-and-accounting';
   const organizer = sub === 'professional-organizer';
+  const events = cat === 'event-and-business-service';
   const biz = await prisma.business.findUnique({ where: { id: businessId }, select: { name: true, timezone: true } });
   const tz = biz?.timezone || 'Asia/Kolkata';
   const today = toDay(todayIn(tz));
@@ -735,7 +735,7 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
     ? !(await prisma.project.count({ where: { businessId, description: { startsWith: '[DEMO SAMPLE]' } } }))
     : !(await prisma.project.count({ where: { businessId } }));
   if (shouldCreateProjects) {
-    const names = cat === 'architecture-and-engineering' ? AE_PROJECT_NAMES : PROJECTS[sub] ?? PROJECTS.other;
+    const names = cat === 'architecture-and-engineering' ? AE_PROJECT_NAMES : events ? EB_PROJECTS : PROJECTS[sub] ?? PROJECTS.other;
     for (const [i, p] of projectPlan.entries()) {
       const client = clientAt(i);
       const project = await prisma.project.create({
@@ -850,23 +850,33 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
     if (!schema.statuses?.length) continue;
     const isContacts = op.key === 'contacts';
     const aeCounts: Record<string, number> = { 'ae-work-planning': 24, 'ae-design-documents': 6, 'ae-site-operations': 9, 'ae-approvals-quality': 7, 'ae-resources': 6, 'ae-reports': 8, 'ae-procurement': 8 };
-    const count = isContacts ? Math.min(CONTACTS.length, Math.max(clients.length, 3)) : cat === 'architecture-and-engineering' ? aeCounts[op.key] ?? 3 : 3;
+    const ebRows = events ? EB_SAMPLE[op.key] : undefined;
+    const count = isContacts ? Math.min(CONTACTS.length, Math.max(clients.length, 3)) : cat === 'architecture-and-engineering' ? aeCounts[op.key] ?? 3 : ebRows?.length ?? 3;
     const reportSummaries = cat === 'architecture-and-engineering' && op.key === 'ae-reports' ? await architectureReportSummaries(prisma, businessId) : undefined;
     const firstArea = schema.fields.findIndex((f) => f.type === 'textarea');
     for (let k = 0; k < count; k++) {
-      const status = (cat === 'architecture-and-engineering' ? architectureStatus(op.key, schema.statuses, k) : undefined) ?? statusFor(schema.statuses, k);
+      const eb = ebRows?.[k];
+      const status = (eb ? schema.statuses.find((s) => s.label === eb.status && !s.approval) : undefined) ?? (cat === 'architecture-and-engineering' ? architectureStatus(op.key, schema.statuses, k) : undefined) ?? statusFor(schema.statuses, k);
       const closed = !!status.closed;
-      const client = schema.client === 'none' ? null : clientAt(isContacts ? k : i + k);
+      const client = schema.client === 'none' ? null : clientAt(eb?.client ?? (isContacts ? k : i + k));
       const contact = isContacts ? CONTACTS[k] : null;
       const operationTitles = TITLES[op.key];
       const repeatedTitle = operationTitles ? `${operationTitles[k % operationTitles.length]}${k >= operationTitles.length ? ` · Request ${k + 1}` : ''}` : null;
-      const baseTitle = contact ?? repeatedTitle ?? (client ? `${schema.titleLabel}: ${short(client)}` : `${schema.titleLabel} ${k + 1}`);
+      const baseTitle = eb?.title ?? contact ?? repeatedTitle ?? (client ? `${schema.titleLabel}: ${short(client)}` : `${schema.titleLabel} ${k + 1}`);
       const title = cat === 'architecture-and-engineering' ? `[DEMO] ${baseTitle}` : baseTitle;
       const raw: Record<string, unknown> = {};
       schema.fields.forEach((f, fi) => {
         const v = valueFor(f, fi, k, { title, client, contact, closed, fillArea: op.key === 'ae-reports' || k === 0 || (k === 1 && fi === firstArea), sub, cat, ymd, projectCount: aeProjectRollup?.count, projectBudget: aeProjectRollup?.budget, projectActual: aeProjectRollup?.actual, reportSummary: reportSummaries?.[k] });
         if (v !== undefined) raw[f.key] = v;
       });
+      if (eb) {
+        // Event & Business Service: the scripted values, where the field (and select option) still exists.
+        for (const f of schema.fields) {
+          const v = eb.data[f.key] ?? (eb.dates?.[f.key] !== undefined ? ymd(eb.dates[f.key]) : undefined);
+          if (v === undefined || (f.type === 'select' && !f.options?.includes(String(v)))) continue;
+          raw[f.key] = v;
+        }
+      }
       const data = validateData(schema, raw);
       const created = at(-(30 - 4 * k - (i % 4)), '10:30');
       const events: { kind: string; content: string; changes?: Prisma.InputJsonValue; createdAt: Date }[] = [
@@ -881,7 +891,7 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
         data: {
           businessId, moduleKey: op.key, number: k + 1, title, status: status.key,
           priority: (['HIGH', 'MEDIUM', 'LOW'] as const)[(k + i) % 3], customerId: client?.id ?? null, ownerUserId,
-          dueDate: schema.dueLabel ? (closed ? day(-(18 + k)) : k === 1 && i % 2 === 0 ? day(-3) : day(6 + 5 * k + (i % 5))) : null,
+          dueDate: schema.dueLabel && eb?.due !== undefined ? day(eb.due) : schema.dueLabel ? (closed ? day(-(18 + k)) : k === 1 && i % 2 === 0 ? day(-3) : day(6 + 5 * k + (i % 5))) : null,
           data: data as Prisma.InputJsonValue, searchText: searchTextFor(schema, title, data, client?.name),
           createdById: ownerUserId, updatedById: ownerUserId, createdAt: created, updatedAt: events[events.length - 1].createdAt,
         },
@@ -894,7 +904,7 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
 
   // Meetings: a few weeks of history and the coming two weeks, one at a time (no double-booking).
   for (const [i, [d, time, mins, kind0, status, mode]] of MEETINGS.entries()) {
-    const kind = organizer ? ORGANIZER_KINDS[kind0] ?? kind0 : kind0;
+    const kind = organizer ? ORGANIZER_KINDS[kind0] ?? kind0 : events ? EB_MEETING_KINDS[kind0] ?? kind0 : kind0;
     const internal = kind === 'Internal';
     const link = !internal && i % 3 === 0 && linkable.length ? linkable[(i / 3) % linkable.length] : null;
     const client = internal ? null : (link?.customerId && clients.find((c) => c.id === link.customerId)) || clientAt(i);
@@ -918,7 +928,7 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
   // Documents with a stored file (one with two versions), so download and version history work.
   let documents = 0;
   const storage = fileStorage();
-  for (const [title0, category, fileName, access, versions, ci, linkRecord, expiresIn] of organizer ? ORGANIZER_DOCS : legal ? LEGAL_DOCS : DOCS) {
+  for (const [title0, category, fileName, access, versions, ci, linkRecord, expiresIn] of organizer ? ORGANIZER_DOCS : legal ? LEGAL_DOCS : events ? EB_DOCS : DOCS) {
     const title = cat === 'architecture-and-engineering' ? `[DEMO] ${title0}` : title0;
     const client = clientAt(ci);
     const link = linkRecord ? linkable[0] ?? null : null;
@@ -937,7 +947,7 @@ export async function fillConsultingSample(prisma: Tx, ctx: GeneralCtx & { indus
     const doc = await prisma.csDocument.create({
       data: {
         businessId, title, category, description: null, customerId: client?.id ?? null, recordId: link?.id ?? null,
-        access, accessRoles: access === 'RESTRICTED' ? [legal ? 'managing-partner' : 'practice-manager'] : [], version: versions, fileName, mimeType: 'text/plain',
+        access, accessRoles: access === 'RESTRICTED' ? [legal ? 'managing-partner' : events ? 'eb-manager' : 'practice-manager'] : [], version: versions, fileName, mimeType: 'text/plain',
         expiresOn: expiresIn !== undefined ? day(expiresIn) : null,
         size: last.size, storageKey: last.key, uploadedById: ownerUserId, updatedById: ownerUserId, createdAt: files[0].createdAt,
       },

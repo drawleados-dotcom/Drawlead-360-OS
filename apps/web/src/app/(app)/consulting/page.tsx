@@ -10,7 +10,7 @@ import { OpGate } from '@/components/consulting/shared';
 import { cn } from '@/lib/cn';
 import { FinanceKpis, FinanceOverview } from '@/components/consulting/fi-dashboard';
 import { useSession } from '@/lib/session';
-import { ARCHITECTURE_ENGINEERING, CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING } from '@/lib/products';
+import { ARCHITECTURE_ENGINEERING, CONSULTING, EVENT_BUSINESS, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING } from '@/lib/products';
 import { ArchitectureKpis, ArchitectureOverview } from '@/components/consulting/ae-dashboard';
 
 interface Dashboard {
@@ -46,7 +46,10 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
   const finance = hasProduct(FINANCE_INSURANCE);
   const manufacturing = hasProduct(MANUFACTURING);
   const architecture = hasProduct(ARCHITECTURE_ENGINEERING);
-  const accent = architecture
+  const events = hasProduct(EVENT_BUSINESS);
+  const accent = events
+    ? { shell: 'from-fuchsia-700 via-purple-700 to-indigo-800', eyebrow: 'text-fuchsia-100', sub: 'text-purple-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
+    : architecture
     ? { shell: 'from-sky-700 via-blue-700 to-indigo-800', eyebrow: 'text-sky-100', sub: 'text-blue-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
     : manufacturing
     ? { shell: 'from-amber-600 via-orange-600 to-rose-700', eyebrow: 'text-amber-100', sub: 'text-orange-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
