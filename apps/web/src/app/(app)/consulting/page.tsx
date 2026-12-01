@@ -6,9 +6,11 @@ import { fmtDateTime, useConsultingWorkspace } from '@/lib/consulting';
 import { Card } from '@/components/ui';
 import { fmtDate, SectionTitle, Stat, StateCard, useApiData, useMoney } from '@/components/kit';
 import { iconFor } from '@/components/icons';
-import { OpGate, OpTitle } from '@/components/consulting/shared';
+import { OpGate } from '@/components/consulting/shared';
 import { cn } from '@/lib/cn';
 import { FinanceKpis, FinanceOverview } from '@/components/consulting/fi-dashboard';
+import { useSession } from '@/lib/session';
+import { CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING } from '@/lib/products';
 
 interface Dashboard {
   name: string;
@@ -34,13 +36,32 @@ export default function ConsultingDashboardPage() {
 
 function DashboardView({ label, icon }: { label: string; icon: string }) {
   const { workspace } = useConsultingWorkspace();
+  const { activeBusiness, hasProduct } = useSession();
   const money = useMoney();
   const { data: d, loading, error, forbidden } = useApiData<Dashboard>('/consulting/dashboard');
   const opHref = (kind: string) => workspace?.operations.find((o) => o.kind === kind)?.href;
+  const legal = hasProduct(LEGAL_ACCOUNTING);
+  const finance = hasProduct(FINANCE_INSURANCE);
+  const accent = legal
+    ? { shell: 'from-slate-950 via-teal-950 to-emerald-900', eyebrow: 'text-teal-100', sub: 'text-teal-50', icon: 'bg-white/10 text-teal-100', glow: 'text-white/5' }
+    : finance
+      ? { shell: 'from-emerald-700 via-teal-700 to-cyan-800', eyebrow: 'text-emerald-100', sub: 'text-emerald-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
+      : { shell: 'from-indigo-700 via-violet-700 to-blue-800', eyebrow: 'text-indigo-100', sub: 'text-indigo-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' };
+  const HeaderIcon = iconFor(icon);
 
   return (
-    <div>
-      <OpTitle op={{ label: workspace?.name ?? label, icon }} subtitle={`${workspace?.subcategory ?? 'Consulting'} · ${label}`} />
+    <div className="space-y-5">
+      <div className={cn('relative overflow-hidden rounded-2xl bg-gradient-to-r px-5 py-5 text-white shadow-sm sm:px-7 sm:py-6', accent.shell)}>
+        <HeaderIcon className={cn('absolute -right-5 -top-7 h-40 w-40', accent.glow)} />
+        <div className="relative flex items-center gap-4">
+          <div className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-xl', accent.icon)}><HeaderIcon className="h-6 w-6" /></div>
+          <div className="min-w-0">
+            <div className={cn('text-[11px] font-semibold uppercase tracking-[0.16em]', accent.eyebrow)}>{workspace?.name ?? label} <span className="opacity-70">/</span> Workspace</div>
+            <h1 className="mt-1 truncate text-xl font-bold sm:text-2xl">{activeBusiness?.name ?? workspace?.subcategory ?? 'Your workspace'}</h1>
+            <p className={cn('mt-0.5 text-sm', accent.sub)}>{workspace?.subcategory ?? (hasProduct(CONSULTING) ? 'Consulting' : 'Industry workspace')} <span className="px-1 opacity-60">·</span> {label}</p>
+          </div>
+        </div>
+      </div>
       <StateCard loading={loading} error={error} forbidden={forbidden}>
         {d && (
           <div className="space-y-6">
