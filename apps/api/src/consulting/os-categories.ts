@@ -32,6 +32,8 @@ import { ORGANIZATIONS_CATALOG, ORGANIZATIONS_DEFAULT_OPERATIONS, ORGANIZATIONS_
 import { ORGANIZATIONS_CATEGORY, ORGANIZATIONS_CATEGORY_NAME, organizationsProductName } from '../organizations/organizations-products';
 import { TRAVEL_CATALOG, TRAVEL_DEFAULT_OPERATIONS } from '../travel/travel-catalog';
 import { TRAVEL_CATEGORY, TRAVEL_CATEGORY_NAME, travelProductName } from '../travel/travel-products';
+import { TELECOM_CATALOG, TELECOM_DEFAULT_OPERATIONS } from '../telecom/telecom-catalog';
+import { TELECOM_CATEGORY, TELECOM_CATEGORY_NAME, telecomProductName } from '../telecom/telecom-products';
 
 export interface ConfigurableCategory {
   slug: string;
@@ -110,12 +112,13 @@ export const OS_CATEGORIES: ConfigurableCategory[] = [
   { slug: EMPLOYMENT_ACTIVITIES_CATEGORY, name: EMPLOYMENT_ACTIVITIES_CATEGORY_NAME, productName: employmentActivitiesProductName, defaultOperations: () => [...EMPLOYMENT_ACTIVITIES_DEFAULT_OPERATIONS], defaultRoles: EMPLOYMENT_ACTIVITIES_DEFAULT_ROLES },
   { slug: ORGANIZATIONS_CATEGORY, name: ORGANIZATIONS_CATEGORY_NAME, productName: organizationsProductName, defaultOperations: () => [...ORGANIZATIONS_DEFAULT_OPERATIONS], defaultRoles: ORGANIZATIONS_DEFAULT_ROLES },
   { slug: TRAVEL_CATEGORY, name: TRAVEL_CATEGORY_NAME, productName: travelProductName, defaultOperations: () => [...TRAVEL_DEFAULT_OPERATIONS] },
+  { slug: TELECOM_CATEGORY, name: TELECOM_CATEGORY_NAME, productName: telecomProductName, defaultOperations: () => [...TELECOM_DEFAULT_OPERATIONS] },
 ];
 
 export const CONFIGURABLE_CATEGORIES: string[] = OS_CATEGORIES.map((c) => c.slug);
 
 /** Every built-in operation (common + each category's own). Keys are unique across categories. */
-export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG, ...SECURITY_CATALOG, ...SPORTS_LEISURE_CATALOG, ...FOOD_BEVERAGE_CATALOG, ...ANIMALS_CATALOG, ...ART_ENTERTAINMENT_CATALOG, ...EMPLOYMENT_ACTIVITIES_CATALOG, ...TRAVEL_CATALOG, ...ORGANIZATIONS_CATALOG];
+export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG, ...SECURITY_CATALOG, ...SPORTS_LEISURE_CATALOG, ...FOOD_BEVERAGE_CATALOG, ...ANIMALS_CATALOG, ...ART_ENTERTAINMENT_CATALOG, ...EMPLOYMENT_ACTIVITIES_CATALOG, ...TRAVEL_CATALOG, ...ORGANIZATIONS_CATALOG, ...TELECOM_CATALOG];
 
 export function osCategoryOf(industryKey: string): ConfigurableCategory | undefined {
   const slug = industryKey.split('.')[0];

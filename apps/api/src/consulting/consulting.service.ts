@@ -20,6 +20,8 @@ import { ORGANIZATIONS_CATEGORY } from '../organizations/organizations-products'
 import { organizationsDashboard } from '../organizations/organizations-dashboard';
 import { TRAVEL_CATEGORY } from '../travel/travel-products';
 import { travelDashboard } from '../travel/travel-dashboard';
+import { TELECOM_CATEGORY } from '../telecom/telecom-products';
+import { telecomDashboard } from '../telecom/telecom-dashboard';
 
 const DAY_MS = 86_400_000;
 const todayUtc = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
@@ -322,6 +324,19 @@ export class ConsultingService {
       travel = travelDashboard(travelOps, travelRows);
     }
 
+    let telecom = null as ReturnType<typeof telecomDashboard> | null;
+    if (osCategoryOf(ws.industryKey)?.slug === TELECOM_CATEGORY) {
+      const tcOps = ops.filter((o) => o.key.startsWith('tc-'));
+      const tcRows = canRecords && tcOps.length
+        ? await this.prisma.csRecord.findMany({
+            where: { AND: [{ businessId: t.businessId, moduleKey: { in: tcOps.map((o) => o.key) } }, scope] },
+            orderBy: { updatedAt: 'desc' }, take: 20000,
+            select: { id: true, moduleKey: true, title: true, status: true, data: true, updatedAt: true },
+          })
+        : [];
+      telecom = telecomDashboard(tcOps, tcRows);
+    }
+
     const names = await this.access.names(recent.map((e) => e.actorUserId));
     return {
       fi,
@@ -331,6 +346,7 @@ export class ConsultingService {
       employmentActivities,
       organizations,
       travel,
+      telecom,
       name: ws.name,
       subcategory: ws.subcategory,
       totals: {

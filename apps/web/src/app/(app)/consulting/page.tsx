@@ -10,13 +10,14 @@ import { OpGate } from '@/components/consulting/shared';
 import { cn } from '@/lib/cn';
 import { FinanceKpis, FinanceOverview } from '@/components/consulting/fi-dashboard';
 import { useSession } from '@/lib/session';
-import { ANIMALS, ARCHITECTURE_ENGINEERING, CONSULTING, EMPLOYMENT_ACTIVITIES, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, LEGAL_ACCOUNTING, MANUFACTURING, ORGANIZATIONS, TRAVEL } from '@/lib/products';
+import { ANIMALS, ARCHITECTURE_ENGINEERING, CONSULTING, EMPLOYMENT_ACTIVITIES, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, LEGAL_ACCOUNTING, MANUFACTURING, ORGANIZATIONS, TRAVEL, TELECOM } from '@/lib/products';
 import { ArchitectureKpis, ArchitectureOverview } from '@/components/consulting/ae-dashboard';
 import { FoodBeverageKpis, FoodBeverageOverview } from '@/components/consulting/food-beverage-dashboard';
 import { AnimalsKpis, AnimalsOverview } from '@/components/consulting/animals-dashboard';
 import { EmploymentActivitiesKpis, EmploymentActivitiesOverview } from '@/components/consulting/employment-activities-dashboard';
 import { OrganizationsKpis, OrganizationsOverview } from '@/components/consulting/organizations-dashboard';
 import { TravelKpis, TravelOverview } from '@/components/consulting/travel-dashboard';
+import { TelecomKpis, TelecomOverview } from '@/components/consulting/telecom-dashboard';
 
 interface Dashboard {
   name: string;
@@ -40,6 +41,7 @@ interface Dashboard {
   employmentActivities: EmploymentActivitiesKpis | null;
   organizations: OrganizationsKpis | null;
   travel: TravelKpis | null;
+  telecom?: TelecomKpis | null;
 }
 
 export default function ConsultingDashboardPage() {
@@ -62,6 +64,7 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
   const employmentActivities = hasProduct(EMPLOYMENT_ACTIVITIES);
   const organizations = hasProduct(ORGANIZATIONS);
   const travel = hasProduct(TRAVEL);
+  const telecom = hasProduct(TELECOM);
   const accent = events
     ? { shell: 'from-fuchsia-700 via-purple-700 to-indigo-800', eyebrow: 'text-fuchsia-100', sub: 'text-purple-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
     : architecture
@@ -72,6 +75,8 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
     ? { shell: 'from-slate-950 via-teal-950 to-emerald-900', eyebrow: 'text-teal-100', sub: 'text-teal-50', icon: 'bg-white/10 text-teal-100', glow: 'text-white/5' }
     : finance
       ? { shell: 'from-emerald-700 via-teal-700 to-cyan-800', eyebrow: 'text-emerald-100', sub: 'text-emerald-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
+      : telecom
+        ? { shell: 'from-sky-700 via-blue-700 to-indigo-800', eyebrow: 'text-sky-100', sub: 'text-blue-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
       : animals
         ? { shell: 'from-emerald-700 via-teal-700 to-cyan-800', eyebrow: 'text-emerald-100', sub: 'text-emerald-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
       : travel
@@ -108,6 +113,7 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
             {d.employmentActivities && <EmploymentActivitiesOverview kpis={d.employmentActivities} />}
             {d.organizations && <OrganizationsOverview kpis={d.organizations} />}
             {d.travel && <TravelOverview kpis={d.travel} />}
+            {d.telecom && <TelecomOverview kpis={d.telecom} />}
             {manufacturing && <ManufacturingOverview operations={d.operations} />}
             {(d.fi || d.ae) && <SectionTitle>Workspace</SectionTitle>}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -7,7 +7,7 @@ import { Briefcase, Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sp
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ARCHITECTURE_ENGINEERING, ART_ENTERTAINMENT, CONFIGURABLE_PRODUCTS, CONSTRUCTION, EMPLOYMENT_ACTIVITIES, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, HEALTH, LEGAL_ACCOUNTING, MANUFACTURING, ORGANIZATIONS, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, SPORTS_LEISURE, TECH, TRANSPORT, TRAVEL } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ARCHITECTURE_ENGINEERING, ART_ENTERTAINMENT, CONFIGURABLE_PRODUCTS, CONSTRUCTION, EMPLOYMENT_ACTIVITIES, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, HEALTH, LEGAL_ACCOUNTING, MANUFACTURING, ORGANIZATIONS, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, SPORTS_LEISURE, TECH, TRANSPORT, TRAVEL, TELECOM } from '@/lib/products';
 import { techProductFor } from '@/lib/tech-products';
 import { consultingProductName } from '@/lib/consulting-products';
 import { fiProductName } from '@/lib/fi-products';
@@ -22,6 +22,7 @@ import { artEntertainmentProductName } from '@/lib/art-entertainment-products';
 import { employmentActivitiesProductName } from '@/lib/employment-activities-products';
 import { organizationsProductName } from '@/lib/organizations-products';
 import { travelProductName } from '@/lib/travel-products';
+import { telecomProductName } from '@/lib/telecom-products';
 import { healthProductName } from '@/lib/health-products';
 import { useConsultingWorkspace } from '@/lib/consulting';
 import { TECH_NAV } from '@/lib/tech-nav';
@@ -265,8 +266,9 @@ export function Sidebar() {
   const organizationsOs = hasProduct(ORGANIZATIONS);
   const travelOs = hasProduct(TRAVEL);
   const artEntertainmentOs = hasProduct(ART_ENTERTAINMENT);
-  const configurableOsLabel = organizationsOs ? 'Organizations OS' : travelOs ? 'Travel OS' : employmentActivitiesOs ? 'Employment Activities OS' : animalsOs ? 'Animals OS' : foodBeverageOs ? 'Food & Beverage OS' : artEntertainmentOs ? 'Art & Entertainment OS' : sportsLeisureOs ? 'Sports & Leisure OS' : eventOs ? 'Event & Business Service OS' : architectureOs ? 'Architecture & Engineering OS' : manufacturingOs ? 'Manufacturing OS' : financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
-  const configurableName = organizationsOs ? organizationsProductName(activeBusiness?.industryKey ?? '') : travelOs ? travelProductName(activeBusiness?.industryKey ?? '') : employmentActivitiesOs ? employmentActivitiesProductName(activeBusiness?.industryKey ?? '') : animalsOs ? animalsProductName(activeBusiness?.industryKey ?? '') : foodBeverageOs ? foodBeverageProductName(activeBusiness?.industryKey ?? '') : artEntertainmentOs ? artEntertainmentProductName(activeBusiness?.industryKey ?? '') : sportsLeisureOs ? sportsLeisureProductName(activeBusiness?.industryKey ?? '') : eventOs ? ebProductName(activeBusiness?.industryKey) : architectureOs ? aeProductName(activeBusiness?.industryKey) : manufacturingOs ? manufacturingProductName(activeBusiness?.industryKey) : financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
+  const telecomOs = hasProduct(TELECOM);
+  const configurableOsLabel = telecomOs ? 'Telecommunications OS' : organizationsOs ? 'Organizations OS' : travelOs ? 'Travel OS' : employmentActivitiesOs ? 'Employment Activities OS' : animalsOs ? 'Animals OS' : foodBeverageOs ? 'Food & Beverage OS' : artEntertainmentOs ? 'Art & Entertainment OS' : sportsLeisureOs ? 'Sports & Leisure OS' : eventOs ? 'Event & Business Service OS' : architectureOs ? 'Architecture & Engineering OS' : manufacturingOs ? 'Manufacturing OS' : financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
+  const configurableName = telecomOs ? telecomProductName(activeBusiness?.industryKey ?? '') : organizationsOs ? organizationsProductName(activeBusiness?.industryKey ?? '') : travelOs ? travelProductName(activeBusiness?.industryKey ?? '') : employmentActivitiesOs ? employmentActivitiesProductName(activeBusiness?.industryKey ?? '') : animalsOs ? animalsProductName(activeBusiness?.industryKey ?? '') : foodBeverageOs ? foodBeverageProductName(activeBusiness?.industryKey ?? '') : artEntertainmentOs ? artEntertainmentProductName(activeBusiness?.industryKey ?? '') : sportsLeisureOs ? sportsLeisureProductName(activeBusiness?.industryKey ?? '') : eventOs ? ebProductName(activeBusiness?.industryKey) : architectureOs ? aeProductName(activeBusiness?.industryKey) : manufacturingOs ? manufacturingProductName(activeBusiness?.industryKey) : financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
   const { workspace: consultingWs } = useConsultingWorkspace();
   const consultingOps: GroupChild[] = consulting && consultingWs ? consultingWs.operations.map((o) => ({ href: o.href, label: o.label, icon: o.icon })) : [];
   const consultingDashboard: NavItem | null = consulting && consultingWs?.dashboard ? { href: consultingWs.dashboard.href, label: consultingWs.dashboard.label, icon: consultingWs.dashboard.icon } : null;
