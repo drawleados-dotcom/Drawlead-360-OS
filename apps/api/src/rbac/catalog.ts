@@ -1347,6 +1347,27 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.document.manage', 'consult.meeting.read', 'consult.meeting.manage'],
   },
   {
+    // Organizations & Others OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Organization Manager', slug: 'organization-manager',
+    description: 'Runs the organization: members, memberships and dues, events, fundraising, programs and reports.',
+    permissions: [...CONSULT_ALL, 'sales.dashboard.view', 'sales.lead.read', 'sales.customer.read', 'finance.invoice.read', 'finance.payment.read', 'management.report.read'],
+  },
+  {
+    name: 'Membership Coordinator', slug: 'membership-coordinator',
+    description: 'Maintains the member directory, renewals, dues collection and member follow-ups.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export'],
+  },
+  {
+    name: 'Fundraising Coordinator', slug: 'fundraising-coordinator',
+    description: 'Manages donors, sponsors, contributions, campaigns and donor acknowledgements.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export'],
+  },
+  {
+    name: 'Event Coordinator', slug: 'event-coordinator',
+    description: 'Plans meetings and events, tracks attendance and keeps event tasks on schedule.',
+    permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.document.manage', 'consult.meeting.read', 'consult.meeting.manage'],
+  },
+  {
     // Construction OS + Real Estate OS + Advertising & Marketing OS + Agriculture OS buyers (see PRODUCT_ONLY_ROLES).
     name: 'Client',
     slug: 'client',

@@ -76,7 +76,7 @@ function RecordsView({ opKey, label, icon, description }: { opKey: string; label
   const { data, loading, error, forbidden, reload } = useApiData<ListResponse>(path);
   const sch = data?.operation.schema ?? schema;
   const columns = sch?.fields.filter((f) => f.column).slice(0, 4) ?? [];
-  const employmentActivities = workspace?.industryKey.startsWith('employment-activities.') ?? false;
+  const employmentActivities = (workspace?.industryKey.startsWith('employment-activities.') || workspace?.industryKey.startsWith('organizations-and-others.')) ?? false;
   const allCount = data ? Object.values(data.statusCounts).reduce((a, b) => a + b, 0) : 0;
 
   function open(id: string | null) {

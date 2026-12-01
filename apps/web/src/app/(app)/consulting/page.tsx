@@ -10,11 +10,12 @@ import { OpGate } from '@/components/consulting/shared';
 import { cn } from '@/lib/cn';
 import { FinanceKpis, FinanceOverview } from '@/components/consulting/fi-dashboard';
 import { useSession } from '@/lib/session';
-import { ANIMALS, ARCHITECTURE_ENGINEERING, CONSULTING, EMPLOYMENT_ACTIVITIES, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, LEGAL_ACCOUNTING, MANUFACTURING, TRAVEL } from '@/lib/products';
+import { ANIMALS, ARCHITECTURE_ENGINEERING, CONSULTING, EMPLOYMENT_ACTIVITIES, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, LEGAL_ACCOUNTING, MANUFACTURING, ORGANIZATIONS, TRAVEL } from '@/lib/products';
 import { ArchitectureKpis, ArchitectureOverview } from '@/components/consulting/ae-dashboard';
 import { FoodBeverageKpis, FoodBeverageOverview } from '@/components/consulting/food-beverage-dashboard';
 import { AnimalsKpis, AnimalsOverview } from '@/components/consulting/animals-dashboard';
 import { EmploymentActivitiesKpis, EmploymentActivitiesOverview } from '@/components/consulting/employment-activities-dashboard';
+import { OrganizationsKpis, OrganizationsOverview } from '@/components/consulting/organizations-dashboard';
 import { TravelKpis, TravelOverview } from '@/components/consulting/travel-dashboard';
 
 interface Dashboard {
@@ -37,6 +38,7 @@ interface Dashboard {
   foodBeverage: FoodBeverageKpis | null;
   animals: AnimalsKpis | null;
   employmentActivities: EmploymentActivitiesKpis | null;
+  organizations: OrganizationsKpis | null;
   travel: TravelKpis | null;
 }
 
@@ -58,6 +60,7 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
   const foodBeverage = hasProduct(FOOD_BEVERAGE);
   const animals = hasProduct(ANIMALS);
   const employmentActivities = hasProduct(EMPLOYMENT_ACTIVITIES);
+  const organizations = hasProduct(ORGANIZATIONS);
   const travel = hasProduct(TRAVEL);
   const accent = events
     ? { shell: 'from-fuchsia-700 via-purple-700 to-indigo-800', eyebrow: 'text-fuchsia-100', sub: 'text-purple-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
@@ -73,6 +76,8 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
         ? { shell: 'from-emerald-700 via-teal-700 to-cyan-800', eyebrow: 'text-emerald-100', sub: 'text-emerald-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
       : travel
         ? { shell: 'from-sky-700 via-cyan-700 to-teal-800', eyebrow: 'text-sky-100', sub: 'text-sky-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
+      : organizations
+        ? { shell: 'from-rose-600 via-fuchsia-700 to-indigo-800', eyebrow: 'text-rose-100', sub: 'text-fuchsia-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
       : employmentActivities
         ? { shell: 'from-blue-700 via-indigo-700 to-slate-800', eyebrow: 'text-blue-100', sub: 'text-indigo-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
       : foodBeverage
@@ -101,6 +106,7 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
             {d.foodBeverage && <FoodBeverageOverview kpis={d.foodBeverage} />}
             {d.animals && <AnimalsOverview kpis={d.animals} />}
             {d.employmentActivities && <EmploymentActivitiesOverview kpis={d.employmentActivities} />}
+            {d.organizations && <OrganizationsOverview kpis={d.organizations} />}
             {d.travel && <TravelOverview kpis={d.travel} />}
             {manufacturing && <ManufacturingOverview operations={d.operations} />}
             {(d.fi || d.ae) && <SectionTitle>Workspace</SectionTitle>}

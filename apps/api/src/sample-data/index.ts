@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, PROPERTY_SERVICES, TRAVEL, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE } from '../common/products';
+import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, ORGANIZATIONS, PROPERTY_SERVICES, TRAVEL, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -19,6 +19,7 @@ import { fillFoodBeverageSample } from './food-beverage';
 import { fillAnimalsSample } from './animals';
 import { fillArtEntertainmentSample } from './art-entertainment';
 import { fillEmploymentActivitiesSample } from './employment-activities';
+import { fillOrganizationsSample } from './organizations';
 import { fillTravelSample } from './travel';
 import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
 
@@ -53,13 +54,17 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
   const p = { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey, subIndustry: t.subIndustry };
   const where = { businessId: t.businessId };
 
-  const steps: [string, (tx: Prisma.TransactionClient) => Promise<void>][] = products.includes(FOOD_BEVERAGE) || products.includes(ANIMALS) || products.includes(EMPLOYMENT_ACTIVITIES) ? [] : [
+  const steps: [string, (tx: Prisma.TransactionClient) => Promise<void>][] = products.includes(FOOD_BEVERAGE) || products.includes(ANIMALS) || products.includes(EMPLOYMENT_ACTIVITIES) || products.includes(ORGANIZATIONS) ? [] : [
     ['sales', (tx) => ensureDemoLeads(tx, p)],
     ['marketing', (tx) => ensureDemoMarketing(tx, p)],
   ];
   if (products.includes(FOOD_BEVERAGE)) {
     steps.push(['food-beverage', async (tx) => {
       await fillFoodBeverageSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(ORGANIZATIONS)) {
+    steps.push(['organizations', async (tx) => {
+      await fillOrganizationsSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
     }]);
   } else if (products.includes(EMPLOYMENT_ACTIVITIES)) {
     steps.push(['employment-activities', async (tx) => {
@@ -158,7 +163,7 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
   }
   // Food & Beverage demo tenants intentionally receive only their requested
   // overview dataset; the existing shared finance/HR samples stay out of it.
-  if (!products.includes(FOOD_BEVERAGE) && !products.includes(ANIMALS) && !products.includes(EMPLOYMENT_ACTIVITIES)) steps.push(
+  if (!products.includes(FOOD_BEVERAGE) && !products.includes(ANIMALS) && !products.includes(EMPLOYMENT_ACTIVITIES) && !products.includes(ORGANIZATIONS)) steps.push(
     ['finance', (tx) => fillFinance(tx, ctx)],
     ['hr', (tx) => fillHr(tx, { ...ctx, staff: products.includes(HEALTH) ? 'health' : 'general' })],
   );
