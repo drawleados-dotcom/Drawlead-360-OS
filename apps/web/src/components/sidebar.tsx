@@ -7,7 +7,7 @@ import { Briefcase, Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sp
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ARCHITECTURE_ENGINEERING, ART_ENTERTAINMENT, CONFIGURABLE_PRODUCTS, CONSTRUCTION, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, HEALTH, LEGAL_ACCOUNTING, MANUFACTURING, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, SPORTS_LEISURE, TECH, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ARCHITECTURE_ENGINEERING, ART_ENTERTAINMENT, CONFIGURABLE_PRODUCTS, CONSTRUCTION, EMPLOYMENT_ACTIVITIES, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, HEALTH, LEGAL_ACCOUNTING, MANUFACTURING, PRINT, PRODUCTS, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, SPORTS_LEISURE, TECH, TRANSPORT } from '@/lib/products';
 import { techProductFor } from '@/lib/tech-products';
 import { consultingProductName } from '@/lib/consulting-products';
 import { fiProductName } from '@/lib/fi-products';
@@ -19,6 +19,7 @@ import { sportsLeisureProductName } from '@/lib/sports-leisure-products';
 import { foodBeverageProductName } from '@/lib/food-beverage-products';
 import { animalsProductName } from '@/lib/animals-products';
 import { artEntertainmentProductName } from '@/lib/art-entertainment-products';
+import { employmentActivitiesProductName } from '@/lib/employment-activities-products';
 import { healthProductName } from '@/lib/health-products';
 import { useConsultingWorkspace } from '@/lib/consulting';
 import { TECH_NAV } from '@/lib/tech-nav';
@@ -218,13 +219,15 @@ function NavGroup({ item, items, pathname }: { item: NavItem; items: GroupChild[
         <span className={cn('flex-1', HIDE_WHEN_COLLAPSED)}>{item.label}</span>
         <ChevronDown className={cn('h-4 w-4 shrink-0 text-slate-500 transition-transform', open && 'rotate-180', HIDE_WHEN_COLLAPSED)} />
       </button>
-      {open && (
-        <div className={cn('ml-5 mt-1 space-y-0.5 border-l border-slate-700 pl-2', HIDE_WHEN_COLLAPSED)}>
-          {items.map((c) => (
-            <NavLink key={c.href} item={c} nested active={isActive(c.href, pathname, c.exact)} />
-          ))}
+      <div
+        aria-hidden={!open}
+        inert={!open}
+        className={cn('grid transition-[grid-template-rows] duration-200 ease-in-out', open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}
+      >
+        <div className={cn('min-h-0 overflow-hidden ml-5 mt-1 space-y-0.5 border-l border-slate-700 pl-2', HIDE_WHEN_COLLAPSED)}>
+          {items.map((c) => <NavLink key={c.href} item={c} nested active={isActive(c.href, pathname, c.exact)} />)}
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -256,9 +259,10 @@ export function Sidebar() {
   const sportsLeisureOs = hasProduct(SPORTS_LEISURE);
   const foodBeverageOs = hasProduct(FOOD_BEVERAGE);
   const animalsOs = hasProduct(ANIMALS);
+  const employmentActivitiesOs = hasProduct(EMPLOYMENT_ACTIVITIES);
   const artEntertainmentOs = hasProduct(ART_ENTERTAINMENT);
-  const configurableOsLabel = animalsOs ? 'Animals OS' : foodBeverageOs ? 'Food & Beverage OS' : artEntertainmentOs ? 'Art & Entertainment OS' : sportsLeisureOs ? 'Sports & Leisure OS' : eventOs ? 'Event & Business Service OS' : architectureOs ? 'Architecture & Engineering OS' : manufacturingOs ? 'Manufacturing OS' : financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
-  const configurableName = animalsOs ? animalsProductName(activeBusiness?.industryKey ?? '') : foodBeverageOs ? foodBeverageProductName(activeBusiness?.industryKey ?? '') : artEntertainmentOs ? artEntertainmentProductName(activeBusiness?.industryKey ?? '') : sportsLeisureOs ? sportsLeisureProductName(activeBusiness?.industryKey ?? '') : eventOs ? ebProductName(activeBusiness?.industryKey) : architectureOs ? aeProductName(activeBusiness?.industryKey) : manufacturingOs ? manufacturingProductName(activeBusiness?.industryKey) : financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
+  const configurableOsLabel = employmentActivitiesOs ? 'Employment Activities OS' : animalsOs ? 'Animals OS' : foodBeverageOs ? 'Food & Beverage OS' : artEntertainmentOs ? 'Art & Entertainment OS' : sportsLeisureOs ? 'Sports & Leisure OS' : eventOs ? 'Event & Business Service OS' : architectureOs ? 'Architecture & Engineering OS' : manufacturingOs ? 'Manufacturing OS' : financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
+  const configurableName = employmentActivitiesOs ? employmentActivitiesProductName(activeBusiness?.industryKey ?? '') : animalsOs ? animalsProductName(activeBusiness?.industryKey ?? '') : foodBeverageOs ? foodBeverageProductName(activeBusiness?.industryKey ?? '') : artEntertainmentOs ? artEntertainmentProductName(activeBusiness?.industryKey ?? '') : sportsLeisureOs ? sportsLeisureProductName(activeBusiness?.industryKey ?? '') : eventOs ? ebProductName(activeBusiness?.industryKey) : architectureOs ? aeProductName(activeBusiness?.industryKey) : manufacturingOs ? manufacturingProductName(activeBusiness?.industryKey) : financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
   const { workspace: consultingWs } = useConsultingWorkspace();
   const consultingOps: GroupChild[] = consulting && consultingWs ? consultingWs.operations.map((o) => ({ href: o.href, label: o.label, icon: o.icon })) : [];
   const consultingDashboard: NavItem | null = consulting && consultingWs?.dashboard ? { href: consultingWs.dashboard.href, label: consultingWs.dashboard.label, icon: consultingWs.dashboard.icon } : null;

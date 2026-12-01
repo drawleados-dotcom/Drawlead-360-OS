@@ -16,6 +16,7 @@
     "prisma:seed": "ts-node prisma/seed.ts",
     "prisma:reset-food-beverage-demo": "ts-node prisma/reset-food-beverage-demo.ts",
     "prisma:reset-animals-demo": "ts-node prisma/reset-animals-demo.ts",
+    "prisma:reset-employment-activities-demo": "ts-node prisma/reset-employment-activities-demo.ts",
     "db:rls": "ts-node prisma/apply-rls.ts"
   },
   "prisma": {

@@ -14,6 +14,7 @@ import { sportsLeisureProductName } from './sports-leisure-products';
 import { foodBeverageProductName } from './food-beverage-products';
 import { animalsProductName } from './animals-products';
 import { artEntertainmentProductName } from './art-entertainment-products';
+import { employmentActivitiesProductName } from './employment-activities-products';
 
 export const CONSTRUCTION = 'construction' as const;
 export const HEALTH = 'health' as const;
@@ -37,10 +38,11 @@ export const SPORTS_LEISURE = 'sports-leisure' as const;
 export const FOOD_BEVERAGE = 'food-beverage' as const;
 export const ANIMALS = 'animals' as const;
 export const ART_ENTERTAINMENT = 'art-entertainment' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS | typeof ART_ENTERTAINMENT;
+export const EMPLOYMENT_ACTIVITIES = 'employment-activities' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS | typeof ART_ENTERTAINMENT | typeof EMPLOYMENT_ACTIVITIES;
 
 /** Products whose workspace is assembled from a Super Admin-published configuration (same runtime, /consulting routes). */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS, ART_ENTERTAINMENT];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES];
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -101,6 +103,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: FOOD_BEVERAGE, categories: ['food-and-beverage'], keys: [] },
   { key: ANIMALS, categories: ['animals'], keys: [] },
   { key: ART_ENTERTAINMENT, categories: ['art-and-entertainment'], keys: [] },
+  { key: EMPLOYMENT_ACTIVITIES, categories: ['employment-activities'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -441,6 +444,12 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     features: ['Enquiry and booking management', 'Client and portfolio records', 'Artist and team assignments', 'Projects, rehearsals and event scheduling', 'Equipment and resource allocations', 'Quotations, invoices and profitability'],
     roles: ['Admin', 'Artist Manager', 'Performer', 'Creative Producer', 'Coordinator', 'Accounts'],
   },
+  'employment-activities': {
+    key: 'employment-activities', name: 'Employment Activities OS',
+    tagline: 'Clients, services, projects, schedules, tasks, documents, candidates, vacancies and interviews in one workspace.',
+    features: ['Clients and contact records', 'Service assignments and projects', 'Calendar, tasks and follow-ups', 'Documents and employment records', 'Candidates, applicants and vacancies', 'Interview scheduling and assessments'],
+    roles: ['Admin', 'Employment Manager', 'Recruiter', 'HR Consultant', 'Employment Coordinator'],
+  },
 };
 
 export function activeProduct(industryKey?: string | null): ProductInfo | null {
@@ -478,5 +487,6 @@ export function activeProduct(industryKey?: string | null): ProductInfo | null {
   if (first === FOOD_BEVERAGE) return { ...PRODUCTS['food-beverage'], name: foodBeverageProductName(industryKey ?? '') };
   if (first === ANIMALS) return { ...PRODUCTS.animals, name: animalsProductName(industryKey ?? '') };
   if (first === ART_ENTERTAINMENT) return { ...PRODUCTS['art-entertainment'], name: artEntertainmentProductName(industryKey ?? '') };
+  if (first === EMPLOYMENT_ACTIVITIES) return { ...PRODUCTS['employment-activities'], name: employmentActivitiesProductName(industryKey ?? '') };
   return PRODUCTS[first];
 }

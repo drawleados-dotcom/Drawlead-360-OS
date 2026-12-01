@@ -10,10 +10,11 @@ import { OpGate } from '@/components/consulting/shared';
 import { cn } from '@/lib/cn';
 import { FinanceKpis, FinanceOverview } from '@/components/consulting/fi-dashboard';
 import { useSession } from '@/lib/session';
-import { ANIMALS, ARCHITECTURE_ENGINEERING, CONSULTING, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, LEGAL_ACCOUNTING, MANUFACTURING } from '@/lib/products';
+import { ANIMALS, ARCHITECTURE_ENGINEERING, CONSULTING, EMPLOYMENT_ACTIVITIES, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, LEGAL_ACCOUNTING, MANUFACTURING } from '@/lib/products';
 import { ArchitectureKpis, ArchitectureOverview } from '@/components/consulting/ae-dashboard';
 import { FoodBeverageKpis, FoodBeverageOverview } from '@/components/consulting/food-beverage-dashboard';
 import { AnimalsKpis, AnimalsOverview } from '@/components/consulting/animals-dashboard';
+import { EmploymentActivitiesKpis, EmploymentActivitiesOverview } from '@/components/consulting/employment-activities-dashboard';
 
 interface Dashboard {
   name: string;
@@ -34,6 +35,7 @@ interface Dashboard {
   ae: ArchitectureKpis | null;
   foodBeverage: FoodBeverageKpis | null;
   animals: AnimalsKpis | null;
+  employmentActivities: EmploymentActivitiesKpis | null;
 }
 
 export default function ConsultingDashboardPage() {
@@ -53,6 +55,7 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
   const events = hasProduct(EVENT_BUSINESS);
   const foodBeverage = hasProduct(FOOD_BEVERAGE);
   const animals = hasProduct(ANIMALS);
+  const employmentActivities = hasProduct(EMPLOYMENT_ACTIVITIES);
   const accent = events
     ? { shell: 'from-fuchsia-700 via-purple-700 to-indigo-800', eyebrow: 'text-fuchsia-100', sub: 'text-purple-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
     : architecture
@@ -65,6 +68,8 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
       ? { shell: 'from-emerald-700 via-teal-700 to-cyan-800', eyebrow: 'text-emerald-100', sub: 'text-emerald-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
       : animals
         ? { shell: 'from-emerald-700 via-teal-700 to-cyan-800', eyebrow: 'text-emerald-100', sub: 'text-emerald-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
+      : employmentActivities
+        ? { shell: 'from-blue-700 via-indigo-700 to-slate-800', eyebrow: 'text-blue-100', sub: 'text-indigo-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
       : foodBeverage
         ? { shell: 'from-amber-700 via-orange-700 to-rose-800', eyebrow: 'text-amber-100', sub: 'text-orange-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' }
         : { shell: 'from-indigo-700 via-violet-700 to-blue-800', eyebrow: 'text-indigo-100', sub: 'text-indigo-50', icon: 'bg-white/15 text-white', glow: 'text-white/10' };
@@ -90,6 +95,7 @@ function DashboardView({ label, icon }: { label: string; icon: string }) {
             {d.ae && <ArchitectureOverview kpis={d.ae} />}
             {d.foodBeverage && <FoodBeverageOverview kpis={d.foodBeverage} />}
             {d.animals && <AnimalsOverview kpis={d.animals} />}
+            {d.employmentActivities && <EmploymentActivitiesOverview kpis={d.employmentActivities} />}
             {manufacturing && <ManufacturingOverview operations={d.operations} />}
             {(d.fi || d.ae) && <SectionTitle>Workspace</SectionTitle>}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

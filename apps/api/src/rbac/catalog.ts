@@ -1326,6 +1326,27 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.report.read'],
   },
   {
+    // Employment Activities OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Employment Manager', slug: 'employment-manager',
+    description: 'Oversees clients, assignments, projects, candidates, vacancies, interviews, documents and reports.',
+    permissions: [...CONSULT_ALL, 'sales.dashboard.view', 'sales.lead.read', 'sales.customer.read', 'hr.employee.read', 'finance.invoice.read', 'finance.payment.read', 'management.report.read'],
+  },
+  {
+    name: 'Recruiter', slug: 'recruiter',
+    description: 'Manages candidates, applications, vacancies, interview scheduling and client follow-ups.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export'],
+  },
+  {
+    name: 'HR Consultant', slug: 'hr-consultant',
+    description: 'Delivers HR and employment services, client assignments, documents and assessments.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export'],
+  },
+  {
+    name: 'Employment Coordinator', slug: 'employment-coordinator',
+    description: 'Keeps calendars, tasks, documents and interview logistics up to date for the team.',
+    permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.document.manage', 'consult.meeting.read', 'consult.meeting.manage'],
+  },
+  {
     // Construction OS + Real Estate OS + Advertising & Marketing OS + Agriculture OS buyers (see PRODUCT_ONLY_ROLES).
     name: 'Client',
     slug: 'client',

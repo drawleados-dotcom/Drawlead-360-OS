@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { Paged, RecordRow, RecordSchema, displayValue, TONE_DOT, useConsultingWorkspace } from '@/lib/consulting';
@@ -75,6 +76,7 @@ function RecordsView({ opKey, label, icon, description }: { opKey: string; label
   const { data, loading, error, forbidden, reload } = useApiData<ListResponse>(path);
   const sch = data?.operation.schema ?? schema;
   const columns = sch?.fields.filter((f) => f.column).slice(0, 4) ?? [];
+  const employmentActivities = workspace?.industryKey.startsWith('employment-activities.') ?? false;
   const allCount = data ? Object.values(data.statusCounts).reduce((a, b) => a + b, 0) : 0;
 
   function open(id: string | null) {
@@ -84,6 +86,15 @@ function RecordsView({ opKey, label, icon, description }: { opKey: string; label
 
   return (
     <div>
+      {employmentActivities && (
+        <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-xs text-slate-500">
+          <Link href="/consulting" className="hover:text-slate-800">Dashboard</Link>
+          <span aria-hidden="true">/</span>
+          <span>Operations</span>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" className="font-medium text-slate-700">{label}</span>
+        </nav>
+      )}
       <OpTitle
         op={{ label, icon, description }}
         action={sch && (hasPermission('consult.record.create') || hasPermission('consult.report.export')) ? (

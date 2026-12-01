@@ -26,6 +26,8 @@ import { ANIMALS_CATALOG, ANIMALS_DEFAULT_OPERATIONS } from '../animals/animals-
 import { ANIMALS_CATEGORY, ANIMALS_CATEGORY_NAME, animalsProductName } from '../animals/animals-products';
 import { ART_ENTERTAINMENT_CATALOG, ART_ENTERTAINMENT_DEFAULT_OPERATIONS, artEntertainmentSuggestedFor } from '../art-entertainment/art-entertainment-catalog';
 import { ART_ENTERTAINMENT_CATEGORY, ART_ENTERTAINMENT_CATEGORY_NAME, artEntertainmentProductName } from '../art-entertainment/art-entertainment-products';
+import { EMPLOYMENT_ACTIVITIES_CATALOG, EMPLOYMENT_ACTIVITIES_DEFAULT_OPERATIONS, EMPLOYMENT_ACTIVITIES_DEFAULT_ROLES } from '../employment-activities/employment-activities-catalog';
+import { EMPLOYMENT_ACTIVITIES_CATEGORY, EMPLOYMENT_ACTIVITIES_CATEGORY_NAME, employmentActivitiesProductName } from '../employment-activities/employment-activities-products';
 
 export interface ConfigurableCategory {
   slug: string;
@@ -101,12 +103,13 @@ export const OS_CATEGORIES: ConfigurableCategory[] = [
   { slug: FOOD_BEVERAGE_CATEGORY, name: FOOD_BEVERAGE_CATEGORY_NAME, productName: foodBeverageProductName, defaultOperations: () => [...FOOD_BEVERAGE_DEFAULT_OPERATIONS] },
   { slug: ANIMALS_CATEGORY, name: ANIMALS_CATEGORY_NAME, productName: animalsProductName, defaultOperations: () => [...ANIMALS_DEFAULT_OPERATIONS] },
   { slug: ART_ENTERTAINMENT_CATEGORY, name: ART_ENTERTAINMENT_CATEGORY_NAME, productName: artEntertainmentProductName, defaultOperations: () => [...ART_ENTERTAINMENT_DEFAULT_OPERATIONS] },
+  { slug: EMPLOYMENT_ACTIVITIES_CATEGORY, name: EMPLOYMENT_ACTIVITIES_CATEGORY_NAME, productName: employmentActivitiesProductName, defaultOperations: () => [...EMPLOYMENT_ACTIVITIES_DEFAULT_OPERATIONS], defaultRoles: EMPLOYMENT_ACTIVITIES_DEFAULT_ROLES },
 ];
 
 export const CONFIGURABLE_CATEGORIES: string[] = OS_CATEGORIES.map((c) => c.slug);
 
 /** Every built-in operation (common + each category's own). Keys are unique across categories. */
-export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG, ...SECURITY_CATALOG, ...SPORTS_LEISURE_CATALOG, ...FOOD_BEVERAGE_CATALOG, ...ANIMALS_CATALOG, ...ART_ENTERTAINMENT_CATALOG];
+export const FULL_CATALOG: CatalogModule[] = [...CATALOG, ...FI_CATALOG, ...LA_CATALOG, ...MANUFACTURING_CATALOG, ...AE_CATALOG, ...EB_CATALOG, ...SECURITY_CATALOG, ...SPORTS_LEISURE_CATALOG, ...FOOD_BEVERAGE_CATALOG, ...ANIMALS_CATALOG, ...ART_ENTERTAINMENT_CATALOG, ...EMPLOYMENT_ACTIVITIES_CATALOG];
 
 export function osCategoryOf(industryKey: string): ConfigurableCategory | undefined {
   const slug = industryKey.split('.')[0];
