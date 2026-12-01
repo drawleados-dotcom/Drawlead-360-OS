@@ -48,7 +48,7 @@ export function Receipt({ data, wide = false }: { data: ReceiptData; wide?: bool
       </div>
       {(o.customerName || o.customerPhone) && <div className="py-1 text-xs">Customer: {o.customerName ?? ''} {o.customerPhone ?? ''}</div>}
       {o.shippingAddress && <div className="pb-1 text-xs">Deliver to: {[o.shippingAddress.line1, o.shippingAddress.line2, o.shippingAddress.city, o.shippingAddress.pincode].filter(Boolean).join(', ')}</div>}
-      <table className="w-full text-xs">
+      <table className="wrap-cells w-full text-xs">
         <thead>
           <tr className="border-b border-dashed border-slate-300 text-left">
             <th className="py-1 font-semibold">Item</th>

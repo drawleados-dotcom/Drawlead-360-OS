@@ -28,6 +28,47 @@ body {
   }
 }
 
+/*
+ * Phones: table rows stay on one line and the table sizes to its content,
+ * scrolling sideways inside its card. Without this a 6-column table was
+ * crushed into its min-width and every cell wrapped word by word.
+ * :not(.wrap-cells) lifts specificity above the w-full / min-w-* utilities;
+ * add .wrap-cells to a table that must keep wrapping (e.g. a printed receipt).
+ */
+@media (max-width: 767px) {
+  table:not(.wrap-cells) {
+    width: max-content;
+    min-width: 100%;
+  }
+  table:not(.wrap-cells) :is(th, td) {
+    white-space: nowrap;
+  }
+}
+
+/*
+ * Phones: KPI tiles (anything marked data-kpi, directly or inside a link)
+ * sit two per row instead of one, halving dashboard scroll.
+ */
+@media (max-width: 639px) {
+  .grid:has(> [data-kpi], > a > [data-kpi]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/*
+ * Touch phones and tablets: iOS Safari zooms into any text field whose font is
+ * under 16px when it is tapped, and does not zoom back out — the page then
+ * looks wider than the screen and scrolls sideways. 16px fields stop the zoom.
+ * The :not() parts lift specificity above text-sm / text-xs on the fields.
+ */
+@media (max-width: 1023px) and (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  select:not([hidden]),
+  textarea:not([hidden]) {
+    font-size: 16px;
+  }
+}
+
 /* Thin, unobtrusive scrollbars for the app shell */
 * {
   scrollbar-width: thin;

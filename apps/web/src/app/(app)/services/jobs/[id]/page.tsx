@@ -159,7 +159,7 @@ function Quote({ j, editable, onChange }: { j: PsJob; editable: boolean; onChang
         <h2 className="text-sm font-semibold text-slate-900">Quote</h2>
         {j.acceptedAt ? <span className="inline-flex items-center gap-1 text-xs text-emerald-700"><ThumbsUp className="h-3.5 w-3.5" /> Accepted {fmtDateTime(j.acceptedAt)} · {j.acceptedBy}</span> : j.quotedAt ? <span className="text-xs text-slate-500">Sent {fmtDateTime(j.quotedAt)}</span> : null}
       </div>
-      <table className="w-full">
+      <table className="wrap-cells w-full">
         <thead><tr className="text-left text-[11px] uppercase tracking-wide text-slate-400"><th className="py-2 pl-4 font-medium">Item</th><th className="px-2 py-2 text-right font-medium">Qty</th><th className="px-2 py-2 text-right font-medium">Rate</th><th className="py-2 pl-2 pr-4 text-right font-medium">Amount</th>{editable && <th className="w-8 print:hidden" />}</tr></thead>
         <tbody>
           {!j.lines.length && <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-slate-400">No items yet. Add the work to build the quote.</td></tr>}

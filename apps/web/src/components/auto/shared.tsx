@@ -61,7 +61,7 @@ export function VehicleIcon({ type, className }: { type: VehicleType; className?
 /** Number plate chip: "TN 37 CK 4521". */
 export function Plate({ reg, className }: { reg: string; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center rounded border border-slate-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-slate-800 shadow-[inset_0_-1px_0_rgba(0,0,0,0.06)]', className)}>
+    <span className={cn('inline-flex items-center whitespace-nowrap rounded border border-slate-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-slate-800 shadow-[inset_0_-1px_0_rgba(0,0,0,0.06)]', className)}>
       {fmtReg(reg)}
     </span>
   );

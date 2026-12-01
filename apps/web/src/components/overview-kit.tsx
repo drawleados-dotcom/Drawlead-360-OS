@@ -26,18 +26,18 @@ export function Kpi({
   children?: React.ReactNode;
 }) {
   const tile = (
-    <Card className={cn('relative h-full overflow-hidden p-5', href && 'transition-colors hover:border-brand-300')}>
+    <Card data-kpi className={cn('relative h-full overflow-hidden p-4 sm:p-5', href && 'transition-colors hover:border-brand-300')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
           <p
             title={title}
-            className="mt-2 truncate text-[26px] font-semibold leading-none tracking-tight text-slate-900 tabular-nums"
+            className="mt-2 truncate text-[22px] font-semibold leading-none tracking-tight text-slate-900 tabular-nums sm:text-[26px]"
           >
             {value}
           </p>
         </div>
-        <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', tint)}>
+        <div className={cn('hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:flex', tint)}>
           <Icon className="h-5 w-5" />
         </div>
       </div>

@@ -3,7 +3,7 @@
 // Shared building blocks for the department modules (Operations, HR, Finance,
 // Marketing, Management) — data loading, stat tiles, tables, badges, fields.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { LucideIcon } from 'lucide-react';
@@ -202,6 +202,24 @@ export function DeptShell({
   const pathname = usePathname();
   const { hasPermission } = useSession();
   const visible = tabs.filter((t) => !t.permission || hasPermission(t.permission));
+  // Fade the right edge of the tab bar while more tabs are hidden off-screen,
+  // and keep the active tab scrolled into view.
+  const navRef = useRef<HTMLElement>(null);
+  const [moreRight, setMoreRight] = useState(false);
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const update = () => setMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    const active = el.querySelector<HTMLElement>('[aria-current="page"]');
+    if (active) el.scrollLeft = Math.max(0, active.offsetLeft + active.offsetWidth - el.clientWidth + 24);
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      el.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [visible.length, pathname]);
   return (
     <div className="space-y-6">
       <div>
@@ -209,13 +227,15 @@ export function DeptShell({
           <h1 className="text-xl font-bold text-slate-900">{title}</h1>
           {subtitle && <span className="text-sm text-slate-400">{subtitle}</span>}
         </div>
-        <nav className="mt-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="relative mt-4">
+        <nav ref={navRef} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {visible.map((tab) => {
             const active = tab.exact ? pathname === tab.href : pathname.startsWith(tab.href);
             return (
               <Link
                 key={tab.href}
                 href={tab.href}
+                aria-current={active ? 'page' : undefined}
                 className={cn(
                   '-mb-px whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition-colors',
                   active
@@ -228,6 +248,10 @@ export function DeptShell({
             );
           })}
         </nav>
+        {moreRight && (
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-slate-50 to-transparent" />
+        )}
+        </div>
       </div>
       {children}
     </div>
@@ -250,13 +274,13 @@ export function Stat({
   href?: string;
 }) {
   const body = (
-    <Card className={cn('h-full p-5', href && 'transition-shadow hover:shadow-md')}>
+    <Card data-kpi className={cn('h-full p-4 sm:p-5', href && 'transition-shadow hover:shadow-md')}>
       <div className="flex items-center gap-3">
-        <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', tint)}>
+        <div className={cn('hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg sm:flex', tint)}>
           <Icon className="h-5 w-5" />
         </div>
         <div className="min-w-0">
-          <div className="truncate text-2xl font-bold text-slate-900">{value}</div>
+          <div className="truncate text-xl font-bold text-slate-900 sm:text-2xl">{value}</div>
           <div className="text-xs text-slate-500">{label}</div>
         </div>
       </div>
