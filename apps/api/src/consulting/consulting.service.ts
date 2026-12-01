@@ -16,6 +16,8 @@ import { ANIMALS_CATEGORY } from '../animals/animals-products';
 import { animalsDashboard } from '../animals/animals-dashboard';
 import { EMPLOYMENT_ACTIVITIES_CATEGORY } from '../employment-activities/employment-activities-products';
 import { employmentActivitiesDashboard } from '../employment-activities/employment-activities-dashboard';
+import { TRAVEL_CATEGORY } from '../travel/travel-products';
+import { travelDashboard } from '../travel/travel-dashboard';
 
 const DAY_MS = 86_400_000;
 const todayUtc = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
@@ -292,6 +294,19 @@ export class ConsultingService {
       employmentActivities = employmentActivitiesDashboard(eaOps, eaRows);
     }
 
+    let travel = null as ReturnType<typeof travelDashboard> | null;
+    if (osCategoryOf(ws.industryKey)?.slug === TRAVEL_CATEGORY) {
+      const travelOps = ops.filter((o) => o.key.startsWith('tv-'));
+      const travelRows = canRecords && travelOps.length
+        ? await this.prisma.csRecord.findMany({
+            where: { AND: [{ businessId: t.businessId, moduleKey: { in: travelOps.map((o) => o.key) } }, scope] },
+            orderBy: { updatedAt: 'desc' }, take: 20000,
+            select: { id: true, moduleKey: true, title: true, status: true, data: true, updatedAt: true },
+          })
+        : [];
+      travel = travelDashboard(travelOps, travelRows);
+    }
+
     const names = await this.access.names(recent.map((e) => e.actorUserId));
     return {
       fi,
@@ -299,6 +314,7 @@ export class ConsultingService {
       foodBeverage,
       animals,
       employmentActivities,
+      travel,
       name: ws.name,
       subcategory: ws.subcategory,
       totals: {

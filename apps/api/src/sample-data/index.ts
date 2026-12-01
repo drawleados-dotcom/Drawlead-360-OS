@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, PROPERTY_SERVICES, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE } from '../common/products';
+import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, PROPERTY_SERVICES, TRAVEL, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -19,6 +19,7 @@ import { fillFoodBeverageSample } from './food-beverage';
 import { fillAnimalsSample } from './animals';
 import { fillArtEntertainmentSample } from './art-entertainment';
 import { fillEmploymentActivitiesSample } from './employment-activities';
+import { fillTravelSample } from './travel';
 import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
 
 /**
@@ -67,6 +68,11 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
   } else if (products.includes(ANIMALS)) {
     steps.push(['animals', async (tx) => {
       await fillAnimalsSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(TRAVEL)) {
+    steps.push(['travel', async (tx) => {
+      if (await tx.csRecord.count({ where: { businessId: t.businessId, moduleKey: { startsWith: 'tv-' }, title: { startsWith: '[DEMO]' } } })) return;
+      await fillTravelSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
     }]);
   } else if (products.includes(ART_ENTERTAINMENT)) {
     steps.push(['art-entertainment', async (tx) => {
