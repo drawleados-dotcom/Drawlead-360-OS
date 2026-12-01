@@ -20,6 +20,8 @@ import { ORGANIZATIONS_CATEGORY } from '../organizations/organizations-products'
 import { organizationsDashboard } from '../organizations/organizations-dashboard';
 import { TRAVEL_CATEGORY } from '../travel/travel-products';
 import { travelDashboard } from '../travel/travel-dashboard';
+import { BNI_CATEGORY } from '../bni/bni-products';
+import { bniDashboard } from '../bni/bni-dashboard';
 import { TELECOM_CATEGORY } from '../telecom/telecom-products';
 import { telecomDashboard } from '../telecom/telecom-dashboard';
 
@@ -324,6 +326,19 @@ export class ConsultingService {
       travel = travelDashboard(travelOps, travelRows);
     }
 
+    let bni = null as ReturnType<typeof bniDashboard> | null;
+    if (osCategoryOf(ws.industryKey)?.slug === BNI_CATEGORY) {
+      const bniOps = ops.filter((o) => o.key.startsWith('bn-'));
+      const bniRows = canRecords && bniOps.length
+        ? await this.prisma.csRecord.findMany({
+            where: { AND: [{ businessId: t.businessId, moduleKey: { in: bniOps.map((o) => o.key) } }, scope] },
+            orderBy: { updatedAt: 'desc' }, take: 20000,
+            select: { id: true, moduleKey: true, title: true, status: true, data: true, updatedAt: true },
+          })
+        : [];
+      bni = bniDashboard(bniOps, bniRows);
+    }
+
     let telecom = null as ReturnType<typeof telecomDashboard> | null;
     if (osCategoryOf(ws.industryKey)?.slug === TELECOM_CATEGORY) {
       const tcOps = ops.filter((o) => o.key.startsWith('tc-'));
@@ -346,6 +361,7 @@ export class ConsultingService {
       employmentActivities,
       organizations,
       travel,
+      bni,
       telecom,
       name: ws.name,
       subcategory: ws.subcategory,

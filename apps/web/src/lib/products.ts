@@ -17,6 +17,7 @@ import { artEntertainmentProductName } from './art-entertainment-products';
 import { employmentActivitiesProductName } from './employment-activities-products';
 import { organizationsProductName } from './organizations-products';
 import { travelProductName } from './travel-products';
+import { bniProductName } from './bni-products';
 import { telecomProductName } from './telecom-products';
 
 export const CONSTRUCTION = 'construction' as const;
@@ -44,11 +45,12 @@ export const ART_ENTERTAINMENT = 'art-entertainment' as const;
 export const EMPLOYMENT_ACTIVITIES = 'employment-activities' as const;
 export const ORGANIZATIONS = 'organizations' as const;
 export const TRAVEL = 'travel' as const;
+export const BNI = 'bni' as const;
 export const TELECOM = 'telecom' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS | typeof ART_ENTERTAINMENT | typeof EMPLOYMENT_ACTIVITIES | typeof TRAVEL | typeof ORGANIZATIONS | typeof TELECOM;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS | typeof ART_ENTERTAINMENT | typeof EMPLOYMENT_ACTIVITIES | typeof TRAVEL | typeof ORGANIZATIONS | typeof TELECOM | typeof BNI;
 
 /** Products whose workspace is assembled from a Super Admin-published configuration (same runtime, /consulting routes). */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, TRAVEL, ORGANIZATIONS, TELECOM];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, TRAVEL, ORGANIZATIONS, TELECOM, BNI];
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -112,6 +114,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: EMPLOYMENT_ACTIVITIES, categories: ['employment-activities'], keys: [] },
   { key: ORGANIZATIONS, categories: ['organizations-and-others'], keys: [] },
   { key: TRAVEL, categories: ['travel'], keys: [] },
+  { key: BNI, categories: ['bni'], keys: [] },
   { key: TELECOM, categories: ['telecommunications'], keys: [] },
 ];
 
@@ -471,6 +474,12 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     features: ['Traveller profiles and preferences', 'Enquiries and quotations', 'Flight, train, bus, hotel and visa bookings', 'Tour packages, departures and itineraries', 'Payments, invoices and refunds', 'Suppliers, agents and tour guides'],
     roles: ['Admin', 'Travel Agent', 'Ticketing Executive', 'Tour Guide', 'Accounts'],
   },
+  bni: {
+    key: 'bni', name: 'BNI OS',
+    tagline: 'Members, referrals given and received, one-to-ones, chapter attendance, visitors, closed business and CEUs in one networking workspace.',
+    features: ['Member and power team directory', 'Referral slips given and received', 'One-to-one meeting tracker', 'Chapter meetings and attendance', 'Visitor invitations and follow-up', 'Closed business (TYFCB) and education credits'],
+    roles: ['Admin', 'Member', 'Chapter Leadership', 'Assistant'],
+  },
   telecom: {
     key: 'telecom', name: 'Telecommunications OS',
     tagline: 'Subscribers, plans and products, orders, activations, support tickets, inventory and team tasks in one simple workspace.',
@@ -514,6 +523,7 @@ export function activeProduct(industryKey?: string | null): ProductInfo | null {
   if (first === FOOD_BEVERAGE) return { ...PRODUCTS['food-beverage'], name: foodBeverageProductName(industryKey ?? '') };
   if (first === ANIMALS) return { ...PRODUCTS.animals, name: animalsProductName(industryKey ?? '') };
   if (first === ART_ENTERTAINMENT) return { ...PRODUCTS['art-entertainment'], name: artEntertainmentProductName(industryKey ?? '') };
+  if (first === BNI) return { ...PRODUCTS.bni, name: bniProductName(industryKey ?? '') };
   if (first === TRAVEL) return { ...PRODUCTS.travel, name: travelProductName(industryKey ?? '') };
   if (first === EMPLOYMENT_ACTIVITIES) return { ...PRODUCTS['employment-activities'], name: employmentActivitiesProductName(industryKey ?? '') };
   if (first === ORGANIZATIONS) return { ...PRODUCTS.organizations, name: organizationsProductName(industryKey ?? '') };

@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, ORGANIZATIONS, PROPERTY_SERVICES, TRAVEL, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE, TELECOM } from '../common/products';
+import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, ORGANIZATIONS, PROPERTY_SERVICES, TRAVEL, BNI, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE, TELECOM } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -21,6 +21,7 @@ import { fillArtEntertainmentSample } from './art-entertainment';
 import { fillEmploymentActivitiesSample } from './employment-activities';
 import { fillOrganizationsSample } from './organizations';
 import { fillTravelSample } from './travel';
+import { fillBniSample } from './bni';
 import { fillTelecomSample } from './telecom';
 import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
 
@@ -74,6 +75,11 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
   } else if (products.includes(ANIMALS)) {
     steps.push(['animals', async (tx) => {
       await fillAnimalsSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(BNI)) {
+    steps.push(['bni', async (tx) => {
+      if (await tx.csRecord.count({ where: { businessId: t.businessId, moduleKey: { startsWith: 'bn-' }, title: { startsWith: '[DEMO]' } } })) return;
+      await fillBniSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
     }]);
   } else if (products.includes(TRAVEL)) {
     steps.push(['travel', async (tx) => {

@@ -19,6 +19,7 @@ import { ART_ENTERTAINMENT_CATEGORY } from '../art-entertainment/art-entertainme
 import { EMPLOYMENT_ACTIVITIES_CATEGORY } from '../employment-activities/employment-activities-products';
 import { ORGANIZATIONS_CATEGORY } from '../organizations/organizations-products';
 import { TRAVEL_CATEGORY } from '../travel/travel-products';
+import { BNI_CATEGORY } from '../bni/bni-products';
 import { TELECOM_CATEGORY } from '../telecom/telecom-products';
 
 export const CONSTRUCTION = 'construction' as const;
@@ -46,7 +47,8 @@ export const ART_ENTERTAINMENT = 'art-entertainment' as const;
 export const EMPLOYMENT_ACTIVITIES = 'employment-activities' as const;
 export const ORGANIZATIONS = 'organizations' as const;
 export const TRAVEL = 'travel' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS | typeof ART_ENTERTAINMENT | typeof EMPLOYMENT_ACTIVITIES | typeof TRAVEL | typeof ORGANIZATIONS | typeof TELECOM;
+export const BNI = 'bni' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof PROPERTY_SERVICES | typeof TECH | typeof PRINT | typeof CONSULTING | typeof FINANCE_INSURANCE | typeof LEGAL_ACCOUNTING | typeof MANUFACTURING | typeof ARCHITECTURE_ENGINEERING | typeof EVENT_BUSINESS | typeof SECURITY | typeof SPORTS_LEISURE | typeof FOOD_BEVERAGE | typeof ANIMALS | typeof ART_ENTERTAINMENT | typeof EMPLOYMENT_ACTIVITIES | typeof TRAVEL | typeof ORGANIZATIONS | typeof TELECOM | typeof BNI;
 export const TELECOM = 'telecom' as const;
 
 /** Printers, embroidery, promotional products and sign makers (Advertising & Marketing category). */
@@ -364,11 +366,12 @@ export const PRODUCTS: ProductDef[] = [
     roles: ['organization-manager', 'membership-coordinator', 'fundraising-coordinator', 'event-coordinator'],
   },
   { key: TRAVEL, categories: [TRAVEL_CATEGORY], keys: [], roles: [] },
+  { key: BNI, categories: [BNI_CATEGORY], keys: [], roles: [] },
   { key: TELECOM, categories: [TELECOM_CATEGORY], keys: [], roles: [] },
 ];
 
 /** Products whose workspace is assembled from a Super Admin-published configuration. */
-export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, TRAVEL, ORGANIZATIONS, TELECOM];
+export const CONFIGURABLE_PRODUCTS: ProductKey[] = [CONSULTING, FINANCE_INSURANCE, LEGAL_ACCOUNTING, MANUFACTURING, ARCHITECTURE_ENGINEERING, EVENT_BUSINESS, SECURITY, SPORTS_LEISURE, FOOD_BEVERAGE, ANIMALS, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, TRAVEL, ORGANIZATIONS, TELECOM, BNI];
 
 /** Products activated for an industry key (e.g. "construction.carpenter"). */
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
