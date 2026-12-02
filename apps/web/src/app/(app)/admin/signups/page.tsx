@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
-import { AdminSignup } from '@/lib/types';
+import { AdminSignup, displayEmail } from '@/lib/types';
 import { Card, Input } from '@/components/ui';
 
 function formatDateTime(iso: string): string {
@@ -21,7 +21,7 @@ function flatten(s: AdminSignup) {
   const businesses = s.accounts.flatMap((a) => a.businesses);
   return {
     name: `${s.firstName} ${s.lastName}`,
-    email: s.email,
+    email: displayEmail(s.email),
     phone: s.phone ?? '',
     workspace: s.accounts.map((a) => a.name).join('; '),
     business: businesses.map((b) => b.name).join('; '),
@@ -124,7 +124,7 @@ export default function AdminSignupsPage() {
                         {s.firstName} {s.lastName}
                       </td>
                       <td className="px-5 py-3">
-                        <div className="text-slate-700">{s.email}</div>
+                        <div className="text-slate-700">{displayEmail(s.email)}</div>
                         <div className="text-slate-500">
                           {s.phone ? (
                             <a href={`tel:${s.phone.replace(/\s/g, '')}`} className="hover:underline">

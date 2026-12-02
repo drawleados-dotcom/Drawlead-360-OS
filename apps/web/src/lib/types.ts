@@ -335,3 +335,8 @@ export interface SalesOverview {
   bySource?: { name: string; count: number; value: number }[];
   recent: Lead[];
 }
+
+/** Quick "Start to Build" signups get a placeholder address with no inbox. */
+export function displayEmail(email: string): string {
+  return email.endsWith('@nologin.drawlead.invalid') ? 'Quick signup (no email)' : email;
+}

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { DailyBars } from './daily-bars';
 import { Building2, Briefcase, Users, Target, UserCheck, Factory } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
-import { AdminOverview } from '@/lib/types';
+import { AdminOverview, displayEmail } from '@/lib/types';
 import { Card } from '@/components/ui';
 
 function Stat({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: number }) {
@@ -162,7 +162,7 @@ export default function AdminOverviewPage() {
                   <div className="min-w-0">
                     <div className="font-medium text-slate-800">{s.name}</div>
                     <div className="truncate text-xs text-slate-500">
-                      {s.email}
+                      {displayEmail(s.email)}
                       {s.phone && <> · {s.phone}</>}
                     </div>
                   </div>
