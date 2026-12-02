@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-
-const TABS = [{ key: 'url', label: 'URL' }] as const;
+const TABS = [
+  { key: 'url', label: 'URL' },
+  { key: 'contact', label: 'Contact' },
+] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
 /** BOSS Events (platform Super Admin). Sub-tabs only for now; content to be specified. */
@@ -12,9 +13,7 @@ export default function BossEventPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-extrabold">
-        <Link href="/admin/boss-events" className="text-blue-600 underline underline-offset-4 hover:text-blue-700">BOSS Events</Link>
-      </h1>
+      <h1 className="text-xl font-extrabold text-slate-900">BOSS Events</h1>
       <nav className="flex gap-6 border-b border-slate-200" role="tablist">
         {TABS.map((t) => (
           <button
