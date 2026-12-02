@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { CalendarDays } from 'lucide-react';
 import { Card } from '@/components/ui';
 
@@ -7,7 +8,9 @@ import { Card } from '@/components/ui';
 export default function BossEventPage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-extrabold text-slate-900">BOSS Events</h1>
+      <h1 className="text-xl font-extrabold">
+        <Link href="/admin/boss-events" className="text-blue-600 underline underline-offset-4 hover:text-blue-700">BOSS Events</Link>
+      </h1>
       <Card className="p-10 text-center">
         <CalendarDays className="mx-auto h-10 w-10 text-slate-300" />
         <h2 className="mt-4 text-base font-semibold text-slate-900">No BOSS events yet</h2>
