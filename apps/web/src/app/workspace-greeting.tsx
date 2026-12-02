@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { Glows, Underlined } from './page-decor';
+import { FloatingCards, Glows, Underlined } from './page-decor';
 
 /** Full-screen greeting shown once the workspace exists. Its button opens the dashboard. */
 export function WorkspaceGreeting({ businessName, ownerName }: { businessName: string; ownerName: string }) {
@@ -35,6 +35,9 @@ export function WorkspaceGreeting({ businessName, ownerName }: { businessName: s
     >
       <div className="relative flex min-h-full flex-col overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4">
         <Glows />
+        <FloatingCards limit={5} />
+        <Balloons />
+        <MiniStars />
         <Stars />
 
         <section className="relative flex flex-1 flex-col items-center justify-center py-12">
@@ -94,6 +97,55 @@ function Stars() {
             animationDelay: `${(i * 2) / (STAR_COUNT - 1)}s`,
           }}
         />
+      ))}
+    </div>
+  );
+}
+
+const BALLOONS = [
+  'left-[3%] top-3 text-rose-400 lg:left-[14%] lg:top-[26%]',
+  'left-1/2 top-3 -ml-4 text-amber-400 lg:top-[7%] lg:-ml-6',
+  'right-[3%] top-3 text-violet-400 lg:right-[14%] lg:top-[34%]',
+  'bottom-[20%] left-[3%] text-sky-400 lg:bottom-auto lg:left-[17%] lg:top-[51%]',
+  'bottom-[20%] right-[3%] text-drawlead-light lg:bottom-auto lg:right-[5%] lg:top-[52%]',
+];
+
+/** Five balloons that stay, swaying gently. */
+function Balloons() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 mx-auto max-w-7xl">
+      {BALLOONS.map((place, i) => (
+        <svg
+          key={place}
+          viewBox="0 0 48 92"
+          fill="none"
+          className={cn('absolute w-8 motion-safe:animate-float lg:w-12', place)}
+          style={{ animationDelay: `${i * -0.6}s` }}
+        >
+          <path d="M24 60c-5 8 5 13 0 20-2 4-1 7 0 10" className="stroke-slate-300" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M24 52l-5 8h10z" fill="currentColor" />
+          <ellipse cx="24" cy="28" rx="21" ry="26" fill="currentColor" />
+          <ellipse cx="16" cy="18" rx="4" ry="7" transform="rotate(25 16 18)" fill="white" opacity=".5" />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
+const MINI_STARS = [
+  'left-[8%] top-[18%] lg:left-[27%] lg:top-[16%] text-amber-400',
+  'right-[8%] top-[20%] lg:right-[28%] lg:top-[14%] text-drawlead-light',
+  'right-[20%] top-[54%] text-amber-300',
+  'bottom-[27%] left-[31%] text-emerald-500',
+  'bottom-[25%] right-[27%] text-amber-400',
+];
+
+/** Five small stars that stay. */
+function MiniStars() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 mx-auto max-w-7xl">
+      {MINI_STARS.map((place) => (
+        <Star key={place} fill="currentColor" className={cn('absolute h-4 w-4 motion-safe:animate-pulse', place)} />
       ))}
     </div>
   );
