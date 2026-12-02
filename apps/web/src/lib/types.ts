@@ -3,6 +3,7 @@ export interface ApiUser {
   email: string;
   firstName: string;
   lastName: string;
+  phone?: string | null;
   isSuperAdmin: boolean;
   status?: string;
 }

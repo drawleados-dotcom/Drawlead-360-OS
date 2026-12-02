@@ -25,7 +25,7 @@ import { ORGANIZATIONS_CATEGORY } from '../organizations/organizations-products'
 import { ORGANIZATIONS_DEMO_BRANCH, ORGANIZATIONS_DEMO_NAME } from '../sample-data/organizations';
 import { REPAIR_CATEGORY } from '../repair/repair-products';
 import { REPAIR_DEMO_BRANCH, REPAIR_DEMO_NAME } from '../sample-data/repair';
-import { LoginDto, RegisterDto } from './auth.dto';
+import { LoginDto, QuickWorkspaceDto, RegisterDto } from './auth.dto';
 import { fillBusinessSample, SAMPLE_DATA_VERSION } from '../sample-data';
 
 @Injectable()
@@ -50,6 +50,41 @@ export class AuthService {
       throw new ConflictException('Email is already registered');
     }
 
+    return this.createWorkspace(dto, meta);
+  }
+
+  /**
+   * Workspace from the main-page popup. The phone is not verified, so it never
+   * identifies an existing user: every call makes a new one. The user gets a
+   * placeholder email and an unknown random password, so they stay signed in by
+   * refresh token only and cannot use the login form until given credentials.
+   */
+  async quickWorkspace(dto: QuickWorkspaceDto, meta: RequestMeta) {
+    const [firstName, ...rest] = dto.name.split(/\s+/);
+    return this.createWorkspace(
+      {
+        email: `${dto.phone}.${randomBytes(8).toString('hex')}${NO_LOGIN_DOMAIN}`,
+        password: randomBytes(32).toString('base64url'),
+        firstName,
+        lastName: rest.join(' '),
+        phone: dto.phone,
+        accountName: dto.businessName,
+        businessName: dto.businessName,
+        industryKey: dto.industryKey,
+      },
+      meta,
+      {
+        source: 'main-page',
+        ...(dto.customIndustry && { customIndustry: dto.customIndustry }),
+      },
+    );
+  }
+
+  private async createWorkspace(
+    dto: RegisterDto,
+    meta: RequestMeta,
+    auditMetadata?: Prisma.InputJsonObject,
+  ) {
     const passwordHash = await bcrypt.hash(dto.password, 10);
 
     const { user, account, business } = await this.prisma.$transaction(
@@ -113,6 +148,7 @@ export class AuthService {
       accountId: account.id,
       businessId: business.id,
       actorUserId: user.id,
+      metadata: auditMetadata,
       ip: meta.ip,
       userAgent: meta.userAgent,
     });
@@ -460,6 +496,8 @@ export class AuthService {
   }
 }
 
+/** Placeholder addresses of users without a login; the web topbar shows their phone instead. */
+const NO_LOGIN_DOMAIN = '@nologin.drawlead.invalid';
 const DEMO_EMAIL = 'demo@drawlead.os';
 /** Every demo login (/demoac, seeded industry demos and their staff) uses this domain. */
 const DEMO_DOMAIN = '@drawlead.os';

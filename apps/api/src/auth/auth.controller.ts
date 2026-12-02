@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
-import { DemoLoginDto, LoginDto, RefreshDto, RegisterDto } from './auth.dto';
+import { DemoLoginDto, LoginDto, QuickWorkspaceDto, RefreshDto, RegisterDto } from './auth.dto';
 import { CurrentUser, Public } from '../common/decorators';
 import { AuthUser, RequestWithUser, requestMeta } from '../common/types';
 import { IsUUID } from 'class-validator';
@@ -25,6 +25,13 @@ export class AuthController {
   @Post('register')
   register(@Body() dto: RegisterDto, @Req() req: RequestWithUser) {
     return this.auth.register(dto, requestMeta(req));
+  }
+
+  /** Creates a workspace from the main-page popup (no email or password). */
+  @Public()
+  @Post('workspace')
+  quickWorkspace(@Body() dto: QuickWorkspaceDto, @Req() req: RequestWithUser) {
+    return this.auth.quickWorkspace(dto, requestMeta(req));
   }
 
   @Public()

@@ -18,6 +18,13 @@ const config: Config = {
           900: '#312e81',
           950: '#1e1b4b',
         },
+        // Drawlead company colours (drawlead.com)
+        drawlead: {
+          mint: '#DAF1E5',
+          light: '#32B46F',
+          DEFAULT: '#1D7A49',
+          dark: '#0C2A1C',
+        },
       },
       fontFamily: {
         sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],

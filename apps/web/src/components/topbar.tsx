@@ -67,7 +67,10 @@ export function Topbar() {
                 <div className="text-sm font-semibold text-slate-900">
                   {user?.firstName} {user?.lastName}
                 </div>
-                <div className="truncate text-xs text-slate-500">{user?.email}</div>
+                <div className="truncate text-xs text-slate-500">
+                  {/* Workspaces created from the main page have a placeholder email. */}
+                  {user?.email.endsWith('@nologin.drawlead.invalid') ? user.phone : user?.email}
+                </div>
               </div>
               {isDemo && (
                 <button

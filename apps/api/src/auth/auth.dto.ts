@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer';
 import {
   IsEmail,
   IsOptional,
@@ -46,6 +47,38 @@ export class RegisterDto {
   @IsString()
   @MaxLength(120)
   industryKey?: string;
+}
+
+const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
+
+/** Main-page popup: a workspace from a name and phone, without email or password. */
+export class QuickWorkspaceDto {
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name!: string;
+
+  @Matches(/^[0-9]{10}$/, { message: 'Phone must be exactly 10 digits' })
+  phone!: string;
+
+  @Transform(trim)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  businessName!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  industryKey?: string;
+
+  /** Industry typed by hand when it is not in the directory. */
+  @Transform(trim)
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  customIndustry?: string;
 }
 
 export class LoginDto {

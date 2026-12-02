@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import {
-  ArrowRight,
   Building2,
   Check,
   GraduationCap,
@@ -12,6 +11,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { VisitTracker } from './Landingpage/visit-tracker';
+import { StartToBuild } from './start-to-build';
 
 /** Small green tick pinned to a card's corner. */
 function Tick({ className }: { className?: string }) {
@@ -56,11 +56,11 @@ function Label({ icon: Icon, tone, title, sub }: { icon: LucideIcon; tone: strin
 
 export default function IndexPage() {
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-b from-slate-50 via-indigo-50/40 to-white px-4 py-16">
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4 py-16">
       <VisitTracker />
       {/* Soft background glows */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-32 top-10 h-80 w-80 rounded-full bg-brand-100/50 blur-3xl" />
+        <div className="absolute -left-32 top-10 h-80 w-80 rounded-full bg-drawlead-mint blur-3xl" />
         <div className="absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-amber-100/50 blur-3xl" />
       </div>
 
@@ -85,14 +85,14 @@ export default function IndexPage() {
         </div>
 
         <div className="absolute bottom-[12%] left-[12%]">
-          <Bubble icon={LineChart} size="lg" tone="bg-brand-100 text-brand-600" />
+          <Bubble icon={LineChart} size="lg" tone="bg-drawlead-mint text-drawlead" />
           {/* hand-drawn arrow pointing at the bubble */}
           <svg viewBox="0 0 60 50" className="absolute -right-14 -top-4 h-12 w-14 text-amber-400" fill="none">
             <path d="M55 6c-6 14-20 22-38 24" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
             <path d="M22 22l-7 8 9 4" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <div className="absolute -bottom-6 left-16">
-            <Label icon={LineChart} tone="bg-brand-600 text-white" title="Sales pipeline" sub="Leads to booked deals" />
+            <Label icon={LineChart} tone="bg-drawlead text-white" title="Sales pipeline" sub="Leads to booked deals" />
           </div>
         </div>
 
@@ -124,9 +124,9 @@ export default function IndexPage() {
 
       {/* Centre content */}
       <section className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
-        <h1 className="text-balance text-[32px] font-semibold leading-tight tracking-tight text-slate-800 sm:text-5xl">
+        <h1 className="text-balance text-[32px] font-semibold leading-tight tracking-tight text-drawlead-dark sm:text-5xl">
           Build Your{' '}
-          <span className="relative inline-block whitespace-nowrap text-brand-600">
+          <span className="relative inline-block whitespace-nowrap text-drawlead">
             Business Overview
             <svg
               aria-hidden
@@ -145,17 +145,11 @@ export default function IndexPage() {
           One OS for your whole business: sales, operations, finance and your team, all in one place.
         </p>
 
-        <Link
-          href="/Landingpage#signup"
-          className="group mt-9 inline-flex h-12 w-full max-w-[260px] items-center justify-center gap-2 rounded-lg bg-brand-600 px-6 text-base font-medium text-white shadow-lg shadow-brand-600/25 transition hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-        >
-          Start to Build
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-        </Link>
+        <StartToBuild />
 
         <p className="mt-5 text-sm text-slate-500">
           Already have an account?{' '}
-          <Link href="/Landingpage#signin" className="font-medium text-brand-600 hover:text-brand-700">
+          <Link href="/Landingpage#signin" className="font-medium text-drawlead hover:text-drawlead-dark">
             Sign in
           </Link>
         </p>
