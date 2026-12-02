@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { apiGlobal } from '@/lib/api';
+import { manrope } from '@/lib/fonts';
 import { SessionProvider, useSession } from '@/lib/session';
 import { Sidebar } from '@/components/sidebar';
 import { Topbar } from '@/components/topbar';
@@ -94,7 +95,9 @@ function AppFrame({ children }: { children: React.ReactNode }) {
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
-      <AppFrame>{children}</AppFrame>
+      <div className={manrope.className}>
+        <AppFrame>{children}</AppFrame>
+      </div>
     </SessionProvider>
   );
 }

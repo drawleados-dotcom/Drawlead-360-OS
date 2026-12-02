@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
-import { Manrope } from 'next/font/google';
 import { LoginForm } from '@/components/login-form';
+import { manrope } from '@/lib/fonts';
 import { AlreadySignedIn } from './already-signed-in';
-
-const manrope = Manrope({ subsets: ['latin'], display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'Admin — Drawlead 360 OS',
