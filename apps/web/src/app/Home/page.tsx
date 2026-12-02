@@ -9,7 +9,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import { RegisterForm } from '@/components/register-form';
+import { AuthCard } from './auth-card';
 
 const lexend = Lexend({ subsets: ['latin'], weight: ['300', '400', '500', '600', '700'] });
 
@@ -83,12 +83,12 @@ export default function HomePage() {
                 >
                   Learn more
                 </a>
-                <Link
-                  href="/login"
+                <a
+                  href="#signin"
                   className="rounded-full px-6 py-2.5 text-sm font-medium uppercase tracking-wide text-white/90 underline-offset-4 hover:underline"
                 >
                   Sign in
-                </Link>
+                </a>
               </div>
               <div className="mt-10 grid max-w-md grid-cols-3 gap-3 text-center">
                 {[
@@ -104,9 +104,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="rounded-3xl bg-slate-50 p-6 font-sans text-slate-900 shadow-2xl sm:p-8">
-              <RegisterForm />
-            </div>
+            <AuthCard />
           </div>
         </div>
       </section>
@@ -154,18 +152,18 @@ export default function HomePage() {
             Create your workspace in minutes, or sign in to continue where you left off.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link
-              href="/register"
+            <a
+              href="#signup"
               className="rounded-full bg-white px-6 py-2.5 text-sm font-medium text-teal-700 transition hover:bg-white/90"
             >
               Create account
-            </Link>
-            <Link
-              href="/login"
+            </a>
+            <a
+              href="#signin"
               className="rounded-full border-2 border-white px-6 py-2.5 text-sm font-medium transition hover:bg-white hover:text-teal-700"
             >
               Sign in
-            </Link>
+            </a>
           </div>
         </div>
       </section>

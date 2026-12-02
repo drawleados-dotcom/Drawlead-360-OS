@@ -10,7 +10,8 @@ import { IndustryPicker } from '@/components/industry-picker';
 import { Car, Cpu, Sparkles, HardHat, HeartPulse, Building2, Megaphone, Sprout, Store, Truck, GraduationCap } from 'lucide-react';
 import { PRODUCTS, isAdvertising, isAgriculture, isConstruction, isHealth, isRealEstate, isRetail, isTransport, isAutomotive, isPropertyServices, isTech, activeProduct, isTraining } from '@/lib/products';
 
-export function RegisterForm() {
+/** Workspace sign-up form shared by /register and the /Home landing page. */
+export function RegisterForm({ footer }: { footer?: React.ReactNode } = {}) {
   const router = useRouter();
   const [form, setForm] = useState({
     firstName: '',
@@ -203,12 +204,14 @@ export function RegisterForm() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-500">
-        Already have an account?{' '}
-        <Link href="/login" className="font-medium text-brand-600 hover:underline">
-          Sign in
-        </Link>
-      </p>
+      {footer ?? (
+        <p className="mt-6 text-center text-sm text-slate-500">
+          Already have an account?{' '}
+          <Link href="/login" className="font-medium text-brand-600 hover:underline">
+            Sign in
+          </Link>
+        </p>
+      )}
     </div>
   );
 }
