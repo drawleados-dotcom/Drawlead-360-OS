@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, ORGANIZATIONS, REPAIR, PROPERTY_SERVICES, TRAVEL, BNI, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE, TELECOM, TRAINING } from '../common/products';
+import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, ORGANIZATIONS, REPAIR, PROPERTY_SERVICES, TRAVEL, BNI, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, ProductKey, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE, TELECOM, TRAINING } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -25,14 +25,20 @@ import { fillTravelSample } from './travel';
 import { fillBniSample } from './bni';
 import { fillTelecomSample } from './telecom';
 import { fillTrainingSample } from './training';
-import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
+import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx, StaffSet } from './general';
+
+/** OSes that get shared customers + Finance + HR samples, with staff that fit the trade. */
+const STAFF_SET: [ProductKey, StaffSet][] = [
+  [BNI, 'bni'], [FOOD_BEVERAGE, 'food-beverage'], [ORGANIZATIONS, 'organizations'],
+  [SPORTS_LEISURE, 'sports-leisure'], [TELECOM, 'telecom'], [TRAVEL, 'travel'],
+];
 
 /**
  * Bump when new sample sections are added: customers' businesses marked with
  * an older version get the new (still empty) sections topped up next time
  * they are opened.
  */
-export const SAMPLE_DATA_VERSION = 13;
+export const SAMPLE_DATA_VERSION = 14;
 
 const logger = new Logger('SampleData');
 
@@ -187,11 +193,15 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
       ['inventory', (tx) => fillInventory(tx, ctx)],
     );
   }
-  // Food & Beverage demo tenants intentionally receive only their requested
-  // overview dataset; the existing shared finance/HR samples stay out of it.
-  if (!products.includes(FOOD_BEVERAGE) && !products.includes(ANIMALS) && !products.includes(EMPLOYMENT_ACTIVITIES) && !products.includes(ORGANIZATIONS) && !products.includes(REPAIR)) steps.push(
+  // These OSes keep their operations in configurable records, so they have no
+  // sample customers of their own: add the shared ones first so Finance can
+  // bill them, then Finance and HR (which also feed the Management reports).
+  const staffSet = STAFF_SET.find(([product]) => products.includes(product))?.[1];
+  if (staffSet) steps.push(['customers', (tx) => fillCustomers(tx, ctx)]);
+  // Animals, Employment Activities and Repair demos keep only their own records.
+  if (!products.includes(ANIMALS) && !products.includes(EMPLOYMENT_ACTIVITIES) && !products.includes(REPAIR)) steps.push(
     ['finance', (tx) => fillFinance(tx, ctx)],
-    ['hr', (tx) => fillHr(tx, { ...ctx, staff: products.includes(HEALTH) ? 'health' : 'general' })],
+    ['hr', (tx) => fillHr(tx, { ...ctx, staff: staffSet ?? (products.includes(HEALTH) ? 'health' : 'general') })],
   );
 
   const failed: string[] = [];

@@ -259,7 +259,8 @@ export async function fillFinance(prisma: Prisma.TransactionClient, ctx: General
 
 // ── HR: staff + a month of attendance ───────────────────────────────────────
 type Staff = [name: string, designation: string, department: string, wage: number];
-const STAFF: Record<string, Staff[]> = {
+export type StaffSet = 'health' | 'general' | 'bni' | 'food-beverage' | 'organizations' | 'sports-leisure' | 'telecom' | 'travel';
+const STAFF: Record<StaffSet, Staff[]> = {
   health: [
     ['Meena Joseph', 'Staff Nurse', 'Nursing', 28000], ['Priya Nair', 'Front Desk Executive', 'Front office', 22000],
     ['Sathish Kumar', 'Lab Technician', 'Laboratory', 26000], ['Fathima Begum', 'Pharmacist', 'Pharmacy', 30000], ['Ganesh Babu', 'Accountant', 'Accounts', 32000],
@@ -269,9 +270,39 @@ const STAFF: Record<string, Staff[]> = {
     ['Asha Menon', 'Accountant', 'Accounts', 32000], ['Imran Sheikh', 'Customer Support', 'Support', 22000],
     ['Karthik Raja', 'Technician', 'Operations', 24000], ['Divya Prakash', 'Office Assistant', 'Admin', 18000],
   ],
+  bni: [
+    ['Ramya Srinivasan', 'Executive Director', 'Chapter Operations', 60000], ['Vinoth Kumar', 'Membership Coordinator', 'Membership', 30000],
+    ['Asha Menon', 'Accountant', 'Accounts', 32000], ['Imran Sheikh', 'Events Coordinator', 'Events', 26000],
+    ['Divya Prakash', 'Office Assistant', 'Admin', 18000],
+  ],
+  'food-beverage': [
+    ['Ramya Srinivasan', 'Restaurant Manager', 'Operations', 52000], ['Karthik Raja', 'Head Chef', 'Kitchen', 45000],
+    ['Imran Sheikh', 'Line Cook', 'Kitchen', 22000], ['Priya Nair', 'Cashier', 'Front of house', 20000],
+    ['Vinoth Kumar', 'Server', 'Front of house', 18000], ['Asha Menon', 'Accountant', 'Accounts', 32000],
+  ],
+  organizations: [
+    ['Ramya Srinivasan', 'Executive Secretary', 'Administration', 55000], ['Vinoth Kumar', 'Membership Officer', 'Membership', 30000],
+    ['Asha Menon', 'Finance Officer', 'Accounts', 34000], ['Imran Sheikh', 'Programme Coordinator', 'Programmes', 28000],
+    ['Divya Prakash', 'Office Assistant', 'Admin', 18000],
+  ],
+  'sports-leisure': [
+    ['Ramya Srinivasan', 'Facility Manager', 'Operations', 52000], ['Karthik Raja', 'Head Coach', 'Coaching', 40000],
+    ['Vinoth Kumar', 'Fitness Trainer', 'Coaching', 26000], ['Priya Nair', 'Front Desk Executive', 'Front office', 20000],
+    ['Imran Sheikh', 'Groundskeeper', 'Maintenance', 18000], ['Asha Menon', 'Accountant', 'Accounts', 32000],
+  ],
+  telecom: [
+    ['Ramya Srinivasan', 'Network Operations Manager', 'Network', 62000], ['Karthik Raja', 'Field Engineer', 'Field service', 32000],
+    ['Vinoth Kumar', 'Installation Technician', 'Field service', 24000], ['Imran Sheikh', 'Customer Support', 'Support', 22000],
+    ['Priya Nair', 'Billing Executive', 'Billing', 26000], ['Asha Menon', 'Accountant', 'Accounts', 32000],
+  ],
+  travel: [
+    ['Ramya Srinivasan', 'Travel Operations Manager', 'Operations', 52000], ['Vinoth Kumar', 'Travel Consultant', 'Sales', 28000],
+    ['Priya Nair', 'Ticketing Executive', 'Ticketing', 24000], ['Imran Sheikh', 'Visa Executive', 'Documentation', 22000],
+    ['Karthik Raja', 'Tour Coordinator', 'Tours', 26000], ['Asha Menon', 'Accountant', 'Accounts', 32000],
+  ],
 };
 
-export async function fillHr(prisma: Prisma.TransactionClient, ctx: GeneralCtx & { staff?: 'health' | 'general' }) {
+export async function fillHr(prisma: Prisma.TransactionClient, ctx: GeneralCtx & { staff?: StaffSet }) {
   const { businessId } = ctx;
   const { today, day } = await dates(prisma, businessId);
   if (!(await prisma.employee.count({ where: { businessId } }))) {
