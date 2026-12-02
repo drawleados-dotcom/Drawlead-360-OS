@@ -38,12 +38,31 @@ function Bubble({ icon: Icon, size, tone }: { icon: LucideIcon; size: 'sm' | 'md
   );
 }
 
-/** White label card: icon tile + title + caption, with a tick. */
-function Label({ icon: Icon, tone, title, sub }: { icon: LucideIcon; tone: string; title: string; sub: string }) {
+/** White label card: icon tile + title + caption, with a tick. `compact` is the phone and tablet size. */
+function Label({
+  icon: Icon,
+  tone,
+  title,
+  sub,
+  compact,
+}: {
+  icon: LucideIcon;
+  tone: string;
+  title: string;
+  sub: string;
+  compact?: boolean;
+}) {
   return (
-    <div className="relative flex items-center gap-2.5 rounded-lg bg-white px-3 py-2.5 shadow-[0_8px_24px_-8px_rgba(15,23,42,0.18)] ring-1 ring-slate-100">
-      <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-md', tone)}>
-        <Icon className="h-4 w-4" />
+    <div
+      className={cn(
+        'relative flex items-center rounded-lg bg-white shadow-[0_8px_24px_-8px_rgba(15,23,42,0.18)] ring-1 ring-slate-100',
+        compact ? 'gap-2 px-2.5 py-1.5' : 'gap-2.5 px-3 py-2.5',
+      )}
+    >
+      <span
+        className={cn('flex shrink-0 items-center justify-center rounded-md', compact ? 'h-7 w-7' : 'h-8 w-8', tone)}
+      >
+        <Icon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
       </span>
       <div className="leading-tight">
         <p className="whitespace-nowrap text-[13px] font-semibold text-slate-800">{title}</p>
@@ -56,41 +75,44 @@ function Label({ icon: Icon, tone, title, sub }: { icon: LucideIcon; tone: strin
 
 type Card = { icon: LucideIcon; bubble: string; tile: string; title: string; sub: string };
 
-/** Phone and tablet: two bubble-and-label cards, one top left and one bottom right, beside the centre content. */
-function MobileCards({ cards: [a, b] }: { cards: [Card, Card] }) {
+/** Phone and tablet: bubble-and-label cards beside the centre content, alternating left and right. */
+function MobileCards({ cards }: { cards: Card[] }) {
   return (
     <div aria-hidden className="pointer-events-none flex w-full max-w-lg flex-1 flex-col justify-center lg:hidden">
-      <div className="relative max-h-60 min-h-40 flex-1">
-        <div className="absolute left-0 top-[18px]">
-          <Bubble icon={a.icon} size="md" tone={a.bubble} />
-          <div className="absolute left-14 top-[-18px]">
-            <Label icon={a.icon} tone={a.tile} title={a.title} sub={a.sub} />
-          </div>
-        </div>
-        <div className="absolute bottom-[18px] right-0">
-          <Bubble icon={b.icon} size="md" tone={b.bubble} />
-          <div className="absolute bottom-[-18px] right-[68px]">
-            <Label icon={b.icon} tone={b.tile} title={b.title} sub={b.sub} />
-          </div>
-        </div>
+      <div className="flex max-h-60 min-h-[148px] flex-1 flex-col justify-between">
+        {cards.map((c, i) => {
+          const right = i % 2 === 1;
+          return (
+            <div key={c.title} className="relative h-[42px]">
+              <div className={cn('absolute', right ? 'bottom-0 right-0' : 'left-0 top-0')}>
+                <Bubble icon={c.icon} size="sm" tone={c.bubble} />
+              </div>
+              <div className={cn('absolute top-0', right ? 'right-[50px]' : 'left-11')}>
+                <Label compact icon={c.icon} tone={c.tile} title={c.title} sub={c.sub} />
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-const MOBILE_TOP: [Card, Card] = [
+const MOBILE_TOP: Card[] = [
   { icon: HardHat, bubble: 'bg-amber-100 text-amber-600', tile: 'bg-amber-500 text-white', title: 'Construction OS', sub: 'Sites, labour & materials' },
   { icon: HeartPulse, bubble: 'bg-rose-100 text-rose-500', tile: 'bg-rose-500 text-white', title: 'Healthcare OS', sub: 'Clinics, labs & billing' },
+  { icon: Megaphone, bubble: 'bg-violet-100 text-violet-600', tile: 'bg-violet-500 text-white', title: 'Marketing', sub: 'Campaigns & leads' },
 ];
 
-const MOBILE_BOTTOM: [Card, Card] = [
+const MOBILE_BOTTOM: Card[] = [
   { icon: LineChart, bubble: 'bg-drawlead-mint text-drawlead', tile: 'bg-drawlead text-white', title: 'Sales pipeline', sub: 'Leads to booked deals' },
   { icon: GraduationCap, bubble: 'bg-emerald-100 text-emerald-600', tile: 'bg-emerald-500 text-white', title: 'Training OS', sub: 'Batches, fees & attendance' },
+  { icon: Building2, bubble: 'bg-sky-100 text-sky-600', tile: 'bg-sky-500 text-white', title: 'Real Estate OS', sub: 'Projects, units & bookings' },
 ];
 
 export default function IndexPage() {
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4 py-6 lg:py-16">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-5 overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4 py-5 lg:py-16">
       <VisitTracker />
       <Glows />
 
