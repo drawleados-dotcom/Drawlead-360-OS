@@ -16,6 +16,14 @@ export function StartToBuild() {
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<Created | null>(null);
 
+  // A refresh brings the greeting back until the visitor goes on to the dashboard.
+  useEffect(() => setCreated(savedGreeting.get()), []);
+
+  function onCreated(c: Created) {
+    savedGreeting.set(c);
+    setCreated(c);
+  }
+
   return (
     <>
       <button
@@ -26,8 +34,8 @@ export function StartToBuild() {
         Start to Build
         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
       </button>
-      {open && !created && <WorkspaceDialog onClose={() => setOpen(false)} onCreated={setCreated} />}
-      {created && <WorkspaceGreeting {...created} />}
+      {open && !created && <WorkspaceDialog onClose={() => setOpen(false)} onCreated={onCreated} />}
+      {created && <WorkspaceGreeting {...created} onExplore={savedGreeting.clear} />}
     </>
   );
 }
@@ -36,6 +44,30 @@ interface Created {
   businessName: string;
   ownerName: string;
 }
+
+const GREETING_KEY = 'dl_greeting';
+
+/** The greeting still to be answered in this tab. Without browser storage it just does not survive a refresh. */
+const savedGreeting = {
+  get(): Created | null {
+    try {
+      const saved = sessionStorage.getItem(GREETING_KEY);
+      return saved && tokens.refresh() ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  },
+  set(c: Created) {
+    try {
+      sessionStorage.setItem(GREETING_KEY, JSON.stringify(c));
+    } catch {}
+  },
+  clear() {
+    try {
+      sessionStorage.removeItem(GREETING_KEY);
+    } catch {}
+  },
+};
 
 function WorkspaceDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (c: Created) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
