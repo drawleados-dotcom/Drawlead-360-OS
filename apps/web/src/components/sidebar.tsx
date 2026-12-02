@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Briefcase, Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sparkles, HardHat, HeartPulse, Megaphone, Printer, Sprout, Store, Truck, GraduationCap } from 'lucide-react';
+import { Briefcase, Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, LogOut, Sparkles, HardHat, HeartPulse, Megaphone, Printer, Sprout, Store, Truck, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
@@ -268,7 +268,7 @@ function NavGroup({ item, items, pathname }: { item: NavItem; items: GroupChild[
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness } = useSession();
+  const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness, logout } = useSession();
   const adminArea = !!user?.isSuperAdmin && isActive('/admin', pathname);
   const construction = hasProduct(CONSTRUCTION);
   const health = hasProduct(HEALTH);
@@ -690,6 +690,19 @@ export function Sidebar() {
           </div>
         )}
       </nav>
+      {adminArea && (
+        <div className="shrink-0 border-t border-slate-800 p-3 lg:group-data-[collapsed=true]/side:px-2">
+          <button
+            type="button"
+            onClick={() => void logout()}
+            title="Sign out"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+          >
+            <LogOut className="h-[18px] w-[18px] shrink-0" />
+            <span className={HIDE_WHEN_COLLAPSED}>Sign out</span>
+          </button>
+        </div>
+      )}
       <button
         type="button"
         onClick={toggleCollapsed}
