@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { apiGlobal } from '@/lib/api';
 import { SessionProvider, useSession } from '@/lib/session';
 import { Sidebar } from '@/components/sidebar';
@@ -50,11 +50,15 @@ function useSampleData(userId: string | undefined, businessId: string | null) {
 function AppFrame({ children }: { children: React.ReactNode }) {
   const { ready, user, activeBusinessId } = useSession();
   const router = useRouter();
+  const pathname = usePathname();
   const demoReady = useSampleData(user?.id, activeBusinessId);
 
   useEffect(() => {
-    if (ready && !user) router.replace('/Landingpage#signin');
-  }, [ready, user, router]);
+    // Signed-out visits to the Super Admin area go to its own sign-in page.
+    if (ready && !user) {
+      router.replace(pathname.startsWith('/admin') ? '/superadmin' : '/Landingpage#signin');
+    }
+  }, [ready, user, router, pathname]);
 
   if (!ready) {
     return (
