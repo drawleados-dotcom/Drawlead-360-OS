@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { VisitTracker } from './Landingpage/visit-tracker';
 
 /** Small green tick pinned to a card's corner. */
 function Tick({ className }: { className?: string }) {
@@ -56,6 +57,7 @@ function Label({ icon: Icon, tone, title, sub }: { icon: LucideIcon; tone: strin
 export default function IndexPage() {
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-b from-slate-50 via-indigo-50/40 to-white px-4 py-16">
+      <VisitTracker />
       {/* Soft background glows */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="absolute -left-32 top-10 h-80 w-80 rounded-full bg-brand-100/50 blur-3xl" />
