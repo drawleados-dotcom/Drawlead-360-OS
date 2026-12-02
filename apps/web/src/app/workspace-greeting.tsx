@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Glows, Underlined } from './page-decor';
 
@@ -63,14 +63,32 @@ export function WorkspaceGreeting({
             type="button"
             onClick={explore}
             disabled={leaving}
-            className="group mt-12 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-drawlead px-6 py-3 text-base font-medium text-white shadow-lg shadow-drawlead/25 transition-colors hover:bg-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-drawlead disabled:opacity-60 motion-safe:animate-float"
+            className="mt-12 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-drawlead px-6 py-3 text-base font-medium text-white shadow-lg shadow-drawlead/25 transition-colors hover:bg-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-drawlead disabled:opacity-60 motion-safe:animate-float"
           >
             {leaving ? 'Opening your Workspace…' : 'Explore your Workspace in the big screen'}
-            <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+            {!leaving && <Countdown />}
           </button>
         </section>
       </div>
     </dialog>
+  );
+}
+
+const COUNT_FROM = 9;
+
+/** Counts 9s to 1s, then starts again. */
+function Countdown() {
+  const [left, setLeft] = useState(COUNT_FROM);
+
+  useEffect(() => {
+    const id = setInterval(() => setLeft((n) => (n > 1 ? n - 1 : COUNT_FROM)), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <span aria-hidden className="shrink-0 tabular-nums">
+      {left}s
+    </span>
   );
 }
 
