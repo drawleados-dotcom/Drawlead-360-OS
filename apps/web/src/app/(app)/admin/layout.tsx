@@ -27,14 +27,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <span className="rounded-md bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
-          PLATFORM
-        </span>
-        <h1 className="text-xl font-bold text-slate-900">Super Admin</h1>
-      </div>
-      {children}
-    </div>
+    <div className="space-y-6">{children}</div>
   );
 }

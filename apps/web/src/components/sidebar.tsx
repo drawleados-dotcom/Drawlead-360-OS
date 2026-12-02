@@ -176,6 +176,7 @@ const ADMIN_NAV: GroupChild[] = [
   { href: '/admin/users', label: 'Users', icon: 'Users' },
   { href: '/admin/industries', label: 'Industries', icon: 'Factory' },
   { href: '/admin/os-config', label: 'OS Configuration', icon: 'Settings2' },
+  { href: '/admin/boss-event', label: 'BOSS Event', icon: 'CalendarDays' },
 ];
 
 function NavLink({ item, active, nested }: { item: NavItem; active: boolean; nested?: boolean }) {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { LayoutGrid, LogOut, Menu, Search } from 'lucide-react';
 import { useSession } from '@/lib/session';
 import { BusinessSwitcher } from './business-switcher';
@@ -11,6 +12,9 @@ import { useNavState } from '@/lib/nav-state';
 export function Topbar() {
   const { user, logout } = useSession();
   const { setMobileOpen } = useNavState();
+  const pathname = usePathname();
+  // Super Admin area: no workspace switcher, search, clock or notifications.
+  const adminArea = !!user?.isSuperAdmin && (pathname === '/admin' || pathname.startsWith('/admin/'));
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -38,10 +42,18 @@ export function Topbar() {
         >
           <Menu className="h-5 w-5" />
         </button>
-        <BusinessSwitcher />
+        {!adminArea && <BusinessSwitcher />}
       </div>
 
       <div className="flex shrink-0 items-center gap-3">
+        {adminArea ? (
+          <div className="text-right leading-tight">
+            <div className="text-sm font-semibold text-slate-900">
+              {user?.firstName} {user?.lastName}
+            </div>
+            <div className="text-xs text-slate-500">Super Admin</div>
+          </div>
+        ) : (<>
         <div className="relative hidden lg:block">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -53,6 +65,7 @@ export function Topbar() {
         <TimeClock />
 
         <NotificationBell />
+        </>)}
 
         <div className="relative" ref={ref}>
           <button
