@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Search } from 'lucide-react';
+import { Download, Search, Trash2 } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { AdminSignup, SignupReview, displayEmail, formatBuildTime } from '@/lib/types';
 import { cn } from '@/lib/cn';
-import { Button, Card, Input } from '@/components/ui';
+import { Button, Card, Input, Modal } from '@/components/ui';
 import { ConfirmAction, StatusChip, formatDateTime } from '../admin-kit';
 
 const REVIEW_TABS: { value: SignupReview | ''; label: string }[] = [
@@ -58,6 +58,9 @@ export default function AdminSignupsPage() {
   const [query, setQuery] = useState('');
   const [review, setReview] = useState<SignupReview | ''>('');
   const [decision, setDecision] = useState<{ signup: AdminSignup; to: 'APPROVED' | 'REJECTED' } | null>(null);
+  const [toDelete, setToDelete] = useState<AdminSignup | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     apiGlobal<AdminSignup[]>('/admin/signups')
@@ -109,6 +112,31 @@ export default function AdminSignupsPage() {
       ),
     );
   }
+
+  function closeDelete() {
+    if (deleting) return;
+    setToDelete(null);
+    setDeleteError(null);
+  }
+
+  /** Permanently deletes the person and the workspaces they own (same endpoint as the Users tab). */
+  async function confirmDelete() {
+    if (!toDelete) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await apiGlobal<void>(`/admin/users/${toDelete.id}`, { method: 'DELETE' });
+      const id = toDelete.id;
+      setRows((all) => all.filter((r) => r.id !== id));
+      setToDelete(null);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Could not delete this signup.');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const deleteWorkspaces = toDelete?.accounts.map((a) => a.name) ?? [];
 
   return (
     <div className="space-y-4">
@@ -259,6 +287,15 @@ export default function AdminSignupsPage() {
                               Reject
                             </Button>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => setToDelete(s)}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-200 px-2.5 text-xs font-medium text-red-600 hover:bg-red-50"
+                            aria-label={`Permanently delete ${s.firstName} ${s.lastName}`}
+                            title="Permanently delete"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" /> Delete
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -280,6 +317,43 @@ export default function AdminSignupsPage() {
         message={decision && <ReviewMessage signup={decision.signup} to={decision.to} />}
         onConfirm={decide}
       />
+
+      <Modal
+        open={!!toDelete}
+        onClose={closeDelete}
+        title="Permanently delete signup?"
+        footer={
+          <>
+            <Button variant="secondary" onClick={closeDelete} disabled={deleting}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={() => void confirmDelete()} disabled={deleting}>
+              {deleting ? 'Deleting…' : 'Yes, delete permanently'}
+            </Button>
+          </>
+        }
+      >
+        {toDelete && (
+          <div className="space-y-3 text-sm text-slate-600">
+            <p>
+              Are you sure you want to permanently delete{' '}
+              <span className="font-semibold text-slate-900">
+                {toDelete.firstName} {toDelete.lastName}
+              </span>{' '}
+              ({displayEmail(toDelete.email)})?
+            </p>
+            {deleteWorkspaces.length > 0 && (
+              <p className="rounded-lg bg-red-50 px-3 py-2 text-red-700">
+                Their workspace{deleteWorkspaces.length > 1 ? 's' : ''}{' '}
+                <span className="font-semibold">{deleteWorkspaces.join(', ')}</span> and all data inside{' '}
+                {deleteWorkspaces.length > 1 ? 'them' : 'it'} will be deleted too.
+              </p>
+            )}
+            <p className="text-slate-500">This can&apos;t be undone.</p>
+            {deleteError && <p className="text-red-600">{deleteError}</p>}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
