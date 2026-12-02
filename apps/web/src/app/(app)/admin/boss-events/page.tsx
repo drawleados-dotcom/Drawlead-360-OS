@@ -1,21 +1,38 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { CalendarDays } from 'lucide-react';
-import { Card } from '@/components/ui';
 
-/** BOSS Events (platform Super Admin). Placeholder until the feature is specified. */
+const TABS = [{ key: 'url', label: 'URL' }] as const;
+type TabKey = (typeof TABS)[number]['key'];
+
+/** BOSS Events (platform Super Admin). Sub-tabs only for now; content to be specified. */
 export default function BossEventPage() {
+  const [tab, setTab] = useState<TabKey>('url');
+
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-extrabold">
         <Link href="/admin/boss-events" className="text-blue-600 underline underline-offset-4 hover:text-blue-700">BOSS Events</Link>
       </h1>
-      <Card className="p-10 text-center">
-        <CalendarDays className="mx-auto h-10 w-10 text-slate-300" />
-        <h2 className="mt-4 text-base font-semibold text-slate-900">No BOSS events yet</h2>
-        <p className="mt-1 text-sm text-slate-500">BOSS events will be managed here.</p>
-      </Card>
+      <nav className="flex gap-6 border-b border-slate-200" role="tablist">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={`-mb-px border-b-2 px-1 pb-2 text-sm font-semibold transition-colors ${
+              tab === t.key
+                ? 'border-indigo-600 text-indigo-600'
+                : 'border-transparent text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }
