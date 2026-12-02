@@ -117,6 +117,33 @@ async function seedSuperAdmin() {
   );
 }
 
+// Platform Super Admin who signs in at /superadmin. Only a bcrypt hash is kept
+// here (never the password). Created once if missing and never overwritten, so
+// a password changed later with `npm run superadmin:set` survives deploys.
+const PLATFORM_ADMIN_EMAIL = 'superadmin@drawlead.os';
+const PLATFORM_ADMIN_HASH = '$2a$12$nXbywUi5YFfK1hmYlXbps.PtQ.H1NBcNo3nwWMfdIoiJIbeilchAm';
+
+async function seedPlatformSuperAdmin() {
+  const existing = await prisma.user.findUnique({
+    where: { email: PLATFORM_ADMIN_EMAIL },
+    select: { id: true },
+  });
+  if (existing) {
+    console.log(`✓ platform super-admin exists: ${PLATFORM_ADMIN_EMAIL}`);
+    return;
+  }
+  await prisma.user.create({
+    data: {
+      email: PLATFORM_ADMIN_EMAIL,
+      passwordHash: PLATFORM_ADMIN_HASH,
+      firstName: 'Super',
+      lastName: 'Admin',
+      isSuperAdmin: true,
+    },
+  });
+  console.log(`✓ platform super-admin created: ${PLATFORM_ADMIN_EMAIL}`);
+}
+
 interface DemoSpec {
   email: string;
   firstName: string;
@@ -649,6 +676,7 @@ async function main() {
   const os = await bootstrapOsConfig(prisma);
   console.log(`✓ OS configuration: ${os.modules} operations, ${os.configurations} sub-category configurations added`);
   await seedSuperAdmin();
+  await seedPlatformSuperAdmin();
   if (process.env.SEED_DEMO !== 'false') {
     await seedDemoTenant();
     await seedRealEstateTenant();
