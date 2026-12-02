@@ -416,9 +416,11 @@ export function Sidebar() {
       )}
     >
       <div className="flex h-16 shrink-0 items-center gap-2.5 px-5 lg:group-data-[collapsed=true]/side:px-4">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 font-bold text-white">
-          D
-        </div>
+        {!adminArea && (
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 font-bold text-white">
+            D
+          </div>
+        )}
         <div className={cn('leading-tight', HIDE_WHEN_COLLAPSED)}>
           <div className="text-sm font-semibold text-white">Drawlead OS</div>
           <div className="text-[11px] text-slate-400">One OS. Every Business.</div>

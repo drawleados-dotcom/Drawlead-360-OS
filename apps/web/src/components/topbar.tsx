@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { LayoutGrid, LogOut, Menu, Search } from 'lucide-react';
+import { ChevronDown, LayoutGrid, LogOut, Menu, Search } from 'lucide-react';
 import { useSession } from '@/lib/session';
 import { BusinessSwitcher } from './business-switcher';
 import { NotificationBell } from './notification-bell';
@@ -46,14 +46,7 @@ export function Topbar() {
       </div>
 
       <div className="flex shrink-0 items-center gap-3">
-        {adminArea ? (
-          <div className="text-right leading-tight">
-            <div className="text-sm font-semibold text-slate-900">
-              {user?.firstName} {user?.lastName}
-            </div>
-            <div className="text-xs text-slate-500">Super Admin</div>
-          </div>
-        ) : (<>
+        {!adminArea && (<>
         <div className="relative hidden lg:block">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -68,12 +61,23 @@ export function Topbar() {
         </>)}
 
         <div className="relative" ref={ref}>
-          <button
-            onClick={() => setOpen((v) => !v)}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-500 text-sm font-semibold text-white"
-          >
-            {initials}
-          </button>
+          {adminArea ? (
+            <button
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-900 hover:bg-slate-100"
+            >
+              {user?.firstName} {user?.lastName}
+              <ChevronDown className="h-4 w-4 text-slate-400" />
+            </button>
+          ) : (
+            <button
+              onClick={() => setOpen((v) => !v)}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-500 text-sm font-semibold text-white"
+            >
+              {initials}
+            </button>
+          )}
           {open && (
             <div className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
               <div className="border-b border-slate-100 px-4 py-3">
