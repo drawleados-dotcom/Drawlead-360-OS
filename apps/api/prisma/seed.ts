@@ -93,9 +93,18 @@ async function seedIndustries() {
   console.log(`✓ ${items.length} industries`);
 }
 
+const DEFAULT_ADMIN_EMAIL = 'admin@drawlead.os';
+const DEFAULT_ADMIN_PASSWORD = 'ChangeMe123!'; // public (README): local dev only
+
 async function seedSuperAdmin() {
-  const email = process.env.SEED_SUPERADMIN_EMAIL ?? 'admin@drawlead.os';
-  const password = process.env.SEED_SUPERADMIN_PASSWORD ?? 'ChangeMe123!';
+  // In production, never create or keep an admin on the public default
+  // password. Superadmin@drawlead.os (seedPlatformSuperAdmin) is the admin.
+  if (process.env.NODE_ENV === 'production' && !process.env.SEED_SUPERADMIN_PASSWORD) {
+    await lockDefaultAdmin();
+    return;
+  }
+  const email = process.env.SEED_SUPERADMIN_EMAIL ?? DEFAULT_ADMIN_EMAIL;
+  const password = process.env.SEED_SUPERADMIN_PASSWORD ?? DEFAULT_ADMIN_PASSWORD;
   const passwordHash = await bcrypt.hash(password, 10);
   await prisma.user.upsert({
     where: { email },
@@ -115,6 +124,32 @@ async function seedSuperAdmin() {
     `✓ super-admin: ${email}` +
       (usingDefault ? ' (WARNING: default password — set SEED_SUPERADMIN_PASSWORD)' : ''),
   );
+}
+
+/**
+ * Disables admin@drawlead.os if it still uses the public default password:
+ * removes admin rights, blocks sign-in and ends its sessions. An account whose
+ * password was changed is left untouched.
+ */
+async function lockDefaultAdmin() {
+  const user = await prisma.user.findUnique({ where: { email: DEFAULT_ADMIN_EMAIL } });
+  if (!user) {
+    console.log(`✓ default admin ${DEFAULT_ADMIN_EMAIL} not present`);
+    return;
+  }
+  if (!(await bcrypt.compare(DEFAULT_ADMIN_PASSWORD, user.passwordHash))) {
+    console.log(`✓ default admin ${DEFAULT_ADMIN_EMAIL} has a custom password — left as is`);
+    return;
+  }
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { isSuperAdmin: false, status: 'DISABLED' },
+  });
+  await prisma.refreshToken.updateMany({
+    where: { userId: user.id, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  console.log(`✓ default admin ${DEFAULT_ADMIN_EMAIL} disabled (was on the default password)`);
 }
 
 // Platform Super Admin who signs in at /superadmin. Only a bcrypt hash is kept

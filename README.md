@@ -74,7 +74,12 @@ Open **http://localhost:3000**. API docs (Swagger) are at
 | Health OS – Pharmacist | `pharmacy@drawlead.os` | `Demo123!` |
 | Health OS – Accountant | `accounts.clinic@drawlead.os` | `Demo123!` |
 | Health OS – Patient (portal) | `patient@drawlead.os` | `Demo123!` |
-| Platform admin | `admin@drawlead.os` | `ChangeMe123!` |
+| Platform admin (local dev only) | `admin@drawlead.os` | `ChangeMe123!` |
+
+Platform admins sign in at `/superadmin`. In production the seed disables
+`admin@drawlead.os` while it still has this default password; the production
+admin is `superadmin@drawlead.os` (reset it with `npm run superadmin:set` in
+`apps/api`).
 
 Or register a fresh workspace at `/register` — pick your industry from the
 searchable 450-industry picker and your dashboard is configured for it.
