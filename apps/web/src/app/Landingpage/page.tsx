@@ -34,7 +34,7 @@ const SERVICES = [
   { icon: Briefcase, name: 'Management', text: 'A 360° overview of every business you run.' },
 ];
 
-export default function HomePage() {
+export default function LandingPage() {
   return (
     <div className={`${lexend.className} min-h-screen bg-white text-slate-900`}>
       {/* Hero */}
@@ -51,7 +51,7 @@ export default function HomePage() {
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-8">
           <header className="flex flex-wrap items-center justify-between gap-4 py-6 sm:py-8">
-            <Link href="/Home" className="text-[28px] font-semibold leading-none tracking-tight sm:text-[38px]">
+            <Link href="/Landingpage" className="text-[28px] font-semibold leading-none tracking-tight sm:text-[38px]">
               Drawlead <span className="font-light">360 OS</span>
             </Link>
             <nav className="flex items-center gap-6 sm:gap-9">

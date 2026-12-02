@@ -8,7 +8,7 @@ type Mode = 'signup' | 'signin';
 
 /**
  * Hero card on the landing page. Switches between sign-up and sign-in in
- * place instead of navigating to /register or /login. Links elsewhere on the
+ * place without leaving /Landingpage. Links elsewhere on the
  * page open a mode with #signup / #signin.
  */
 export function AuthCard() {

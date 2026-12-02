@@ -7,7 +7,7 @@ import { apiGlobal, tokens } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
 import { Button, Input, Label, PasswordInput } from '@/components/ui';
 
-/** Email + password sign-in form shared by /login and /demoac/[industry]. */
+/** Email + password sign-in form shared by /Landingpage and /demoac/[industry]. */
 export function LoginForm({
   title = 'Welcome back',
   subtitle = 'Sign in to your workspace.',

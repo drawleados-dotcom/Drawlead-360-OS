@@ -3,6 +3,13 @@ import { fileURLToPath } from 'node:url';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [
+      { source: '/', destination: '/Landingpage', permanent: true },
+      { source: '/Home', destination: '/Landingpage', permanent: true },
+      { source: '/Login', destination: '/Landingpage#signin', permanent: true },
+    ];
+  },
   // Production deploys (deploy/build.sh sets DEPLOY_BUILD=1 and builds with
   // `next build --turbopack`; local `pnpm build` still uses webpack):
   //  - ship .next/standalone: a server.js plus only the node_modules it needs,

@@ -53,7 +53,7 @@ function AppFrame({ children }: { children: React.ReactNode }) {
   const demoReady = useSampleData(user?.id, activeBusinessId);
 
   useEffect(() => {
-    if (ready && !user) router.replace('/login');
+    if (ready && !user) router.replace('/Landingpage#signin');
   }, [ready, user, router]);
 
   if (!ready) {
