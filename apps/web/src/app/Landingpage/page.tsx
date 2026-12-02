@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Lexend } from 'next/font/google';
+import localFont from 'next/font/local';
 import {
   BarChart3,
   Briefcase,
@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { AuthCard } from './auth-card';
 
-const lexend = Lexend({ subsets: ['latin'], weight: ['300', '400', '500', '600', '700'] });
+const lexend = localFont({ src: './fonts/Lexend.ttf', weight: '100 900', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'Drawlead 360 OS — Build your Business Overview',
