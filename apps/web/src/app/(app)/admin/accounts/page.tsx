@@ -24,34 +24,36 @@ export default function AdminAccountsPage() {
       ) : rows.length === 0 ? (
         <div className="p-8 text-center text-sm text-slate-400">No accounts.</div>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
-              <th className="px-5 py-3 font-medium">Account</th>
-              <th className="px-5 py-3 font-medium">Owner</th>
-              <th className="px-5 py-3 font-medium">Businesses</th>
-              <th className="px-5 py-3 font-medium">Members</th>
-              <th className="px-5 py-3 font-medium">Status</th>
-              <th className="px-5 py-3 font-medium">Created</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((a) => (
-              <tr key={a.id} className="border-b border-slate-50 last:border-0">
-                <td className="px-5 py-3 font-medium text-slate-800">{a.name}</td>
-                <td className="px-5 py-3 text-slate-600">
-                  {a.owner ? `${a.owner.firstName} ${a.owner.lastName}` : '—'}
-                </td>
-                <td className="px-5 py-3 text-slate-600">{a._count.businesses}</td>
-                <td className="px-5 py-3 text-slate-600">{a._count.memberships}</td>
-                <td className="px-5 py-3">
-                  <Badge>{a.status}</Badge>
-                </td>
-                <td className="px-5 py-3 text-slate-400">{formatDate(a.createdAt)}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] text-sm">
+            <thead>
+              <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                <th className="px-5 py-3 font-medium">Account</th>
+                <th className="px-5 py-3 font-medium">Owner</th>
+                <th className="px-5 py-3 font-medium">Businesses</th>
+                <th className="px-5 py-3 font-medium">Members</th>
+                <th className="px-5 py-3 font-medium">Status</th>
+                <th className="px-5 py-3 font-medium">Created</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((a) => (
+                <tr key={a.id} className="border-b border-slate-50 last:border-0">
+                  <td className="px-5 py-3 font-medium text-slate-800">{a.name}</td>
+                  <td className="px-5 py-3 text-slate-600">
+                    {a.owner ? `${a.owner.firstName} ${a.owner.lastName}` : '—'}
+                  </td>
+                  <td className="px-5 py-3 text-slate-600">{a._count.businesses}</td>
+                  <td className="px-5 py-3 text-slate-600">{a._count.memberships}</td>
+                  <td className="px-5 py-3">
+                    <Badge>{a.status}</Badge>
+                  </td>
+                  <td className="px-5 py-3 text-slate-400">{formatDate(a.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </Card>
   );

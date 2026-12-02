@@ -66,28 +66,30 @@ function BudgetEditor({ projectId, onClose, onSaved }: { projectId: string; onCl
         <p className="py-6 text-center text-sm text-slate-400">Loading…</p>
       ) : (
         <div className="space-y-4">
-          <table className="w-full text-sm">
-            <thead><tr className="text-left text-xs uppercase text-slate-400"><th className="py-2">Category</th><th>Budget</th><th>Actual</th><th>Used</th></tr></thead>
-            <tbody>
-              {data.lines.map((l) => {
-                const b = Number(values[l.category]) || 0;
-                return (
-                  <tr key={l.category} className="border-t border-slate-50">
-                    <td className="py-2 font-medium text-slate-700">{l.category}</td>
-                    <td className="py-2 pr-3">
-                      {canManage ? (
-                        <Input type="number" min={0} className="h-8 w-36" value={values[l.category] ?? ''} onChange={(e) => setValues({ ...values, [l.category]: e.target.value })} />
-                      ) : (
-                        money(l.budget)
-                      )}
-                    </td>
-                    <td className="py-2 text-slate-700">{money(l.actual)}</td>
-                    <td className="py-2"><BudgetBar pct={b ? Math.round((l.actual / b) * 100) : null} /></td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-sm">
+              <thead><tr className="text-left text-xs uppercase text-slate-400"><th className="py-2">Category</th><th>Budget</th><th>Actual</th><th>Used</th></tr></thead>
+              <tbody>
+                {data.lines.map((l) => {
+                  const b = Number(values[l.category]) || 0;
+                  return (
+                    <tr key={l.category} className="border-t border-slate-50">
+                      <td className="py-2 font-medium text-slate-700">{l.category}</td>
+                      <td className="py-2 pr-3">
+                        {canManage ? (
+                          <Input type="number" min={0} className="h-8 w-36" value={values[l.category] ?? ''} onChange={(e) => setValues({ ...values, [l.category]: e.target.value })} />
+                        ) : (
+                          money(l.budget)
+                        )}
+                      </td>
+                      <td className="py-2 text-slate-700">{money(l.actual)}</td>
+                      <td className="py-2"><BudgetBar pct={b ? Math.round((l.actual / b) * 100) : null} /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           <div className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-3 text-sm">
             <span>Contract <b>{money(data.project.contractValue)}</b></span>
             <span>Budget <b>{money(canManage ? draftTotal : data.totals.budget)}</b></span>

@@ -68,44 +68,46 @@ export default function StorePage() {
             No products yet. Add products to sell on your live site.
           </div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
-                <th className="px-5 py-3 font-medium">Product</th>
-                <th className="px-5 py-3 font-medium">Price</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-                {canManage && <th className="px-5 py-3" />}
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((p) => (
-                <tr key={p.id} className="border-b border-slate-50 last:border-0">
-                  <td className="px-5 py-3">
-                    <div className="font-medium text-slate-800">{p.name}</div>
-                    {p.description && <div className="text-xs text-slate-400">{p.description}</div>}
-                  </td>
-                  <td className="px-5 py-3 text-slate-600">{formatMoney(p.price, currency)}</td>
-                  <td className="px-5 py-3">
-                    <Badge className={p.active ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-500'}>
-                      {p.active ? 'Active' : 'Hidden'}
-                    </Badge>
-                  </td>
-                  {canManage && (
-                    <td className="px-5 py-3 text-right">
-                      <div className="flex justify-end gap-2">
-                        <button onClick={() => setEditing(p)} className="text-slate-400 hover:text-brand-600">
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button onClick={() => remove(p.id)} className="text-slate-400 hover:text-red-600">
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  )}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                  <th className="px-5 py-3 font-medium">Product</th>
+                  <th className="px-5 py-3 font-medium">Price</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  {canManage && <th className="px-5 py-3" />}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {products.map((p) => (
+                  <tr key={p.id} className="border-b border-slate-50 last:border-0">
+                    <td className="px-5 py-3">
+                      <div className="font-medium text-slate-800">{p.name}</div>
+                      {p.description && <div className="text-xs text-slate-400">{p.description}</div>}
+                    </td>
+                    <td className="px-5 py-3 text-slate-600">{formatMoney(p.price, currency)}</td>
+                    <td className="px-5 py-3">
+                      <Badge className={p.active ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-500'}>
+                        {p.active ? 'Active' : 'Hidden'}
+                      </Badge>
+                    </td>
+                    {canManage && (
+                      <td className="px-5 py-3 text-right">
+                        <div className="flex justify-end gap-2">
+                          <button onClick={() => setEditing(p)} className="text-slate-400 hover:text-brand-600">
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button onClick={() => remove(p.id)} className="text-slate-400 hover:text-red-600">
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
 

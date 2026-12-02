@@ -3,11 +3,32 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, Car, ChevronDown, GraduationCap, HardHat, HeartPulse, Megaphone, Sprout, Store, Truck } from 'lucide-react';
+import { Briefcase, Building2, Car, ChevronDown, ChevronsLeft, ChevronsRight, Sparkles, HardHat, HeartPulse, Megaphone, Printer, Sprout, Store, Truck, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE, RETAIL, TRAINING, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ARCHITECTURE_ENGINEERING, ART_ENTERTAINMENT, CONFIGURABLE_PRODUCTS, CONSTRUCTION, EMPLOYMENT_ACTIVITIES, EVENT_BUSINESS, FINANCE_INSURANCE, FOOD_BEVERAGE, HEALTH, LEGAL_ACCOUNTING, MANUFACTURING, ORGANIZATIONS, PRINT, PRODUCTS, REPAIR, PROPERTY_SERVICES, REAL_ESTATE, RETAIL, SPORTS_LEISURE, TECH, TRANSPORT, TRAVEL, TELECOM, BNI, TRAINING } from '@/lib/products';
+import { techProductFor } from '@/lib/tech-products';
+import { consultingProductName } from '@/lib/consulting-products';
+import { fiProductName } from '@/lib/fi-products';
+import { laProductName } from '@/lib/la-products';
+import { manufacturingProductName } from '@/lib/manufacturing-products';
+import { aeProductName } from '@/lib/architecture-engineering-products';
+import { ebProductName } from '@/lib/event-business-products';
+import { sportsLeisureProductName } from '@/lib/sports-leisure-products';
+import { foodBeverageProductName } from '@/lib/food-beverage-products';
+import { animalsProductName } from '@/lib/animals-products';
+import { artEntertainmentProductName } from '@/lib/art-entertainment-products';
+import { employmentActivitiesProductName } from '@/lib/employment-activities-products';
+import { organizationsProductName } from '@/lib/organizations-products';
+import { repairProductName } from '@/lib/repair-products';
+import { travelProductName } from '@/lib/travel-products';
+import { bniProductName } from '@/lib/bni-products';
+import { telecomProductName } from '@/lib/telecom-products';
+import { healthProductName } from '@/lib/health-products';
+import { useConsultingWorkspace } from '@/lib/consulting';
+import { TECH_NAV } from '@/lib/tech-nav';
+import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
 import { opMeta } from '@/lib/training-types';
 import { useTrainingSettings } from './training/shared';
 import { iconFor } from './icons';
@@ -110,6 +131,24 @@ const AUTO_NAV: NavItem[] = [
   { href: '/auto/settings', label: 'Workshop Settings', icon: 'Settings2', permission: 'auto.settings.manage' },
 ];
 
+// Print & Production OS: dashboard on top, modules in the Operations dropdown.
+const PRINT_DASHBOARD: NavItem = { href: '/print', label: 'Print Dashboard', icon: 'Printer', permission: 'print.dashboard.view' };
+const PRINT_NAV: NavItem[] = [
+  { href: '/print/orders', label: 'Orders & Estimates', icon: 'ClipboardList', permission: 'print.order.read' },
+  { href: '/print/products', label: 'Price List', icon: 'Tags', permission: 'print.product.read' },
+  { href: '/print/customers', label: 'Customers', icon: 'Users', permission: 'print.customer.read' },
+  { href: '/print/settings', label: 'Print Settings', icon: 'Settings2', permission: 'print.settings.manage' },
+];
+
+// Property Services OS: dashboard on top, modules in the Operations dropdown.
+const PS_DASHBOARD: NavItem = { href: '/services', label: 'Services Dashboard', icon: 'Sparkles', permission: 'psvc.dashboard.view' };
+const PS_NAV: NavItem[] = [
+  { href: '/services/jobs', label: 'Jobs', icon: 'ClipboardList', permission: 'psvc.job.read' },
+  { href: '/services/schedule', label: 'Team Schedule', icon: 'CalendarDays', permission: 'psvc.job.read' },
+  { href: '/services/customers', label: 'Customers', icon: 'Users', permission: 'psvc.customer.read' },
+  { href: '/services/settings', label: 'Service Settings', icon: 'Settings2', permission: 'psvc.settings.manage' },
+];
+
 const RETAIL_DASHBOARD: NavItem = { href: '/retail', label: 'Retail Dashboard', icon: 'Store', permission: 'retail.dashboard.view' };
 const RETAIL_NAV: NavItem[] = [
   { href: '/retail/pos', label: 'POS', icon: 'ShoppingCart', permission: 'retail.pos.use' },
@@ -146,6 +185,8 @@ function NavLink({ item, active, nested }: { item: NavItem; active: boolean; nes
   return (
     <Link
       href={item.href}
+      title={item.label}
+      aria-current={active ? 'page' : undefined}
       className={cn(
         'flex items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
         nested ? 'py-1.5' : 'py-2',
@@ -155,7 +196,7 @@ function NavLink({ item, active, nested }: { item: NavItem; active: boolean; nes
       )}
     >
       <Icon className="h-[18px] w-[18px] shrink-0" />
-      {item.label}
+      <span className={cn('truncate', HIDE_WHEN_COLLAPSED)}>{item.label}</span>
     </Link>
   );
 }
@@ -197,16 +238,18 @@ function NavGroup({ item, items, pathname }: { item: NavItem; items: GroupChild[
         )}
       >
         <Icon className="h-[18px] w-[18px] shrink-0" />
-        <span className="flex-1">{item.label}</span>
-        <ChevronDown className={cn('h-4 w-4 shrink-0 text-slate-500 transition-transform', open && 'rotate-180')} />
+        <span className={cn('flex-1', HIDE_WHEN_COLLAPSED)}>{item.label}</span>
+        <ChevronDown className={cn('h-4 w-4 shrink-0 text-slate-500 transition-transform', open && 'rotate-180', HIDE_WHEN_COLLAPSED)} />
       </button>
-      {open && (
-        <div className="ml-5 mt-1 space-y-0.5 border-l border-slate-700 pl-2">
-          {items.map((c) => (
-            <NavLink key={`${c.href}|${c.label}`} item={c} nested active={!c.external && isActive(c.href, pathname, c.exact)} />
-          ))}
+      <div
+        aria-hidden={!open}
+        inert={!open}
+        className={cn('grid transition-[grid-template-rows] duration-200 ease-in-out', open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}
+      >
+        <div className={cn('min-h-0 overflow-hidden ml-5 mt-1 space-y-0.5 border-l border-slate-700 pl-2', HIDE_WHEN_COLLAPSED)}>
+          {items.map((c) => <NavLink key={`${c.href}|${c.label}`} item={c} nested active={!c.external && isActive(c.href, pathname, c.exact)} />)}
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -216,6 +259,10 @@ export function Sidebar() {
   const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness } = useSession();
   const construction = hasProduct(CONSTRUCTION);
   const health = hasProduct(HEALTH);
+  const wellnessProduct = healthProductName(activeBusiness?.industryKey);
+  const healthDashboard = wellnessProduct
+    ? { ...HEALTH_DASHBOARD, label: `${wellnessProduct.replace(/ OS$/, '')} Dashboard` }
+    : HEALTH_DASHBOARD;
   const estate = hasProduct(REAL_ESTATE);
   const agency = hasProduct(ADVERTISING);
   const farm = hasProduct(AGRICULTURE);
@@ -234,6 +281,34 @@ export function Sidebar() {
         { href: '/training/settings', label: 'Training Settings', icon: 'Settings2', permission: 'training.settings.manage' },
       ]
     : [];
+  const psvc = hasProduct(PROPERTY_SERVICES);
+  const tech = hasProduct(TECH);
+  // Consulting, Finance & Insurance and Legal & Accounting OS: the operations come from the configuration the Super Admin published for this sub-category.
+  const consulting = CONFIGURABLE_PRODUCTS.some((p) => hasProduct(p));
+  const financeOs = hasProduct(FINANCE_INSURANCE);
+  const legalOs = hasProduct(LEGAL_ACCOUNTING);
+  const manufacturingOs = hasProduct(MANUFACTURING);
+  const architectureOs = hasProduct(ARCHITECTURE_ENGINEERING);
+  const eventOs = hasProduct(EVENT_BUSINESS);
+  const sportsLeisureOs = hasProduct(SPORTS_LEISURE);
+  const foodBeverageOs = hasProduct(FOOD_BEVERAGE);
+  const animalsOs = hasProduct(ANIMALS);
+  const employmentActivitiesOs = hasProduct(EMPLOYMENT_ACTIVITIES);
+  const organizationsOs = hasProduct(ORGANIZATIONS);
+  const repairOs = hasProduct(REPAIR);
+  const travelOs = hasProduct(TRAVEL);
+  const bniOs = hasProduct(BNI);
+  const artEntertainmentOs = hasProduct(ART_ENTERTAINMENT);
+  const telecomOs = hasProduct(TELECOM);
+  const configurableOsLabel = repairOs ? 'Repair OS' : bniOs ? 'BNI OS' : telecomOs ? 'Telecommunications OS' : organizationsOs ? 'Organizations OS' : travelOs ? 'Travel OS' : employmentActivitiesOs ? 'Employment Activities OS' : animalsOs ? 'Animals OS' : foodBeverageOs ? 'Food & Beverage OS' : artEntertainmentOs ? 'Art & Entertainment OS' : sportsLeisureOs ? 'Sports & Leisure OS' : eventOs ? 'Event & Business Service OS' : architectureOs ? 'Architecture & Engineering OS' : manufacturingOs ? 'Manufacturing OS' : financeOs ? 'Finance & Insurance OS' : legalOs ? 'Legal & Accounting OS' : 'Consulting OS';
+  const configurableName = repairOs ? repairProductName(activeBusiness?.industryKey ?? '') : bniOs ? bniProductName(activeBusiness?.industryKey ?? '') : telecomOs ? telecomProductName(activeBusiness?.industryKey ?? '') : organizationsOs ? organizationsProductName(activeBusiness?.industryKey ?? '') : travelOs ? travelProductName(activeBusiness?.industryKey ?? '') : employmentActivitiesOs ? employmentActivitiesProductName(activeBusiness?.industryKey ?? '') : animalsOs ? animalsProductName(activeBusiness?.industryKey ?? '') : foodBeverageOs ? foodBeverageProductName(activeBusiness?.industryKey ?? '') : artEntertainmentOs ? artEntertainmentProductName(activeBusiness?.industryKey ?? '') : sportsLeisureOs ? sportsLeisureProductName(activeBusiness?.industryKey ?? '') : eventOs ? ebProductName(activeBusiness?.industryKey) : architectureOs ? aeProductName(activeBusiness?.industryKey) : manufacturingOs ? manufacturingProductName(activeBusiness?.industryKey) : financeOs ? fiProductName(activeBusiness?.industryKey) : legalOs ? laProductName(activeBusiness?.industryKey) : consultingProductName(activeBusiness?.industryKey);
+  const { workspace: consultingWs } = useConsultingWorkspace();
+  const consultingOps: GroupChild[] = consulting && consultingWs ? consultingWs.operations.map((o) => ({ href: o.href, label: o.label, icon: o.icon })) : [];
+  const consultingDashboard: NavItem | null = consulting && consultingWs?.dashboard ? { href: consultingWs.dashboard.href, label: consultingWs.dashboard.label, icon: consultingWs.dashboard.icon } : null;
+  const techProduct = tech ? techProductFor(activeBusiness?.industryKey) : null;
+  const TechIcon = techProduct ? iconFor(techProduct.icon) : null;
+  const { collapsed, toggleCollapsed, mobileOpen, setMobileOpen } = useNavState();
+  useEffect(() => setMobileOpen(false), [pathname, setMobileOpen]);
   const allowed = (i: NavItem) => !i.permission || hasPermission(i.permission);
   const showHealthDashboard = health && allowed(HEALTH_DASHBOARD);
   const showEstateDashboard = estate && allowed(ESTATE_DASHBOARD);
@@ -241,6 +316,11 @@ export function Sidebar() {
   const showFarmDashboard = farm && allowed(FARM_DASHBOARD);
   const showRetailDashboard = retail && allowed(RETAIL_DASHBOARD);
   const showAutoDashboard = auto && allowed(AUTO_DASHBOARD);
+  const showPsDashboard = psvc && allowed(PS_DASHBOARD);
+  const print = hasProduct(PRINT);
+  const showPrintDashboard = print && allowed(PRINT_DASHBOARD);
+  const techDashboard = TECH_NAV.find((i) => i.href === '/tech')!;
+  const showTechDashboard = tech && allowed(techDashboard);
   // Drivers (no "all data") land on the driver app instead of the office dashboard.
   const showTransportDashboard = transport && allowed(TRANSPORT_DASHBOARD) && hasPermission('transport.data.all');
 
@@ -248,7 +328,15 @@ export function Sidebar() {
   // generic Overview / Projects / Tasks / Inventory pages are hidden).
   // Construction OS: Operations lists its teams (Planning, Procurement, …).
   const operationsChildren: GroupChild[] = health
-    ? HEALTH_NAV.filter(allowed)
+    ? (wellnessProduct
+        ? HEALTH_NAV.filter((item) => !['/health/lab', '/health/pharmacy', '/health/wards'].includes(item.href)).map((item) => ({
+            ...item,
+            label: item.href === '/health/patients' ? 'Clients'
+              : item.href === '/health/appointments' ? 'Sessions & Appointments'
+                : item.href === '/health/doctors' ? 'Practitioners'
+                  : item.href === '/health/settings' ? 'Practice Settings' : item.label,
+          }))
+        : HEALTH_NAV).filter(allowed)
     : estate
       ? ESTATE_NAV.filter(allowed)
       : agency
@@ -266,6 +354,15 @@ export function Sidebar() {
               ? AUTO_NAV.filter(allowed)
             : training
               ? trainingNav.filter(allowed)
+            : psvc
+              ? PS_NAV.filter(allowed)
+            : tech
+              ? TECH_NAV.filter((i) => i.href !== '/tech' && (!i.creative || techProduct?.creative)).filter(allowed)
+            : print
+              ? PRINT_NAV.filter(allowed)
+            : consulting
+              // Consulting OS: the operations published for this sub-category (already filtered for this user by the API).
+              ? consultingOps
             : construction
           ? CONSTRUCTION_OPS_NAV.filter(allowed)
           : [];
@@ -285,53 +382,86 @@ export function Sidebar() {
     permission: d.permission,
   })).filter((d) => allowed(d) || (d.href === '/operations' && operationsChildren.length > 0));
 
-  const settingsItems = SETTINGS_NAV.filter(
-    (i) => !i.permission || hasPermission(i.permission),
-  );
+  const settingsItems = (
+    consulting
+      ? [
+          ...SETTINGS_NAV.map((i) => (i.href === '/settings/roles' ? { ...i, label: 'Roles & Permissions' } : i)),
+          { href: '/consulting/settings', label: 'Settings', icon: 'Settings2', permission: 'consult.settings.manage' },
+        ]
+      : SETTINGS_NAV
+  ).filter((i) => !i.permission || hasPermission(i.permission));
 
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col bg-slate-900">
-      <div className="flex h-16 items-center gap-2.5 px-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 font-bold text-white">
+    <>
+    {mobileOpen && <div className="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" onClick={() => setMobileOpen(false)} aria-hidden />}
+    <aside
+      data-collapsed={collapsed}
+      className={cn(
+        'group/side fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col bg-slate-900 transition-[transform,width] duration-200 lg:static lg:translate-x-0 print:hidden',
+        mobileOpen ? 'translate-x-0' : '-translate-x-full',
+        collapsed && 'lg:w-16',
+      )}
+    >
+      <div className="flex h-16 shrink-0 items-center gap-2.5 px-5 lg:group-data-[collapsed=true]/side:px-4">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 font-bold text-white">
           D
         </div>
-        <div className="leading-tight">
+        <div className={cn('leading-tight', HIDE_WHEN_COLLAPSED)}>
           <div className="text-sm font-semibold text-white">Drawlead OS</div>
           <div className="text-[11px] text-slate-400">One OS. Every Business.</div>
         </div>
       </div>
+      {techProduct && TechIcon && (
+        <div
+          className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
+          style={{ backgroundColor: `${techProduct.color}26`, color: '#e2e8f0' }}
+          title={techProduct.description}
+        >
+          <TechIcon className="h-4 w-4 shrink-0" style={{ color: techProduct.color }} /> <span className="truncate">{techProduct.name}</span>
+        </div>
+      )}
       {construction && (
-        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-orange-500/15 px-3 py-2 text-xs font-semibold text-orange-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-orange-500/15 px-3 py-2 text-xs font-semibold text-orange-300">
           <HardHat className="h-4 w-4" /> {PRODUCTS.construction.name}
         </div>
       )}
       {health && (
-        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-teal-500/15 px-3 py-2 text-xs font-semibold text-teal-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-teal-500/15 px-3 py-2 text-xs font-semibold text-teal-300">
           <HeartPulse className="h-4 w-4" /> {PRODUCTS.health.name}
         </div>
       )}
       {estate && (
-        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-300">
           <Building2 className="h-4 w-4" /> {PRODUCTS['real-estate'].name}
         </div>
       )}
       {agency && (
-        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-pink-500/15 px-3 py-2 text-xs font-semibold text-pink-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-pink-500/15 px-3 py-2 text-xs font-semibold text-pink-300">
           <Megaphone className="h-4 w-4" /> {PRODUCTS.advertising.name}
         </div>
       )}
       {farm && (
-        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300">
           <Sprout className="h-4 w-4" /> {PRODUCTS.agriculture.name}
         </div>
       )}
       {retail && (
-        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-300">
           <Store className="h-4 w-4" /> {PRODUCTS.retail.name}
         </div>
       )}
+      {print && (
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-fuchsia-500/15 px-3 py-2 text-xs font-semibold text-fuchsia-300">
+          <Printer className="h-4 w-4" /> {PRODUCTS.print.name}
+        </div>
+      )}
+      {psvc && (
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-300">
+          <Sparkles className="h-4 w-4" /> {PRODUCTS['property-services'].name}
+        </div>
+      )}
       {auto && (
-        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-300">
           <Car className="h-4 w-4" /> {PRODUCTS.automotive.name}
         </div>
       )}
@@ -341,12 +471,17 @@ export function Sidebar() {
         </div>
       )}
       {transport && (
-        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300">
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300">
           <Truck className="h-4 w-4" /> {PRODUCTS.transport.name}
         </div>
       )}
+      {consulting && (
+        <div className={cn('lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold', manufacturingOs ? 'bg-amber-500/15 text-amber-200' : 'bg-indigo-500/15 text-indigo-200')} title={consultingWs?.subcategory}>
+          <Briefcase className={cn('h-4 w-4 shrink-0', manufacturingOs ? 'text-amber-300' : 'text-indigo-300')} /> <span className="truncate">{consultingWs?.name ?? configurableName}</span>
+        </div>
+      )}
 
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+      <nav className="flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-3 py-4 lg:group-data-[collapsed=true]/side:px-2">
         {hasPermission('portal.view') && (
           <div className="space-y-1">
             <NavLink
@@ -365,6 +500,8 @@ export function Sidebar() {
                           ? { href: '/portal', label: 'My Orders', icon: 'ShoppingCart' }
                         : auto
                           ? { href: '/portal', label: 'My Vehicles', icon: 'Car' }
+                        : psvc
+                          ? { href: '/portal', label: 'My Services', icon: 'Sparkles' }
                         : { href: '/portal', label: 'My Projects', icon: 'HardHat' }
               }
               active={pathname.startsWith('/portal')}
@@ -372,25 +509,46 @@ export function Sidebar() {
           </div>
         )}
         {!isPortalOnly && (<>
-        <div className="space-y-1">
-          <NavLink
-            item={{ href: '/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' }}
-            active={pathname === '/dashboard'}
-          />
-        </div>
+        {/* Configurable OSes (Consulting, Finance & Insurance, Legal & Accounting): /dashboard redirects to the
+            workspace's own Dashboard, so it is listed once, under the OS heading. */}
+        {!consultingDashboard && (
+          <div className="space-y-1">
+            <NavLink
+              item={{ href: '/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' }}
+              active={pathname === '/dashboard'}
+            />
+          </div>
+        )}
+
+        {/* Computer & Programming OS: same pattern as Retail OS — its dashboard on top, modules in the Operations dropdown. */}
+        {techProduct && showTechDashboard && (
+          <div className="space-y-1">
+            <p className="lg:group-data-[collapsed=true]/side:hidden truncate px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: techProduct.color }}>
+              {techProduct.name}
+            </p>
+            <NavLink item={techDashboard} active={pathname === '/tech'} />
+          </div>
+        )}
+
+        {consultingDashboard && (
+          <div className="space-y-1">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-300/80">{configurableOsLabel}</p>
+            <NavLink item={consultingDashboard} active={pathname === consultingDashboard.href} />
+          </div>
+        )}
 
         {showHealthDashboard && (
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-teal-400/80">
-              Health OS
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-teal-400/80">
+              {wellnessProduct ?? 'Health OS'}
             </p>
-            <NavLink item={HEALTH_DASHBOARD} active={pathname === '/health'} />
+            <NavLink item={healthDashboard} active={pathname === '/health'} />
           </div>
         )}
 
         {showEstateDashboard && (
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-400/80">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-indigo-400/80">
               Real Estate OS
             </p>
             <NavLink item={ESTATE_DASHBOARD} active={pathname === '/real-estate'} />
@@ -399,21 +557,35 @@ export function Sidebar() {
 
         {showRetailDashboard && (
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-rose-400/80">Retail OS</p>
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-rose-400/80">Retail OS</p>
             <NavLink item={RETAIL_DASHBOARD} active={pathname === '/retail'} />
+          </div>
+        )}
+
+        {showPrintDashboard && (
+          <div className="space-y-1">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-fuchsia-400/80">Print &amp; Production OS</p>
+            <NavLink item={PRINT_DASHBOARD} active={pathname === '/print'} />
+          </div>
+        )}
+
+        {showPsDashboard && (
+          <div className="space-y-1">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-violet-400/80">Property Services OS</p>
+            <NavLink item={PS_DASHBOARD} active={pathname === '/services'} />
           </div>
         )}
 
         {showAutoDashboard && (
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-400/80">Car &amp; Motorcycle OS</p>
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-400/80">Car &amp; Motorcycle OS</p>
             <NavLink item={AUTO_DASHBOARD} active={pathname === '/auto'} />
           </div>
         )}
 
         {showTransportDashboard && (
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-sky-400/80">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-sky-400/80">
               Transport &amp; Shipping OS
             </p>
             <NavLink item={TRANSPORT_DASHBOARD} active={pathname === '/transport'} />
@@ -422,7 +594,7 @@ export function Sidebar() {
 
         {showFarmDashboard && (
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-400/80">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-400/80">
               Agriculture OS
             </p>
             <NavLink item={FARM_DASHBOARD} active={pathname === '/farm'} />
@@ -431,7 +603,7 @@ export function Sidebar() {
 
         {showAgencyDashboard && (
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-pink-400/80">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-pink-400/80">
               Advertising & Marketing OS
             </p>
             <NavLink item={AGENCY_DASHBOARD} active={pathname === '/agency'} />
@@ -439,7 +611,7 @@ export function Sidebar() {
         )}
 
         <div className="space-y-1">
-          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Departments
           </p>
           {deptItems.map((item) =>
@@ -463,7 +635,7 @@ export function Sidebar() {
 
         {hasPermission('website.view') && (
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Online
             </p>
             <NavLink
@@ -475,7 +647,7 @@ export function Sidebar() {
 
         {settingsItems.length > 0 && (
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Settings
             </p>
             {settingsItems.map((item) => (
@@ -488,7 +660,7 @@ export function Sidebar() {
 
         {user?.isSuperAdmin && (
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Platform
             </p>
             <NavLink
@@ -498,6 +670,16 @@ export function Sidebar() {
           </div>
         )}
       </nav>
+      <button
+        type="button"
+        onClick={toggleCollapsed}
+        className="hidden h-11 shrink-0 items-center gap-2 border-t border-slate-800 px-5 text-xs font-medium text-slate-400 hover:text-white lg:flex lg:group-data-[collapsed=true]/side:justify-center lg:group-data-[collapsed=true]/side:px-0"
+        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      >
+        {collapsed ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> Collapse</>}
+      </button>
     </aside>
+    </>
   );
 }

@@ -74,7 +74,7 @@ function AppointmentsInner() {
                 <button key={d} onClick={() => setDate(d)} className={cn('rounded-lg px-1 py-2 text-center transition-colors', d === date ? 'bg-cyan-600 text-white' : 'hover:bg-slate-50')}>
                   <div className={cn('text-[11px] font-medium', d === date ? 'text-cyan-100' : today ? 'text-cyan-700' : 'text-slate-500')}>{today ? 'Today' : dt.toLocaleDateString(undefined, { weekday: 'short' })}</div>
                   <div className="text-lg font-bold leading-tight">{dt.getDate()}</div>
-                  <div className={cn('text-[10px]', d === date ? 'text-cyan-100' : 'text-slate-400')}>{n ? `${n} booked` : '—'}</div>
+                  <div className={cn('text-[10px]', d === date ? 'text-cyan-100' : 'text-slate-400')}>{n ? <>{n}<span className="hidden sm:inline"> booked</span></> : '—'}</div>
                 </button>
               );
             })}

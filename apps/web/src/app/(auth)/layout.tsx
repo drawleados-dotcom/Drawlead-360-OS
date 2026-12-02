@@ -31,7 +31,7 @@ export default function AuthLayout({
             </div>
             <div className="rounded-lg bg-slate-800 p-3">
               <div className="text-xl font-bold text-white">
-                <CountUp to={600} suffix="+" />
+                <CountUp to={400} suffix="+" />
               </div>
               Industries
             </div>

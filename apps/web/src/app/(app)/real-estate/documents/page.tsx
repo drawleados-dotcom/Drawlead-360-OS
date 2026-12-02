@@ -43,7 +43,7 @@ export default function DocumentsPage() {
           <p className="flex items-center gap-1 text-sm text-slate-500"><Lock className="h-3.5 w-3.5" /> Stored privately per organisation; downloads use short-lived signed links and are audited.</p>
         </div>
         {canManage && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select className="h-8 w-40 text-sm" value={uploadCategory} onChange={(e) => setUploadCategory(e.target.value)} aria-label="Category">
               {DOC_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
             </Select>

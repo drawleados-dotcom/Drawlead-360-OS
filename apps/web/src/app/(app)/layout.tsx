@@ -6,6 +6,7 @@ import { apiGlobal } from '@/lib/api';
 import { SessionProvider, useSession } from '@/lib/session';
 import { Sidebar } from '@/components/sidebar';
 import { Topbar } from '@/components/topbar';
+import { NavStateProvider } from '@/lib/nav-state';
 
 /**
  * Sample data for every login: make sure the opened business has its sample
@@ -65,11 +66,12 @@ function AppFrame({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <NavStateProvider>
+    <div className="flex h-screen overflow-hidden print:block print:h-auto print:overflow-visible">
       <Sidebar />
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="flex flex-1 flex-col overflow-hidden print:block print:overflow-visible">
         <Topbar />
-        <main className="flex-1 overflow-y-auto bg-slate-50 p-6">
+        <main className="flex-1 overflow-y-auto bg-slate-50 p-4 md:p-6 print:overflow-visible print:bg-white print:p-0">
           {demoReady ? (
             children
           ) : (
@@ -81,6 +83,7 @@ function AppFrame({ children }: { children: React.ReactNode }) {
         </main>
       </div>
     </div>
+    </NavStateProvider>
   );
 }
 

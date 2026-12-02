@@ -22,7 +22,7 @@ export default function WebsiteLayout({ children }: { children: React.ReactNode 
           Build your site, publish a blog and sell online — with a shareable live
           link.
         </p>
-        <nav className="mt-4 flex gap-1 border-b border-slate-200">
+        <nav className="mt-4 flex gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-slate-200">
           {TABS.map((tab) => {
             const active =
               tab.href === '/website' ? pathname === '/website' : pathname.startsWith(tab.href);

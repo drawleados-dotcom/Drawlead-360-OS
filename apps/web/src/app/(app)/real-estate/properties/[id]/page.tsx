@@ -185,7 +185,7 @@ export default function PropertyDetailPage() {
                 <div>
                   <SectionTitle
                     action={canDocs && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Select className="h-8 w-40 text-sm" value={docCategory} onChange={(e) => setDocCategory(e.target.value)} aria-label="Document category">
                           {DOC_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
                         </Select>
@@ -236,7 +236,7 @@ export default function PropertyDetailPage() {
                       {p.ownerPhone && <div className="flex items-center gap-2 text-slate-700"><Phone className="h-4 w-4 text-slate-400" /> {p.ownerPhone}</div>}
                     </>
                   )}
-                  {p.reraNumber && <div className="border-t border-slate-100 pt-3 text-xs text-slate-500">RERA: <span className="font-mono text-slate-700">{p.reraNumber}</span></div>}
+                  {p.reraNumber && <div className="border-t border-slate-100 pt-3 text-xs text-slate-500">RERA: <span className="break-all font-mono text-slate-700">{p.reraNumber}</span></div>}
                   <div className="border-t border-slate-100 pt-3 text-xs text-slate-500">Listed {fmtDate(p.listedAt)}{p.branchId ? '' : ''}</div>
                 </Card>
 

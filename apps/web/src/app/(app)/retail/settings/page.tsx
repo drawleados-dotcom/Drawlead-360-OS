@@ -236,7 +236,7 @@ function WhatsAppTab({ settings, onSave, busy, err }: { settings: Settings; onSa
         <SectionTitle>Automatic order messages</SectionTitle>
         <p className="text-xs text-slate-500">Within 24 hours of the customer’s last message a normal text is sent; after that, only the template you choose. Customers who never messaged you get updates only if they opted in to WhatsApp.</p>
         {([['autoConfirm', 'confirmed', 'Order confirmation'], ['autoStatus', 'status', 'Packed / out for delivery / ready / delivered'], ['autoPayment', 'payment', 'Payment received'], ['autoCancel', 'cancelled', 'Order cancelled']] as const).map(([flag, k, label]) => (
-          <div key={k} className="grid items-center gap-2 sm:grid-cols-[260px_1fr]">
+          <div key={k} className="grid items-center gap-2 sm:grid-cols-[260px_minmax(0,1fr)]">
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={wa[flag]} onChange={(e) => setWa({ ...wa, [flag]: e.target.checked })} /> {label}</label>
             {tplSelect(k)}
           </div>

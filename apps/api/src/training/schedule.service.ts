@@ -77,7 +77,7 @@ export class ScheduleService {
   }
 
   // ── Clash & availability checks ─────────────────────────────────────────────
-  private async clashes(db: Db, tenant: TenantContext, s: { id?: string; trainerId?: string | null; room?: string | null; mode?: string; startAt: Date; endAt: Date }) {
+  async assertNoClashes(db: Db, tenant: TenantContext, s: { id?: string; trainerId?: string | null; room?: string | null; mode?: string; startAt: Date; endAt: Date }) {
     const overlap = { businessId: tenant.businessId, status: { in: [...OPEN] }, startAt: { lt: s.endAt }, endAt: { gt: s.startAt }, ...(s.id ? { id: { not: s.id } } : {}) };
     if (s.trainerId) {
       const t = await db.trainingSession.findFirst({ where: { ...overlap, trainerId: s.trainerId }, select: { title: true, startAt: true, trainer: { select: { name: true } } } });
@@ -142,7 +142,7 @@ export class ScheduleService {
       const rows = [];
       for (const startAt of starts) {
         const endAt = new Date(startAt.getTime() + dto.durationMins * 60_000);
-        await this.clashes(tx, tenant, { trainerId: base.trainerId, room: base.room, mode: base.mode, startAt, endAt });
+        await this.assertNoClashes(tx, tenant, { trainerId: base.trainerId, room: base.room, mode: base.mode, startAt, endAt });
         rows.push(await tx.trainingSession.create({ data: { ...base, startAt, endAt, seriesId } }));
       }
       return rows;
@@ -177,7 +177,7 @@ export class ScheduleService {
     const next = { trainerId: dto.trainerId !== undefined ? dto.trainerId : s.trainerId, room: dto.room !== undefined ? dto.room : s.room, mode: dto.mode ?? s.mode };
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, `training-schedule-${tenant.businessId}`);
-      if (s.status !== 'COMPLETED') await this.clashes(tx, tenant, { id, ...next, startAt: s.startAt, endAt: s.endAt });
+      if (s.status !== 'COMPLETED') await this.assertNoClashes(tx, tenant, { id, ...next, startAt: s.startAt, endAt: s.endAt });
       return tx.trainingSession.update({
         where: { id },
         data: {
@@ -208,7 +208,7 @@ export class ScheduleService {
     const endAt = new Date(startAt.getTime() + (dto.durationMins ?? Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000)) * 60_000);
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, `training-schedule-${tenant.businessId}`);
-      await this.clashes(tx, tenant, { id, trainerId: s.trainerId, room: s.room, mode: s.mode, startAt, endAt });
+      await this.assertNoClashes(tx, tenant, { id, trainerId: s.trainerId, room: s.room, mode: s.mode, startAt, endAt });
       return tx.trainingSession.update({
         where: { id },
         data: { startAt, endAt, status: 'RESCHEDULED', originalStartAt: s.originalStartAt ?? s.startAt, rescheduleReason: dto.reason ?? null },

@@ -9,6 +9,7 @@ import { Appointment, ApptStatus, Doctor, Paged, PatientRow, ageLabel, fmtTime }
 import { Button, Card, Input, Modal, Select } from '@/components/ui';
 import { ErrorNote, Field, StateCard, StatusBadge, humanize, localDay, useAction, useApiData, useMoney } from '@/components/kit';
 import { cn } from '@/lib/cn';
+import { healthProductName } from '@/lib/health-products';
 
 const START_HOUR = 8;
 const END_HOUR = 21;
@@ -23,7 +24,8 @@ const minutesOfDay = (iso: string) => { const d = new Date(iso); return d.getHou
 
 function AppointmentsInner() {
   const params = useSearchParams();
-  const { hasPermission } = useSession();
+  const { hasPermission, activeBusiness } = useSession();
+  const wellness = !!healthProductName(activeBusiness?.industryKey);
   const [day, setDay] = useState(localDay());
   const [view, setView] = useState<'calendar' | 'list'>('calendar');
   const [mine, setMine] = useState(false);
@@ -46,10 +48,10 @@ function AppointmentsInner() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Appointments</h1>
+          <h1 className="text-xl font-bold text-slate-900">{wellness ? 'Sessions & Appointments' : 'Appointments'}</h1>
           <p className="text-sm text-slate-500">{new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
         </div>
-        {hasPermission('health.appointment.manage') && <Button onClick={() => setBooking(true)}><CalendarPlus className="h-4 w-4" /> Book appointment</Button>}
+        {hasPermission('health.appointment.manage') && <Button onClick={() => setBooking(true)}><CalendarPlus className="h-4 w-4" /> {wellness ? 'Book session' : 'Book appointment'}</Button>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" className="h-9" onClick={() => setDay(shiftDay(day, -1))}><ChevronLeft className="h-4 w-4" /></Button>
@@ -62,7 +64,7 @@ function AppointmentsInner() {
           ))}
         </div>
         <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Only mine</label>
-        <span className="ml-auto text-sm text-slate-500">{appts.length} appointments · {appts.filter((a) => a.status === 'CHECKED_IN').length} waiting</span>
+        <span className="ml-auto text-sm text-slate-500">{appts.length} {wellness ? 'sessions' : 'appointments'} · {appts.filter((a) => a.status === 'CHECKED_IN').length} waiting</span>
       </div>
 
       <StateCard loading={loading && !data} error={error} forbidden={forbidden}>
@@ -108,18 +110,18 @@ function AppointmentsInner() {
                   </div>
                 </div>
               ))}
-              {cols.length === 0 && <p className="p-10 text-sm text-slate-400">No doctors yet — add one under Doctors.</p>}
+              {cols.length === 0 && <p className="p-10 text-sm text-slate-400">No {wellness ? 'practitioners' : 'doctors'} yet — add one under {wellness ? 'Practitioners' : 'Doctors'}.</p>}
             </div>
           </Card>
         ) : (
           <Card className="divide-y divide-slate-50">
-            {appts.length === 0 && <p className="p-8 text-center text-sm text-slate-400">No appointments this day.</p>}
+            {appts.length === 0 && <p className="p-8 text-center text-sm text-slate-400">No {wellness ? 'sessions' : 'appointments'} this day.</p>}
             {appts.map((a) => (
               <button key={a.id} onClick={() => setSelected(a)} className="flex w-full items-center gap-4 p-3 text-left hover:bg-slate-50">
                 <span className="w-14 text-sm font-semibold text-slate-700">{fmtTime(a.startAt)}</span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600">{a.token ?? '–'}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-slate-800">{a.patient.name} <span className="text-xs font-normal text-slate-400">{a.patient.uhid} · {ageLabel(a.patient)}</span></span>
+                  <span className="block truncate text-sm font-medium text-slate-800">{a.patient.name} {!wellness && <span className="text-xs font-normal text-slate-400">{a.patient.uhid} · {ageLabel(a.patient)}</span>}</span>
                   <span className="block truncate text-xs text-slate-500">{a.doctor.name} · {a.reason ?? humanize(a.type)}</span>
                 </span>
                 <StatusBadge status={a.status} />
@@ -129,17 +131,17 @@ function AppointmentsInner() {
         )}
       </StateCard>
 
-      {booking && <BookModal initialPatientId={params.get('patient')} day={day} doctors={doctors ?? []} onClose={() => setBooking(false)} onSaved={() => { setBooking(false); void reload(); }} />}
-      {selected && <ApptModal appt={selected} doctors={doctors ?? []} onClose={() => setSelected(null)} onChanged={() => { setSelected(null); void reload(); }} />}
+      {booking && <BookModal wellness={wellness} initialPatientId={params.get('patient')} day={day} doctors={doctors ?? []} onClose={() => setBooking(false)} onSaved={() => { setBooking(false); void reload(); }} />}
+      {selected && <ApptModal wellness={wellness} appt={selected} doctors={doctors ?? []} onClose={() => setSelected(null)} onChanged={() => { setSelected(null); void reload(); }} />}
     </div>
   );
 }
 
-function SlotPicker({ doctorId, day, value, onChange }: { doctorId: string; day: string; value: string; onChange: (v: string) => void }) {
+function SlotPicker({ doctorId, day, value, onChange, wellness = false }: { doctorId: string; day: string; value: string; onChange: (v: string) => void; wellness?: boolean }) {
   const { data, loading } = useApiData<{ slots: { startAt: string; available: boolean }[] }>(doctorId ? `/health/doctors/${doctorId}/slots?date=${day}` : null);
-  if (!doctorId) return <p className="text-xs text-slate-400">Pick a doctor to see open slots.</p>;
+  if (!doctorId) return <p className="text-xs text-slate-400">Pick a {wellness ? 'practitioner' : 'doctor'} to see open slots.</p>;
   if (loading) return <p className="text-xs text-slate-400">Loading slots…</p>;
-  if (!data?.slots.length) return <p className="text-xs text-amber-700">The doctor has no hours on this day.</p>;
+  if (!data?.slots.length) return <p className="text-xs text-amber-700">This {wellness ? 'practitioner' : 'doctor'} has no hours on this day.</p>;
   return (
     <div className="grid max-h-44 grid-cols-4 gap-1.5 overflow-y-auto sm:grid-cols-6">
       {data.slots.map((s) => (
@@ -153,7 +155,7 @@ function SlotPicker({ doctorId, day, value, onChange }: { doctorId: string; day:
   );
 }
 
-function BookModal({ initialPatientId, day: initialDay, doctors, onClose, onSaved }: { initialPatientId: string | null; day: string; doctors: Doctor[]; onClose: () => void; onSaved: () => void }) {
+function BookModal({ wellness = false, initialPatientId, day: initialDay, doctors, onClose, onSaved }: { wellness?: boolean; initialPatientId: string | null; day: string; doctors: Doctor[]; onClose: () => void; onSaved: () => void }) {
   const [q, setQ] = useState('');
   const { data: search } = useApiData<Paged<PatientRow>>(q.length >= 2 ? `/health/patients?q=${encodeURIComponent(q)}&pageSize=8` : null);
   const { data: initial } = useApiData<PatientRow>(initialPatientId ? `/health/patients/${initialPatientId}` : null);
@@ -171,24 +173,24 @@ function BookModal({ initialPatientId, day: initialDay, doctors, onClose, onSave
   }
 
   return (
-    <Modal open onClose={onClose} size="lg" title="Book appointment">
+    <Modal open onClose={onClose} size="lg" title={wellness ? 'Book session' : 'Book appointment'}>
       <form onSubmit={save} className="space-y-4">
-        <Field label="Patient">
+        <Field label={wellness ? 'Client' : 'Patient'}>
           {patient ? (
             <div className="flex items-center justify-between rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm">
-              <span><b>{patient.name}</b> · {patient.uhid} · {ageLabel(patient)}</span>
+              <span><b>{patient.name}</b>{!wellness && ` · ${patient.uhid} · ${ageLabel(patient)}`}</span>
               <button type="button" onClick={() => setPatient(null)} className="text-xs text-brand-600">Change</button>
             </div>
           ) : (
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input autoFocus className="pl-9" placeholder="Search by name, UHID or phone…" value={q} onChange={(e) => setQ(e.target.value)} />
+              <Input autoFocus className="pl-9" placeholder={wellness ? 'Search by name or phone…' : 'Search by name, UHID or phone…'} value={q} onChange={(e) => setQ(e.target.value)} />
               {search && q.length >= 2 && (
                 <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
-                  {search.items.length === 0 && <p className="p-3 text-sm text-slate-400">No match — register the patient first.</p>}
+                  {search.items.length === 0 && <p className="p-3 text-sm text-slate-400">No match — {wellness ? 'add the client' : 'register the patient'} first.</p>}
                   {search.items.map((p) => (
                     <button type="button" key={p.id} onClick={() => setPatient(p)} className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50">
-                      <b>{p.name}</b> <span className="text-slate-400">{p.uhid} · {ageLabel(p)} · {p.phone ?? ''}</span>
+                      <b>{p.name}</b> {!wellness && <span className="text-slate-400">{p.uhid} · {ageLabel(p)}</span>} <span className="text-slate-400">{p.phone ?? ''}</span>
                     </button>
                   ))}
                 </div>
@@ -197,24 +199,24 @@ function BookModal({ initialPatientId, day: initialDay, doctors, onClose, onSave
           )}
         </Field>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Doctor">
+          <Field label={wellness ? 'Practitioner' : 'Doctor'}>
             <Select required value={form.doctorId} onChange={(e) => setForm({ ...form, doctorId: e.target.value, startAt: '' })}>
               {doctors.map((d) => <option key={d.id} value={d.id}>{d.name}{d.specialization ? ` · ${d.specialization}` : ''}</option>)}
             </Select>
           </Field>
           <Field label="Date"><Input type="date" min={localDay()} value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value, startAt: '' })} /></Field>
-          <Field label="Type">
+          <Field label={wellness ? 'Session type' : 'Type'}>
             <Select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
-              <option value="CONSULTATION">Consultation</option><option value="FOLLOW_UP">Follow-up</option><option value="PROCEDURE">Procedure</option><option value="TELECONSULT">Teleconsult</option>
+              <option value="CONSULTATION">{wellness ? 'Session' : 'Consultation'}</option><option value="FOLLOW_UP">Follow-up</option><option value="PROCEDURE">{wellness ? 'Treatment session' : 'Procedure'}</option><option value="TELECONSULT">{wellness ? 'Online session' : 'Teleconsult'}</option>
             </Select>
           </Field>
         </div>
         <Field label="Time">
           {walkIn ? <Input type="time" required value={walkTime} onChange={(e) => setWalkTime(e.target.value)} className="w-40" />
-            : <SlotPicker doctorId={form.doctorId} day={form.day} value={form.startAt} onChange={(v) => setForm({ ...form, startAt: v })} />}
+            : <SlotPicker wellness={wellness} doctorId={form.doctorId} day={form.day} value={form.startAt} onChange={(v) => setForm({ ...form, startAt: v })} />}
           <label className="mt-2 flex items-center gap-2 text-xs text-slate-500"><input type="checkbox" checked={walkIn} onChange={(e) => setWalkIn(e.target.checked)} /> Walk-in / emergency (book outside listed hours)</label>
         </Field>
-        <Field label="Reason for visit"><Input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Field>
+        <Field label={wellness ? 'Session focus' : 'Reason for visit'}><Input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Field>
         <ErrorNote error={error} />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
@@ -232,7 +234,7 @@ const ACTIONS: Partial<Record<ApptStatus, { to: ApptStatus; label: string; varia
   IN_CONSULTATION: [{ to: 'COMPLETED', label: 'Mark completed', variant: 'secondary' }],
 };
 
-function ApptModal({ appt, doctors, onClose, onChanged }: { appt: Appointment; doctors: Doctor[]; onClose: () => void; onChanged: () => void }) {
+function ApptModal({ wellness = false, appt, doctors, onClose, onChanged }: { wellness?: boolean; appt: Appointment; doctors: Doctor[]; onClose: () => void; onChanged: () => void }) {
   const router = useRouter();
   const { hasPermission } = useSession();
   const money = useMoney();
@@ -257,12 +259,12 @@ function ApptModal({ appt, doctors, onClose, onChanged }: { appt: Appointment; d
   };
 
   return (
-    <Modal open onClose={onClose} title="Appointment">
+    <Modal open onClose={onClose} title={wellness ? 'Session' : 'Appointment'}>
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="text-lg font-semibold text-slate-900">{appt.patient.name}</div>
-            <div className="text-sm text-slate-500">{appt.patient.uhid} · {ageLabel(appt.patient)} · {appt.patient.phone ?? ''}</div>
+            <div className="text-sm text-slate-500">{wellness ? appt.patient.phone ?? '' : `${appt.patient.uhid} · ${ageLabel(appt.patient)} · ${appt.patient.phone ?? ''}`}</div>
             <div className="mt-2 text-sm text-slate-700">{new Date(appt.startAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {appt.doctor.name}</div>
             <div className="text-sm text-slate-500">{humanize(appt.type)}{appt.reason ? ` · ${appt.reason}` : ''}{appt.token ? ` · Token #${appt.token}` : ''}</div>
           </div>
@@ -280,17 +282,17 @@ function ApptModal({ appt, doctors, onClose, onChanged }: { appt: Appointment; d
               <Select value={re.doctorId} onChange={(e) => setRe({ ...re, doctorId: e.target.value, startAt: '' })}>{doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
               <Input type="date" min={localDay()} value={re.day} onChange={(e) => setRe({ ...re, day: e.target.value, startAt: '' })} />
             </div>
-            <SlotPicker doctorId={re.doctorId} day={re.day} value={re.startAt} onChange={(v) => setRe({ ...re, startAt: v })} />
+            <SlotPicker wellness={wellness} doctorId={re.doctorId} day={re.day} value={re.startAt} onChange={(v) => setRe({ ...re, startAt: v })} />
             <Button disabled={!re.startAt || busy} onClick={async () => {
               if (await run(() => api(`/health/appointments/${appt.id}/reschedule`, { method: 'PATCH', body: { startAt: re.startAt, doctorId: re.doctorId } }))) onChanged();
-            }}>Move appointment</Button>
+            }}>{wellness ? 'Move session' : 'Move appointment'}</Button>
           </div>
         )}
         <ErrorNote error={error} />
         {billed && <p className="text-sm font-medium text-emerald-700">Bill {billed} raised ✓ — collect payment under Finance → Invoices.</p>}
         <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
           {hasPermission('health.emr.write') && ['CHECKED_IN', 'IN_CONSULTATION', 'CONFIRMED', 'SCHEDULED'].includes(appt.status) && (
-            <Button onClick={consult} disabled={busy}>Start consultation</Button>
+            <Button onClick={consult} disabled={busy}>{wellness ? 'Start session' : 'Start consultation'}</Button>
           )}
           {canManage && ACTIONS[appt.status]?.map((a) => (
             <Button key={a.to} variant={a.variant ?? 'primary'} disabled={busy} onClick={() => setStatus(a.to)}>{a.label}</Button>

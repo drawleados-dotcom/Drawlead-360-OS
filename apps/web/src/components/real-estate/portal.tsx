@@ -39,7 +39,7 @@ export function RealEstatePortal() {
               const pct = d.summary.scheduled ? Math.round((d.summary.received / d.summary.scheduled) * 100) : 0;
               return (
                 <Card key={d.id} className="overflow-hidden">
-                  <div className="grid sm:grid-cols-[220px_1fr]">
+                  <div className="grid sm:grid-cols-[220px_minmax(0,1fr)]">
                     <PropertyImage src={d.property.coverUrl} alt={d.property.title} className="h-44 w-full sm:h-full" />
                     <div className="space-y-3 p-5">
                       <div className="flex flex-wrap items-start justify-between gap-2">

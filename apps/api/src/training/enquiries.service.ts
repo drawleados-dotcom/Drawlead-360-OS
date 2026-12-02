@@ -17,6 +17,7 @@ import {
   userNames,
   withFreshNumber,
 } from './training-common';
+import { ScheduleService } from './schedule.service';
 import { raiseAdmissionInvoices, recordPayment } from './billing-core';
 import { AdmissionTermsDto, AdmitDto, CreateEnquiryDto, DemoDto, EnquiryDto, EnquiryQuery, EnrollmentDto, EnrollmentQuery, FollowUpDto, UpdateEnrollmentDto } from './training.dto';
 
@@ -44,6 +45,7 @@ export class EnquiriesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: TrainingAudit,
+    private readonly schedule: ScheduleService,
   ) {}
 
   // ── Enquiries ───────────────────────────────────────────────────────────────
@@ -246,6 +248,11 @@ export class EnquiriesService {
     await assertTrainingRefs(this.prisma, tenant, { staff: dto.trainerId, course: courseId });
     const startAt = new Date(dto.startAt);
     const session = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe('SELECT pg_advisory_xact_lock(hashtext($1))', `training-schedule-${tenant.businessId}`);
+      await this.schedule.assertNoClashes(tx, tenant, {
+        trainerId: dto.trainerId, room: dto.room, mode: dto.mode ?? 'OFFLINE',
+        startAt, endAt: new Date(startAt.getTime() + dto.durationMins * 60_000),
+      });
       const s = await tx.trainingSession.create({
         data: {
           businessId: tenant.businessId,

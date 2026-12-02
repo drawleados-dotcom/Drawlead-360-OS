@@ -4,7 +4,7 @@
 
 import { LeadStage } from './types';
 import { industryByKey } from './industries';
-import { isAdvertising, isAgriculture, isAutomotive, isConstruction, isHealth, isRealEstate, isRetail, isTraining, isTransport } from './products';
+import { isAdvertising, isAgriculture, isAutomotive, isPropertyServices, isTech, isConstruction, isHealth, isRealEstate, isRetail, isTransport, isTraining } from './products';
 
 export interface IndustryConfig {
   /** singular term for a prospect, e.g. "Lead", "Enquiry", "Patient" */
@@ -464,6 +464,8 @@ const TRANSPORT_TERMS: Terms = { ...DEFAULT_TERMS, employees: 'Staff & drivers',
 const RETAIL_TERMS: Terms = { ...DEFAULT_TERMS, employees: 'Store staff', inventory: 'Store supplies' };
 const AUTO_TERMS: Terms = { ...DEFAULT_TERMS, employees: 'Workshop staff', inventory: 'Spare parts' };
 const TRAINING_TERMS: Terms = { ...DEFAULT_TERMS, project: 'Program', projects: 'Programs', employees: 'Trainers & staff', inventory: 'Study materials', item: 'Material' };
+const PS_TERMS: Terms = { ...DEFAULT_TERMS, employees: 'Field team', inventory: 'Materials & equipment' };
+const TECH_TERMS: Terms = { ...DEFAULT_TERMS, employees: 'Employees', inventory: 'Hardware & licences' };
 
 export function getTerms(industryKey?: string | null): Terms {
   if (isConstruction(industryKey)) return CONSTRUCTION_TERMS;
@@ -475,6 +477,8 @@ export function getTerms(industryKey?: string | null): Terms {
   if (isRetail(industryKey)) return RETAIL_TERMS;
   if (isAutomotive(industryKey)) return AUTO_TERMS;
   if (isTraining(industryKey)) return TRAINING_TERMS;
+  if (isPropertyServices(industryKey)) return PS_TERMS;
+  if (isTech(industryKey)) return TECH_TERMS;
   return DEFAULT_TERMS;
 }
 

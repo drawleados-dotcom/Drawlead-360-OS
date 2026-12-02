@@ -216,7 +216,7 @@ function Estimate({ j, editable, canTick, onChange }: { j: JobCard; editable: bo
           j.status === 'REJECTED' && <span className="text-xs font-medium text-red-600">Rejected by the customer</span>
         )}
       </div>
-      <table className="w-full">
+      <table className="wrap-cells w-full">
         <thead>
           <tr className="text-left text-[11px] uppercase tracking-wide text-slate-400">
             {canTick && <th className="w-8 py-2 pl-4" />}

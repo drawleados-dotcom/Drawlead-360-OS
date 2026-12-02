@@ -97,14 +97,16 @@ export default function ReportsPage() {
                 <Card className="p-5">
                   <HBars data={Object.entries(r.leads.stages).map(([k, v]) => [STAGE_LABEL[k] ?? k, v] as [string, number])} color="bg-sky-500" />
                   {r.leads.bySource.length > 0 && (
-                    <table className="mt-5 w-full text-sm">
-                      <thead><tr className="text-left text-xs uppercase text-slate-400"><th className="py-1">Source</th><th>Enquiries</th><th>Closed</th><th className="text-right">Rate</th></tr></thead>
-                      <tbody>
-                        {r.leads.bySource.map((s) => (
-                          <tr key={s.name} className="border-t border-slate-50"><td className="py-1.5 text-slate-700">{s.name}</td><td>{s.total}</td><td>{s.won}</td><td className="text-right font-semibold">{s.rate}%</td></tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <div className="mt-5 overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead><tr className="text-left text-xs uppercase text-slate-400"><th className="py-1">Source</th><th>Enquiries</th><th>Closed</th><th className="text-right">Rate</th></tr></thead>
+                        <tbody>
+                          {r.leads.bySource.map((s) => (
+                            <tr key={s.name} className="border-t border-slate-50"><td className="py-1.5 text-slate-700">{s.name}</td><td>{s.total}</td><td>{s.won}</td><td className="text-right font-semibold">{s.rate}%</td></tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
                 </Card>
               </div>

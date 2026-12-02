@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, RequestMeta, TenantContext } from '../common/types';
-import { SUBCATEGORIES, TrainingAudit, assertTrainingRefs, attendancePct, gradeFor, myStaffIds, paged, paging, readSettings, sortBy, subcategoryOf, verifyCode } from './training-common';
+import { Db, SUBCATEGORIES, TrainingAudit, assertTrainingRefs, attendancePct, gradeFor, myStaffIds, paged, paging, readSettings, sortBy, subcategoryOf, verifyCode } from './training-common';
 import { AssessmentDto, AssessmentQuery, CertificateQuery, CreateAssessmentDto, IssueCertificateDto, ResultQuery, ResultsDto, RevokeDto } from './training.dto';
 
 @Injectable()
@@ -239,8 +239,8 @@ export class AssessmentsService {
    * the admission is completed, attendance meets the course minimum and (when
    * assessments are on) the final assessment is passed.
    */
-  private async eligibility(tenant: TenantContext, enrollmentId: string, assessmentsOn: boolean) {
-    const e = await this.prisma.trainingEnrollment.findFirst({
+  private async eligibility(tenant: TenantContext, enrollmentId: string, assessmentsOn: boolean, db: Db = this.prisma) {
+    const e = await db.trainingEnrollment.findFirst({
       where: { id: enrollmentId, businessId: tenant.businessId },
       include: {
         course: { select: { id: true, name: true, certification: true, minAttendance: true, totalHours: true } },
@@ -251,9 +251,9 @@ export class AssessmentsService {
       },
     });
     if (!e) throw new NotFoundException('Admission not found');
-    const attendance = e.batchId ? await this.prisma.trainingAttendance.findMany({ where: { learnerId: e.learnerId, session: { batchId: e.batchId } }, select: { status: true } }) : [];
+    const attendance = e.batchId ? await db.trainingAttendance.findMany({ where: { learnerId: e.learnerId, session: { batchId: e.batchId } }, select: { status: true } }) : [];
     const att = attendancePct(attendance);
-    const finals = await this.prisma.trainingAssessment.count({ where: { courseId: e.courseId, isFinal: true, OR: [{ batchId: null }, { batchId: e.batchId }] } });
+    const finals = await db.trainingAssessment.count({ where: { courseId: e.courseId, isFinal: true, OR: [{ batchId: null }, { batchId: e.batchId }] } });
     const finalResult = e.results.find((r) => r.assessment.isFinal && ['PASSED', 'CERTIFIED'].includes(r.status));
     const reasons: string[] = [];
     if (!e.course.certification) reasons.push('This course doesn’t issue certificates');
@@ -297,12 +297,12 @@ export class AssessmentsService {
   async issue(tenant: TenantContext, user: AuthUser, dto: IssueCertificateDto, meta: RequestMeta) {
     const s = await this.settings(tenant);
     if (!s.certificatesEnabled) throw new BadRequestException('Certificates are switched off for this subcategory (Training settings)');
-    const r = await this.eligibility(tenant, dto.enrollmentId, s.assessmentsEnabled);
-    if (r.reasons.length) throw new BadRequestException(`Not eligible: ${r.reasons.join('; ')}`);
     const year = new Date().getUTCFullYear();
     const prefix = `${s.certificatePrefix}-${SUBCATEGORIES[s.sub].code}-${year}-`;
     const cert = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(hashtext($1))`, `training-cert-${tenant.businessId}`);
+      const r = await this.eligibility(tenant, dto.enrollmentId, s.assessmentsEnabled, tx);
+      if (r.reasons.length) throw new BadRequestException(`Not eligible: ${r.reasons.join('; ')}`);
       const count = await tx.trainingCertificate.count({ where: { businessId: tenant.businessId, number: { startsWith: prefix } } });
       const c = await tx.trainingCertificate.create({
         data: {

@@ -232,7 +232,7 @@ export default function AgencyReportsPage() {
 
 function Mini({ label, value, good }: { label: string; value: string; good?: boolean }) {
   return (
-    <Card className="p-4">
+    <Card data-kpi className="p-4">
       <div className="text-xs text-slate-500">{label}</div>
       <div className={cn('mt-1 text-lg font-bold tabular-nums', good ? 'text-emerald-700' : 'text-slate-900')}>{value}</div>
     </Card>

@@ -84,7 +84,7 @@ function WhatsAppInboxPageInner() {
       </div>
       <StateCard loading={inbox.loading} error={inbox.error} forbidden={inbox.forbidden}>
         {inbox.data && (
-          <div className="grid gap-3 lg:grid-cols-[320px_1fr]" style={{ minHeight: 'calc(100vh - 190px)' }}>
+          <div className="grid gap-3 lg:grid-cols-[320px_minmax(0,1fr)]" style={{ minHeight: 'calc(100vh - 190px)' }}>
             <Card className="flex flex-col overflow-hidden">
               <div className="space-y-2 border-b border-slate-100 p-3">
                 <div className="relative">
@@ -199,7 +199,7 @@ function Thread({ id, canReply, canOrder, onChanged }: { id: string; canReply: b
   if (loading && !c) return <StateCard loading />;
   if (error || !c) return <StateCard error={error ?? 'Not found'} />;
   return (
-    <div className="grid gap-3 xl:grid-cols-[1fr_320px]">
+    <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_320px]">
       <Card className="flex flex-col overflow-hidden" style={{ maxHeight: 'calc(100vh - 190px)' }}>
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-2.5">
           <div className="min-w-0 flex-1">

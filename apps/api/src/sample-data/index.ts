@@ -1,16 +1,29 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, HEALTH, productsForIndustry, REAL_ESTATE, RETAIL, TRAINING, TRANSPORT } from '../common/products';
+import { ADVERTISING, AGRICULTURE, ANIMALS, AUTOMOTIVE, ART_ENTERTAINMENT, EMPLOYMENT_ACTIVITIES, ORGANIZATIONS, REPAIR, PROPERTY_SERVICES, TRAVEL, BNI, CONSTRUCTION, CONFIGURABLE_PRODUCTS, FOOD_BEVERAGE, HEALTH, PRINT, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT, SPORTS_LEISURE, TELECOM, TRAINING } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
 import { fillAgencySample } from './agency';
 import { fillHealthSample } from './health';
 import { fillRealEstateSample } from './real-estate';
+import { fillPropertyServicesSample } from './property-services';
+import { fillPrintSample } from './print';
+import { fillConsultingSample } from './consulting';
 import { fillAutomotiveSample } from './automotive';
 import { fillAgricultureSample } from './agriculture';
 import { fillTransportSample } from './transport';
 import { fillRetailSample } from './retail';
+import { fillSportsLeisureSample } from './sports-leisure';
+import { fillFoodBeverageSample } from './food-beverage';
+import { fillAnimalsSample } from './animals';
+import { fillArtEntertainmentSample } from './art-entertainment';
+import { fillEmploymentActivitiesSample } from './employment-activities';
+import { fillOrganizationsSample } from './organizations';
+import { fillRepairSample } from './repair';
+import { fillTravelSample } from './travel';
+import { fillBniSample } from './bni';
+import { fillTelecomSample } from './telecom';
 import { fillTrainingSample } from './training';
 import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
 
@@ -19,7 +32,7 @@ import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, Genera
  * an older version get the new (still empty) sections topped up next time
  * they are opened.
  */
-export const SAMPLE_DATA_VERSION = 6;
+export const SAMPLE_DATA_VERSION = 13;
 
 const logger = new Logger('SampleData');
 
@@ -45,7 +58,10 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
   const p = { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey, subIndustry: t.subIndustry };
   const where = { businessId: t.businessId };
 
-  const steps: [string, (tx: Prisma.TransactionClient) => Promise<void>][] = [];
+  const steps: [string, (tx: Prisma.TransactionClient) => Promise<void>][] = products.includes(TRAINING) || products.includes(FOOD_BEVERAGE) || products.includes(ANIMALS) || products.includes(EMPLOYMENT_ACTIVITIES) || products.includes(ORGANIZATIONS) || products.includes(REPAIR) ? [] : [
+    ['sales', (tx) => ensureDemoLeads(tx, p)],
+    ['marketing', (tx) => ensureDemoMarketing(tx, p)],
+  ];
   if (products.includes(TRAINING)) {
     // Training enquiries are the Sales leads, so the generic sample leads are skipped.
     steps.push(['training', async (tx) => {
@@ -54,12 +70,51 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
       if (used.some((n) => n > 0)) return;
       await fillTrainingSample(tx, { ...ctx, industryKey });
     }]);
-  } else {
-    steps.push(['sales', (tx) => ensureDemoLeads(tx, p)]);
-  }
-  steps.push(['marketing', (tx) => ensureDemoMarketing(tx, p)]);
-  if (products.includes(TRAINING)) {
-    // Filled above.
+    steps.push(['marketing', (tx) => ensureDemoMarketing(tx, p)]);
+  } else if (products.includes(FOOD_BEVERAGE)) {
+    steps.push(['food-beverage', async (tx) => {
+      await fillFoodBeverageSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(REPAIR)) {
+    steps.push(['repair', async (tx) => {
+      await fillRepairSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(ORGANIZATIONS)) {
+    steps.push(['organizations', async (tx) => {
+      await fillOrganizationsSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(EMPLOYMENT_ACTIVITIES)) {
+    steps.push(['employment-activities', async (tx) => {
+      await fillEmploymentActivitiesSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(ANIMALS)) {
+    steps.push(['animals', async (tx) => {
+      await fillAnimalsSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(BNI)) {
+    steps.push(['bni', async (tx) => {
+      if (await tx.csRecord.count({ where: { businessId: t.businessId, moduleKey: { startsWith: 'bn-' }, title: { startsWith: '[DEMO]' } } })) return;
+      await fillBniSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(TRAVEL)) {
+    steps.push(['travel', async (tx) => {
+      if (await tx.csRecord.count({ where: { businessId: t.businessId, moduleKey: { startsWith: 'tv-' }, title: { startsWith: '[DEMO]' } } })) return;
+      await fillTravelSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(ART_ENTERTAINMENT)) {
+    steps.push(['art-entertainment', async (tx) => {
+      if (await tx.csRecord.count({ where: { businessId: t.businessId, moduleKey: { startsWith: 'ae-' }, title: { startsWith: '[DEMO]' } } })) return;
+      await fillArtEntertainmentSample(tx, { ...p, subIndustry: t.subIndustry });
+    }]);
+  } else if (products.includes(TELECOM)) {
+    steps.push(['telecom', async (tx) => {
+      await fillTelecomSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
+  } else if (products.includes(SPORTS_LEISURE)) {
+    steps.push(['sports-leisure', async (tx) => {
+      if (await tx.csRecord.count({ where: { businessId: t.businessId, moduleKey: { startsWith: 'sl-' } } })) return;
+      await fillSportsLeisureSample(tx, { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey });
+    }]);
   } else if (products.includes(CONSTRUCTION)) {
     steps.push(['construction', async (tx) => {
       await ensureDemoOperations(tx, p);
@@ -101,6 +156,25 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
       if (used.some((n) => n > 0)) return;
       await fillAutomotiveSample(tx, ctx);
     }]);
+  } else if (products.includes(PROPERTY_SERVICES)) {
+    steps.push(['property-services', async (tx) => {
+      // Job numbers (SJ-0001…) are unique per business: only fill a workspace nobody has started.
+      if (await tx.psJob.count({ where })) return;
+      await fillPropertyServicesSample(tx, { ...ctx, industryKey });
+    }]);
+  } else if (products.includes(PRINT)) {
+    steps.push(['print', async (tx) => {
+      // Order numbers (JB-0001…) are unique per business: only fill a shop nobody has started.
+      if (await tx.printOrder.count({ where })) return;
+      await fillPrintSample(tx, { ...ctx, industryKey });
+    }]);
+  } else if (CONFIGURABLE_PRODUCTS.some((p) => products.includes(p))) {
+    // Configurable OS records (including Architecture & Engineering) come from the published configuration.
+    steps.push(['consulting', async (tx) => {
+      // Record numbers (BA-0001…) are per business + operation: only fill a workspace nobody has started.
+      if ((await tx.csRecord.count({ where })) || (await tx.csMeeting.count({ where }))) return;
+      await fillConsultingSample(tx, { ...ctx, industryKey });
+    }]);
   } else if (products.includes(REAL_ESTATE)) {
     steps.push(['real-estate', async (tx) => {
       if ((await tx.property.count({ where })) || (await tx.agent.count({ where }))) return;
@@ -113,8 +187,9 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
       ['inventory', (tx) => fillInventory(tx, ctx)],
     );
   }
-  // Finance and HR for everyone (each only fills what is still empty).
-  steps.push(
+  // Food & Beverage demo tenants intentionally receive only their requested
+  // overview dataset; the existing shared finance/HR samples stay out of it.
+  if (!products.includes(FOOD_BEVERAGE) && !products.includes(ANIMALS) && !products.includes(EMPLOYMENT_ACTIVITIES) && !products.includes(ORGANIZATIONS) && !products.includes(REPAIR)) steps.push(
     ['finance', (tx) => fillFinance(tx, ctx)],
     ['hr', (tx) => fillHr(tx, { ...ctx, staff: products.includes(HEALTH) ? 'health' : 'general' })],
   );

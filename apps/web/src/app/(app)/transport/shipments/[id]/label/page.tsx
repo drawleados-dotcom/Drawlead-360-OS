@@ -28,8 +28,8 @@ export default function ShipmentLabelPage() {
       </div>
       <StateCard loading={loading && !s} error={error} forbidden={forbidden}>
         {s && (
-          <div className="mx-auto max-w-2xl rounded-xl border-2 border-slate-900 bg-white p-6 text-slate-900 print:border print:shadow-none">
-            <div className="flex items-start justify-between border-b-2 border-slate-900 pb-3">
+          <div className="mx-auto max-w-2xl rounded-xl border-2 border-slate-900 bg-white p-4 text-slate-900 sm:p-6 print:border print:shadow-none">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-slate-900 pb-3">
               <div>
                 <div className="text-lg font-bold">{activeBusiness?.name}</div>
                 <div className="text-xs">Lorry receipt / consignment note</div>
@@ -55,7 +55,7 @@ export default function ShipmentLabelPage() {
                 <div>{s.receiverPhone}</div>
               </div>
             </div>
-            <div className="grid grid-cols-4 gap-3 border-b border-slate-300 py-3 text-sm">
+            <div className="grid grid-cols-2 gap-3 border-b border-slate-300 py-3 text-sm sm:grid-cols-4">
               <div><div className="text-[10px] font-bold uppercase">Packages</div><div className="text-xl font-bold">{s.packages}</div></div>
               <div><div className="text-[10px] font-bold uppercase">Weight</div><div className="font-semibold">{kg(s.weightKg)}</div><div className="text-xs">charged {kg(s.chargeableKg)}</div></div>
               <div><div className="text-[10px] font-bold uppercase">Service</div><div className="font-semibold">{s.service}</div><div className="text-xs">{s.type}</div></div>
@@ -70,7 +70,7 @@ export default function ShipmentLabelPage() {
             </div>
             <div className="mt-6 grid grid-cols-2 gap-6 text-xs">
               <div className="border-t border-slate-400 pt-1">Received in good condition: name, signature &amp; date</div>
-              <div className="border-t border-slate-400 pt-1 text-right">Track online: {trackingUrl(s.trackingCode)}</div>
+              <div className="break-all border-t border-slate-400 pt-1 text-right">Track online: {trackingUrl(s.trackingCode)}</div>
             </div>
           </div>
         )}

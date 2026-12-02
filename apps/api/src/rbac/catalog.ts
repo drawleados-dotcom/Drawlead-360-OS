@@ -247,6 +247,97 @@ export const PERMISSIONS: Perm[] = [
   { key: 'training.report.read', department: 'TRAINING', description: 'View Training & Coaching reports' },
   { key: 'training.settings.manage', department: 'TRAINING', description: 'Training settings: operations menu, assessments & certificates, tax, rooms' },
   { key: 'training.data.all', department: 'TRAINING', description: 'See every batch, session & learner (not just the ones you train)' },
+  // Property Services OS (cleaning, inspection, valuation, staging, caretaker, advisory… - product-gated)
+  { key: 'psvc.dashboard.view', department: 'PROPERTY_SERVICES', description: 'View the property services dashboard' },
+  { key: 'psvc.customer.read', department: 'PROPERTY_SERVICES', description: 'View customers & their job history' },
+  { key: 'psvc.customer.manage', department: 'PROPERTY_SERVICES', description: 'Add / edit customers' },
+  { key: 'psvc.job.read', department: 'PROPERTY_SERVICES', description: 'View service jobs & the team schedule' },
+  { key: 'psvc.job.manage', department: 'PROPERTY_SERVICES', description: 'Take requests, prepare quotes, record acceptance, schedule teams' },
+  { key: 'psvc.job.work', department: 'PROPERTY_SERVICES', description: 'Field team: start own jobs, tick the checklist, mark complete' },
+  { key: 'psvc.billing.read', department: 'PROPERTY_SERVICES', description: 'View job invoices & payments' },
+  { key: 'psvc.billing.manage', department: 'PROPERTY_SERVICES', description: 'Raise invoices from jobs & record payments' },
+  { key: 'psvc.settings.manage', department: 'PROPERTY_SERVICES', description: 'Services & prices, checklists, tax, working hours' },
+  { key: 'psvc.data.all', department: 'PROPERTY_SERVICES', description: 'See every job (not just the ones you are on)' },
+  // Computer & Programming OS (12 branded products, one module set - product-gated)
+  // Print & Production OS (printers, embroidery, promotional products, sign makers - product-gated)
+  { key: 'print.dashboard.view', department: 'PRINT', description: 'View the print & production dashboard' },
+  { key: 'print.customer.read', department: 'PRINT', description: 'View customers & their orders' },
+  { key: 'print.customer.manage', department: 'PRINT', description: 'Add / edit customers' },
+  { key: 'print.product.read', department: 'PRINT', description: 'View the price list' },
+  { key: 'print.product.manage', department: 'PRINT', description: 'Edit products, prices, quantity slabs & add-ons' },
+  { key: 'print.order.read', department: 'PRINT', description: 'View estimates & job tickets' },
+  { key: 'print.order.manage', department: 'PRINT', description: 'Prepare estimates, record approval, assign & move jobs, deliver' },
+  { key: 'print.order.work', department: 'PRINT', description: 'Production: upload proofs & files, move own jobs through the stages' },
+  { key: 'print.billing.read', department: 'PRINT', description: 'View order invoices & payments' },
+  { key: 'print.billing.manage', department: 'PRINT', description: 'Raise invoices from orders & record payments' },
+  { key: 'print.settings.manage', department: 'PRINT', description: 'Numbering, tax, stage names, payment details' },
+  { key: 'print.data.all', department: 'PRINT', description: 'See every job (not just the ones assigned to you)' },
+  { key: 'tech.dashboard.view', department: 'TECH', description: 'View the dashboard (figures limited to what you can see)' },
+  { key: 'tech.customer.read', department: 'TECH', description: 'View customers, contacts, notes, documents & history' },
+  { key: 'tech.customer.create', department: 'TECH', description: 'Add customers' },
+  { key: 'tech.customer.update', department: 'TECH', description: 'Edit customers, contacts, addresses & notes' },
+  { key: 'tech.customer.delete', department: 'TECH', description: 'Delete customers' },
+  { key: 'tech.lead.read', department: 'TECH', description: 'View leads & follow-ups' },
+  { key: 'tech.lead.create', department: 'TECH', description: 'Add leads' },
+  { key: 'tech.lead.update', department: 'TECH', description: 'Edit, assign, follow up, convert or reject leads' },
+  { key: 'tech.lead.delete', department: 'TECH', description: 'Delete leads' },
+  { key: 'tech.project.read', department: 'TECH', description: 'View projects' },
+  { key: 'tech.project.create', department: 'TECH', description: 'Create projects' },
+  { key: 'tech.project.update', department: 'TECH', description: 'Edit projects, members, progress & documents' },
+  { key: 'tech.project.delete', department: 'TECH', description: 'Delete projects' },
+  { key: 'tech.task.read', department: 'TECH', description: 'View tasks' },
+  { key: 'tech.task.create', department: 'TECH', description: 'Create and assign tasks' },
+  { key: 'tech.task.update', department: 'TECH', description: 'Edit tasks, change status, comment & attach files' },
+  { key: 'tech.task.delete', department: 'TECH', description: 'Delete tasks' },
+  { key: 'tech.employee.read', department: 'TECH', description: 'View employees & their profiles' },
+  { key: 'tech.employee.create', department: 'TECH', description: 'Register employees' },
+  { key: 'tech.employee.update', department: 'TECH', description: 'Edit employees, documents & assignments' },
+  { key: 'tech.employee.delete', department: 'TECH', description: 'Delete employees' },
+  { key: 'tech.team.read', department: 'TECH', description: 'View departments & teams' },
+  { key: 'tech.team.manage', department: 'TECH', description: 'Create departments & teams, set managers & members' },
+  { key: 'tech.attendance.self', department: 'TECH', description: 'Check in / out, breaks, request leave, own attendance' },
+  { key: 'tech.attendance.read', department: 'TECH', description: 'View attendance & leave of others' },
+  { key: 'tech.attendance.manage', department: 'TECH', description: 'Mark & correct attendance, approve leave' },
+  { key: 'tech.timesheet.submit', department: 'TECH', description: 'Fill and submit own timesheets' },
+  { key: 'tech.timesheet.read', department: 'TECH', description: 'View timesheets of others' },
+  { key: 'tech.timesheet.approve', department: 'TECH', description: 'Approve or reject timesheets' },
+  { key: 'tech.invoice.read', department: 'TECH', description: 'View invoices, payments & refunds' },
+  { key: 'tech.invoice.create', department: 'TECH', description: 'Create invoices' },
+  { key: 'tech.invoice.update', department: 'TECH', description: 'Edit, send & void invoices' },
+  { key: 'tech.invoice.delete', department: 'TECH', description: 'Delete draft invoices' },
+  { key: 'tech.payment.manage', department: 'TECH', description: 'Record payments, advances & refunds' },
+  { key: 'tech.expense.submit', department: 'TECH', description: 'Submit own expenses with receipts' },
+  { key: 'tech.expense.read', department: 'TECH', description: 'View all expenses' },
+  { key: 'tech.expense.manage', department: 'TECH', description: 'Record, edit & delete expenses, recurring expenses' },
+  { key: 'tech.expense.approve', department: 'TECH', description: 'Approve or reject submitted expenses' },
+  { key: 'tech.subscription.read', department: 'TECH', description: 'View customer subscriptions & service contracts' },
+  { key: 'tech.subscription.manage', department: 'TECH', description: 'Manage plans, subscriptions, renewals & recurring billing' },
+  { key: 'tech.report.read', department: 'TECH', description: 'View reports & analytics' },
+  { key: 'tech.report.export', department: 'TECH', description: 'Export reports (CSV, Excel, PDF)' },
+  { key: 'tech.settings.manage', department: 'TECH', description: 'Organisation profile, tax, invoice, project, task & notification settings' },
+  { key: 'tech.data.department', department: 'TECH', description: 'See records of your departments & teams (not only your own)' },
+  { key: 'tech.data.all', department: 'TECH', description: 'See every record in the organisation' },
+
+  // Consulting OS (which operations a workspace shows is set per sub-category in the OS Configuration Manager)
+  { key: 'consult.dashboard.view', department: 'CONSULTING', description: 'Open the workspace and its dashboard (figures limited to what you can see)' },
+  { key: 'consult.client.read', department: 'CONSULTING', description: 'View clients, their records, meetings, documents and history' },
+  { key: 'consult.client.manage', department: 'CONSULTING', description: 'Add and edit clients' },
+  { key: 'consult.client.delete', department: 'CONSULTING', description: 'Delete clients' },
+  { key: 'consult.record.read', department: 'CONSULTING', description: 'View operation records (assessments, listings, audits, tenders and so on)' },
+  { key: 'consult.record.create', department: 'CONSULTING', description: 'Create operation records' },
+  { key: 'consult.record.update', department: 'CONSULTING', description: 'Edit records, move their status, add notes and files' },
+  { key: 'consult.record.delete', department: 'CONSULTING', description: 'Delete operation records' },
+  { key: 'consult.record.approve', department: 'CONSULTING', description: 'Approve records (set a status that needs approval) created by someone else; you can never approve your own' },
+  { key: 'consult.project.read', department: 'CONSULTING', description: 'View projects and tasks' },
+  { key: 'consult.project.manage', department: 'CONSULTING', description: 'Create and edit projects and tasks, assign people' },
+  { key: 'consult.meeting.read', department: 'CONSULTING', description: 'View meetings and the calendar' },
+  { key: 'consult.meeting.manage', department: 'CONSULTING', description: 'Book, reschedule and complete meetings, write consultation notes' },
+  { key: 'consult.document.read', department: 'CONSULTING', description: 'View and download documents (the access set on each document still applies)' },
+  { key: 'consult.document.manage', department: 'CONSULTING', description: 'Upload, replace, categorise and delete documents, set who can open them' },
+  { key: 'consult.report.read', department: 'CONSULTING', description: 'View reports and analytics' },
+  { key: 'consult.report.export', department: 'CONSULTING', description: 'Export reports and operation registers (CSV / Excel)' },
+  { key: 'consult.settings.manage', department: 'CONSULTING', description: 'Organisation workspace settings: hide operations for this organisation' },
+  { key: 'consult.data.all', department: 'CONSULTING', description: 'See every record, meeting and project (not only your own)' },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -321,6 +412,43 @@ const TRAINING_OPS_READ = [
   'training.staff.read', 'training.learning.read', 'training.assessment.read', 'training.report.read', 'training.data.all',
 ];
 const TRAINING_ALL = ALL.filter((k) => k.startsWith('training.'));
+/** Non-financial Property Services OS visibility for generic managers. */
+const PSVC_OPS_READ = ['psvc.dashboard.view', 'psvc.customer.read', 'psvc.job.read', 'psvc.data.all'];
+const PSVC_ALL = ALL.filter((k) => k.startsWith('psvc.'));
+/** Print & Production OS. */
+const PRINT_ALL = ALL.filter((k) => k.startsWith('print.'));
+const PRINT_OPS_READ = ['print.dashboard.view', 'print.customer.read', 'print.product.read', 'print.order.read', 'print.data.all'];
+/** Computer & Programming OS. */
+const TECH_ALL = ALL.filter((k) => k.startsWith('tech.'));
+/** Non-financial visibility for generic managers. */
+const TECH_OPS_READ = [
+  'tech.dashboard.view', 'tech.customer.read', 'tech.lead.read', 'tech.project.read', 'tech.task.read',
+  'tech.employee.read', 'tech.team.read', 'tech.attendance.self', 'tech.attendance.read', 'tech.timesheet.submit',
+  'tech.timesheet.read', 'tech.expense.submit', 'tech.report.read', 'tech.data.all',
+];
+/** What every staff member does for themselves. */
+const TECH_SELF = [
+  'tech.dashboard.view', 'tech.attendance.self', 'tech.timesheet.submit', 'tech.expense.submit',
+];
+/** Delivery work: customers (read), projects and tasks. */
+const TECH_DELIVERY = [
+  ...TECH_SELF,
+  'tech.customer.read', 'tech.project.read', 'tech.task.read', 'tech.task.create', 'tech.task.update',
+  'tech.employee.read', 'tech.team.read',
+];
+/** Consulting OS. */
+const CONSULT_ALL = ALL.filter((k) => k.startsWith('consult.'));
+/** Non-financial visibility for generic managers. */
+const CONSULT_OPS_READ = [
+  'consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.project.read', 'consult.meeting.read',
+  'consult.document.read', 'consult.report.read', 'consult.data.all',
+];
+/** Client work a consultant does on their own clients, records and meetings. */
+const CONSULT_WORK = [
+  'consult.dashboard.view', 'consult.client.read', 'consult.client.manage', 'consult.record.read', 'consult.record.create',
+  'consult.record.update', 'consult.project.read', 'consult.project.manage', 'consult.meeting.read', 'consult.meeting.manage',
+  'consult.document.read', 'consult.document.manage', 'consult.report.read',
+];
 /** Everyday agency production work: projects + the task board. */
 const AGENCY_WORK = ['operations.project.read', 'operations.task.read', 'operations.task.manage'];
 
@@ -371,6 +499,10 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       ...RETAIL_OPS_READ,
       ...AUTO_OPS_READ,
       ...TRAINING_OPS_READ,
+      ...PSVC_OPS_READ,
+      ...TECH_OPS_READ,
+      ...PRINT_OPS_READ,
+      ...CONSULT_OPS_READ,
     ],
   },
   {
@@ -419,6 +551,13 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'auto.dashboard.view', 'auto.customer.read', 'auto.jobcard.read', 'auto.parts.read', 'auto.billing.read', 'auto.billing.manage', 'auto.data.all',
       'training.dashboard.view', 'training.learner.read', 'training.course.read', 'training.billing.read', 'training.billing.manage',
       'training.report.read', 'training.data.all',
+      'psvc.dashboard.view', 'psvc.customer.read', 'psvc.job.read', 'psvc.billing.read', 'psvc.billing.manage', 'psvc.data.all',
+      ...TECH_SELF, 'tech.customer.read', 'tech.project.read', 'tech.employee.read', 'tech.timesheet.read',
+      'tech.invoice.read', 'tech.invoice.create', 'tech.invoice.update', 'tech.invoice.delete', 'tech.payment.manage',
+      'tech.expense.read', 'tech.expense.manage', 'tech.expense.approve',
+      'tech.subscription.read', 'tech.subscription.manage', 'tech.report.read', 'tech.report.export', 'tech.data.all',
+      'print.dashboard.view', 'print.customer.read', 'print.order.read', 'print.billing.read', 'print.billing.manage', 'print.data.all',
+      'consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.report.read', 'consult.report.export', 'consult.data.all',
     ],
   },
   {
@@ -427,7 +566,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
       ...READS.filter(
-        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && !k.startsWith('training.') && k !== 'hr.payroll.read',
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && !k.startsWith('psvc.') && !k.startsWith('tech.') && !k.startsWith('print.') && !k.startsWith('consult.') && !k.startsWith('training.') && k !== 'hr.payroll.read',
       ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
@@ -444,6 +583,11 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'operations.inventory.read',
       // Real Estate OS: front-office staff see listings and the visit calendar.
       'realestate.dashboard.view', 'realestate.property.read', 'realestate.visit.read',
+      // Computer & Programming OS: own tasks & projects, attendance, leave, timesheets, expense claims.
+      ...TECH_SELF, 'tech.project.read', 'tech.task.read', 'tech.task.update', 'tech.team.read',
+      // Consulting OS: their own records, tasks and meetings; documents they may open.
+      'consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.update', 'consult.project.read',
+      'consult.meeting.read', 'consult.document.read',
     ],
   },
   // Real Estate OS only (see PRODUCT_ONLY_ROLES)
@@ -855,6 +999,206 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Spare parts store: parts list, prices, stock in, adjustments and low-stock alerts.',
     permissions: ['auto.dashboard.view', 'auto.parts.read', 'auto.parts.manage', 'auto.jobcard.read', 'auto.data.all', 'operations.inventory.read', 'operations.inventory.manage'],
   },
+  // Property Services OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Service Manager',
+    slug: 'service-manager',
+    description: 'Runs the service business: requests, quotes, team schedule, jobs, billing and settings.',
+    permissions: [
+      ...PSVC_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+      'operations.inventory.read', 'operations.inventory.manage',
+      'finance.invoice.read', 'finance.payment.read', 'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.employee.manage', 'hr.attendance.read', 'hr.attendance.manage',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Service Coordinator',
+    slug: 'service-coordinator',
+    description: 'Front office: takes requests, prepares quotes, records acceptance, schedules the field team and bills customers.',
+    permissions: [
+      'psvc.dashboard.view', 'psvc.customer.read', 'psvc.customer.manage', 'psvc.job.read', 'psvc.job.manage',
+      'psvc.billing.read', 'psvc.billing.manage', 'psvc.data.all',
+      'sales.customer.read', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+    ],
+  },
+  {
+    name: 'Field Technician',
+    slug: 'field-technician',
+    description: 'On site: sees own jobs, starts them, ticks the checklist and marks them complete.',
+    permissions: ['psvc.dashboard.view', 'psvc.job.read', 'psvc.job.work'],
+  },
+  // Print & Production OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Shop Manager',
+    slug: 'print-manager',
+    description: 'Runs the shop: price list, estimates, job tickets, production, delivery, billing and settings.',
+    permissions: [
+      ...PRINT_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+      'operations.inventory.read', 'operations.inventory.manage',
+      'finance.invoice.read', 'finance.payment.read', 'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.employee.manage', 'hr.attendance.read', 'hr.attendance.manage',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Front Desk / Estimator',
+    slug: 'print-front-desk',
+    description: 'Takes orders: customers, estimates, approvals, proofs, delivery and billing.',
+    permissions: [
+      'print.dashboard.view', 'print.customer.read', 'print.customer.manage', 'print.product.read',
+      'print.order.read', 'print.order.manage', 'print.order.work', 'print.billing.read', 'print.billing.manage', 'print.data.all',
+      'sales.customer.read', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update',
+    ],
+  },
+  {
+    name: 'Designer (pre-press)',
+    slug: 'prepress-designer',
+    description: 'Artwork, proofs, pre-press / digitising and print-ready files for every job.',
+    permissions: ['print.dashboard.view', 'print.customer.read', 'print.product.read', 'print.order.read', 'print.order.work', 'print.data.all'],
+  },
+  {
+    name: 'Machine Operator',
+    slug: 'print-operator',
+    description: 'Production floor: sees the jobs assigned to them and moves them through production and finishing.',
+    permissions: ['print.dashboard.view', 'print.order.read', 'print.order.work'],
+  },
+  // Consulting OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Practice Manager',
+    slug: 'practice-manager',
+    description: 'Runs the practice: every client, operation record, project, meeting and document, reports and the workspace settings.',
+    permissions: [
+      ...CONSULT_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+      'operations.project.read', 'operations.task.read', 'operations.task.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.attendance.read', 'management.report.read',
+    ],
+  },
+  {
+    name: 'Consultant',
+    slug: 'consultant',
+    description: 'Works with clients: their own records, meetings, projects and documents; adds clients and leads.',
+    permissions: [
+      ...CONSULT_WORK,
+      'sales.dashboard.view', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read',
+      'finance.expense.read', 'hr.employee.read',
+    ],
+  },
+  {
+    name: 'Associate',
+    slug: 'consulting-associate',
+    description: 'Supports engagements: works on the records and tasks assigned to them, sees meetings and shared documents.',
+    permissions: [
+      'consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update',
+      'consult.project.read', 'consult.meeting.read', 'consult.document.read', 'hr.employee.read',
+    ],
+  },
+  // Legal & Accounting OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Managing Partner',
+    slug: 'managing-partner',
+    description: 'Runs the firm: every client, engagement, case, accounting entry, document and compliance item; approves; reports, team and workspace settings.',
+    permissions: [
+      ...CONSULT_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+      'operations.project.read', 'operations.task.read', 'operations.task.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.payment.manage',
+      'finance.expense.read', 'finance.expense.manage', 'finance.budget.read',
+      'hr.employee.read', 'hr.attendance.read', 'management.report.read',
+    ],
+  },
+  {
+    name: 'Lawyer / Accountant',
+    slug: 'fee-earner',
+    description: 'Fee earner (lawyer, accountant, tax adviser, auditor, notary): their own clients, engagements, cases and deadlines; approves the work of colleagues.',
+    permissions: [
+      ...CONSULT_WORK, 'consult.record.approve', 'consult.report.export',
+      'sales.dashboard.view', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read',
+      'finance.invoice.read', 'finance.expense.read', 'hr.employee.read',
+    ],
+  },
+  {
+    name: 'Paralegal / Assistant',
+    slug: 'paralegal',
+    description: 'Prepares work: records, tasks and documents assigned to them; cannot approve or delete.',
+    permissions: [
+      'consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update',
+      'consult.project.read', 'consult.meeting.read', 'consult.document.read', 'consult.document.manage', 'hr.employee.read',
+    ],
+  },
+  {
+    name: 'Compliance Officer',
+    slug: 'compliance-officer',
+    description: 'Sees every record to check compliance and risk, signs off compliance items, reads the audit log and exports reports.',
+    permissions: [
+      ...CONSULT_OPS_READ, 'consult.record.create', 'consult.record.update', 'consult.record.approve',
+      'consult.report.export', 'platform.audit.read', 'hr.employee.read',
+    ],
+  },
+  // Computer & Programming OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Branch Manager',
+    slug: 'tech-branch-manager',
+    description: 'Runs a branch: customers, leads, projects, tasks, people, attendance, timesheets, billing and reports. Give a branch-scoped login to limit it to that branch.',
+    permissions: [
+      ...TECH_ALL.filter((k) => k !== 'tech.settings.manage' && !k.endsWith('.delete')),
+      'platform.member.manage', 'platform.audit.read',
+    ],
+  },
+  {
+    name: 'Department Manager',
+    slug: 'department-manager',
+    description: 'Runs their departments: the people, projects, tasks, attendance, leave, timesheets and expenses of their departments and teams.',
+    permissions: [
+      ...TECH_DELIVERY,
+      'tech.lead.read', 'tech.project.create', 'tech.project.update', 'tech.team.manage',
+      'tech.attendance.read', 'tech.attendance.manage', 'tech.timesheet.read', 'tech.timesheet.approve',
+      'tech.expense.approve', 'tech.report.read', 'tech.data.department',
+    ],
+  },
+  {
+    name: 'Project Manager',
+    slug: 'tech-project-manager',
+    description: 'Runs projects: plan, members, tasks, progress and documents; approves timesheets on their projects.',
+    permissions: [
+      ...TECH_DELIVERY,
+      'tech.lead.read', 'tech.customer.update', 'tech.project.create', 'tech.project.update', 'tech.task.delete',
+      'tech.timesheet.read', 'tech.timesheet.approve', 'tech.invoice.read', 'tech.report.read',
+    ],
+  },
+  {
+    name: 'Team Leader',
+    slug: 'team-leader',
+    description: 'Leads a team: assigns and follows up tasks, sees the team’s attendance and approves its timesheets.',
+    permissions: [
+      ...TECH_DELIVERY,
+      'tech.attendance.read', 'tech.timesheet.read', 'tech.timesheet.approve', 'tech.data.department',
+    ],
+  },
+  {
+    name: 'HR Manager',
+    slug: 'hr-manager',
+    description: 'People: employees, documents, departments & teams, attendance, leave, timesheets and HR reports.',
+    permissions: [
+      ...TECH_SELF,
+      'tech.employee.read', 'tech.employee.create', 'tech.employee.update', 'tech.employee.delete',
+      'tech.team.read', 'tech.team.manage', 'tech.attendance.read', 'tech.attendance.manage',
+      'tech.timesheet.read', 'tech.timesheet.approve', 'tech.project.read', 'tech.report.read', 'tech.report.export',
+      'tech.data.all', 'platform.member.manage',
+    ],
+  },
   // Health OS only (see PRODUCT_ONLY_ROLES)
   {
     name: 'Doctor',
@@ -867,6 +1211,27 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'health.prescription.read', 'health.prescription.write',
       'health.lab.read', 'health.lab.order', 'health.pharmacy.read',
       'health.ipd.read', 'health.ipd.manage',
+    ],
+  },
+  {
+    name: 'Wellness Practitioner',
+    slug: 'wellness-practitioner',
+    description: 'Manages client profiles, session schedules and wellness progress notes.',
+    permissions: [
+      'health.dashboard.view', 'health.patient.read', 'health.patient.manage',
+      'health.appointment.read', 'health.appointment.manage', 'health.doctor.read', 'health.doctor.manage',
+      'health.emr.read', 'health.emr.write', 'health.report.read', 'health.privacy.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.payment.manage',
+    ],
+  },
+  {
+    name: 'Wellness Coach',
+    slug: 'wellness-coach',
+    description: 'Supports clients with scheduled coaching sessions and progress notes.',
+    permissions: [
+      'health.dashboard.view', 'health.patient.read', 'health.patient.manage',
+      'health.appointment.read', 'health.appointment.manage', 'health.doctor.read',
+      'health.emr.read', 'health.emr.write', 'health.report.read', 'health.privacy.manage',
     ],
   },
   {
@@ -912,6 +1277,184 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     slug: 'patient',
     description: 'Patient portal: own appointments, prescriptions, lab reports and bills only.',
     permissions: ['portal.view'],
+  },
+  {
+    // Manufacturing OS only (see PRODUCT_ONLY_ROLES)
+    name: 'Manufacturing Manager',
+    slug: 'manufacturing-manager',
+    description: 'Oversees production, inventory, quality, equipment, team access and operational reporting for the manufacturing business.',
+    permissions: [
+      ...CONSULT_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.customer.read', 'sales.customer.manage',
+      'operations.project.read', 'operations.task.read', 'operations.task.manage',
+      'finance.invoice.read', 'finance.invoice.manage', 'finance.payment.read', 'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.attendance.read', 'management.report.read',
+    ],
+  },
+  {
+    name: 'Production Planner',
+    slug: 'production-planner',
+    description: 'Plans production, schedules work centers and maintains sales order and work order records.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export', 'operations.project.read', 'operations.task.read', 'operations.task.manage'],
+  },
+  {
+    name: 'Shop Floor Operator',
+    slug: 'shop-floor-operator',
+    description: 'Updates assigned shop-floor work orders, quantities, production stages and downtime records.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.project.read', 'consult.data.all'],
+  },
+  {
+    name: 'Quality Inspector',
+    slug: 'quality-inspector',
+    description: 'Records incoming, in-process and finished-product inspections, defects and corrective actions.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.record.approve', 'consult.report.read', 'consult.data.all'],
+  },
+  {
+    name: 'Inventory Manager',
+    slug: 'inventory-manager',
+    description: 'Maintains material, warehouse, supplier, procurement and stock movement records.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.record.approve', 'consult.report.read', 'consult.data.all'],
+  },
+  {
+    name: 'Maintenance Technician',
+    slug: 'maintenance-technician',
+    description: 'Maintains equipment profiles, preventive maintenance, breakdown and repair records.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all'],
+  },
+  {
+    // Architecture & Engineering OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Architecture Project Manager',
+    slug: 'ae-project-manager',
+    description: 'Coordinates architecture and engineering projects, teams, tasks, budgets and approvals.',
+    permissions: [...CONSULT_ALL, 'operations.dashboard.view', 'operations.project.read', 'operations.project.manage', 'operations.task.read', 'operations.task.manage', 'operations.inventory.read', 'operations.inventory.manage', 'hr.employee.read', 'finance.budget.read', 'management.report.read'],
+  },
+  {
+    name: 'Architect', slug: 'ae-architect', description: 'Prepares and reviews architectural designs and technical documentation.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.record.approve', 'consult.report.export'],
+  },
+  {
+    name: 'Civil Engineer', slug: 'ae-civil-engineer', description: 'Manages civil and structural drawings, site inspections and technical reviews.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.record.approve', 'operations.project.read', 'operations.task.read', 'operations.task.manage'],
+  },
+  {
+    name: 'Site Supervisor', slug: 'ae-site-supervisor', description: 'Updates site activities, inspection checklists and field progress.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'operations.project.read', 'operations.task.read', 'operations.task.manage'],
+  },
+  {
+    name: 'Quantity Surveyor', slug: 'ae-quantity-surveyor', description: 'Prepares bills of quantities, estimates, project cost reports and budget reviews.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export', 'finance.budget.read', 'operations.project.read'],
+  },
+  {
+    name: 'Procurement Officer', slug: 'ae-procurement-officer', description: 'Tracks material purchase requests, suppliers, purchase orders and deliveries.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'operations.inventory.read', 'operations.inventory.manage', 'operations.project.read'],
+  },
+  {
+    // Event & Business Service OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Business Manager',
+    slug: 'eb-manager',
+    description: 'Runs the business: every inquiry, booking, event or job, resource, quote and invoice; reports, team and workspace settings.',
+    permissions: [...CONSULT_ALL, 'sales.dashboard.view', 'sales.lead.read', 'sales.customer.read', 'hr.employee.read', 'finance.invoice.read', 'finance.payment.read', 'finance.expense.read', 'management.report.read'],
+  },
+  {
+    name: 'Event / Service Coordinator', slug: 'eb-coordinator',
+    description: 'Handles their own clients: inquiries, bookings, events and jobs, resources and documents; approves the work of colleagues.',
+    permissions: [...CONSULT_WORK, 'consult.record.approve', 'consult.report.export'],
+  },
+  {
+    name: 'Front Desk / Reservations', slug: 'eb-front-desk',
+    description: 'Takes inquiries and bookings, checks availability and updates booking status; cannot delete or approve.',
+    permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.client.manage', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.meeting.read', 'consult.meeting.manage', 'consult.document.read'],
+  },
+  {
+    name: 'Accounts', slug: 'eb-accounts',
+    description: 'Keeps quotes, invoices, deposits and payments up to date and exports registers.',
+    permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.report.read', 'consult.report.export', 'finance.invoice.read', 'finance.payment.read'],
+  },
+  {
+    // Security & Investigation OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Security Manager', slug: 'security-manager',
+    description: 'Oversees clients, contracts, sites, incidents, inspections, personnel assignments and reports.',
+    permissions: [...CONSULT_ALL, 'sales.dashboard.view', 'sales.lead.read', 'sales.customer.read', 'hr.employee.read', 'finance.invoice.read', 'finance.payment.read', 'management.report.read'],
+  },
+  {
+    name: 'Security Coordinator', slug: 'security-coordinator',
+    description: 'Coordinates client enquiries, site visits, security jobs, inspections and assigned personnel.',
+    permissions: [...CONSULT_WORK, 'consult.record.approve', 'consult.report.export'],
+  },
+  {
+    name: 'Security Officer', slug: 'security-officer',
+    description: 'Updates assigned patrols, site visits, incident logs and field handovers.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read'],
+  },
+  {
+    name: 'Safety Officer', slug: 'safety-officer',
+    description: 'Records workplace safety inspections, findings, corrective actions and closure evidence.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.report.read'],
+  },
+  {
+    // Employment Activities OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Employment Manager', slug: 'employment-manager',
+    description: 'Oversees clients, assignments, projects, candidates, vacancies, interviews, documents and reports.',
+    permissions: [...CONSULT_ALL, 'sales.dashboard.view', 'sales.lead.read', 'sales.customer.read', 'hr.employee.read', 'finance.invoice.read', 'finance.payment.read', 'management.report.read'],
+  },
+  {
+    name: 'Recruiter', slug: 'recruiter',
+    description: 'Manages candidates, applications, vacancies, interview scheduling and client follow-ups.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export'],
+  },
+  {
+    name: 'HR Consultant', slug: 'hr-consultant',
+    description: 'Delivers HR and employment services, client assignments, documents and assessments.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export'],
+  },
+  {
+    name: 'Employment Coordinator', slug: 'employment-coordinator',
+    description: 'Keeps calendars, tasks, documents and interview logistics up to date for the team.',
+    permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.document.manage', 'consult.meeting.read', 'consult.meeting.manage'],
+  },
+  {
+    // Repair OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Repair Manager', slug: 'repair-manager',
+    description: 'Runs the workshop: job cards, technicians, estimates and billing, spare parts, visits and AMC contracts.',
+    permissions: [...CONSULT_ALL, 'sales.dashboard.view', 'sales.lead.read', 'sales.customer.read', 'finance.invoice.read', 'finance.payment.read', 'management.report.read'],
+  },
+  {
+    name: 'Repair Technician', slug: 'repair-technician',
+    description: 'Diagnoses and repairs items, updates job cards, uses spare parts and completes service visits.',
+    permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.document.read', 'consult.meeting.read'],
+  },
+  {
+    name: 'Front Desk Executive', slug: 'repair-front-desk',
+    description: 'Registers customers and items, opens job cards, sends estimates, collects payments and books visits.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export'],
+  },
+  {
+    name: 'Storekeeper', slug: 'repair-storekeeper',
+    description: 'Maintains spare parts stock, reorder levels, suppliers and bin locations.',
+    permissions: ['consult.dashboard.view', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read'],
+  },
+  {
+    // Organizations & Others OS only (see PRODUCT_ONLY_ROLES).
+    name: 'Organization Manager', slug: 'organization-manager',
+    description: 'Runs the organization: members, memberships and dues, events, fundraising, programs and reports.',
+    permissions: [...CONSULT_ALL, 'sales.dashboard.view', 'sales.lead.read', 'sales.customer.read', 'finance.invoice.read', 'finance.payment.read', 'management.report.read'],
+  },
+  {
+    name: 'Membership Coordinator', slug: 'membership-coordinator',
+    description: 'Maintains the member directory, renewals, dues collection and member follow-ups.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export'],
+  },
+  {
+    name: 'Fundraising Coordinator', slug: 'fundraising-coordinator',
+    description: 'Manages donors, sponsors, contributions, campaigns and donor acknowledgements.',
+    permissions: [...CONSULT_WORK, 'consult.data.all', 'consult.report.export'],
+  },
+  {
+    name: 'Event Coordinator', slug: 'event-coordinator',
+    description: 'Plans meetings and events, tracks attendance and keeps event tasks on schedule.',
+    permissions: ['consult.dashboard.view', 'consult.client.read', 'consult.record.read', 'consult.record.create', 'consult.record.update', 'consult.data.all', 'consult.document.read', 'consult.document.manage', 'consult.meeting.read', 'consult.meeting.manage'],
   },
   {
     // Construction OS + Real Estate OS + Advertising & Marketing OS + Agriculture OS buyers (see PRODUCT_ONLY_ROLES).

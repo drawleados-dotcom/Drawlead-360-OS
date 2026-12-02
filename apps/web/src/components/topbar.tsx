@@ -1,14 +1,16 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { LayoutGrid, LogOut, Search } from 'lucide-react';
+import { LayoutGrid, LogOut, Menu, Search } from 'lucide-react';
 import { useSession } from '@/lib/session';
 import { BusinessSwitcher } from './business-switcher';
 import { NotificationBell } from './notification-bell';
 import { TimeClock } from './time-clock';
+import { useNavState } from '@/lib/nav-state';
 
 export function Topbar() {
   const { user, logout } = useSession();
+  const { setMobileOpen } = useNavState();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -26,13 +28,21 @@ export function Topbar() {
   const isDemo = !!user?.email.endsWith('@drawlead.os') && !user.isSuperAdmin;
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-6">
-      <div className="flex items-center gap-4">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 md:gap-4 md:px-6 print:hidden">
+      <div className="flex min-w-0 items-center gap-2 md:gap-4">
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden"
+          aria-label="Open menu"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
         <BusinessSwitcher />
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="relative hidden md:block">
+      <div className="flex shrink-0 items-center gap-3">
+        <div className="relative hidden lg:block">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             placeholder="Search…"

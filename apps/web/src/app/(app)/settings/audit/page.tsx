@@ -49,30 +49,32 @@ export default function AuditPage() {
         ) : rows.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-400">No activity yet.</div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
-                <th className="px-5 py-3 font-medium">Action</th>
-                <th className="px-5 py-3 font-medium">Entity</th>
-                <th className="px-5 py-3 font-medium">Actor</th>
-                <th className="px-5 py-3 font-medium">When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-b border-slate-50 last:border-0">
-                  <td className="px-5 py-3 font-medium text-slate-800">{r.action}</td>
-                  <td className="px-5 py-3 text-slate-600">{r.entityType}</td>
-                  <td className="px-5 py-3 text-slate-600">
-                    {r.actor ? `${r.actor.firstName} ${r.actor.lastName}` : 'System'}
-                  </td>
-                  <td className="px-5 py-3 text-slate-500">
-                    {new Date(r.createdAt).toLocaleString()}
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                  <th className="px-5 py-3 font-medium">Action</th>
+                  <th className="px-5 py-3 font-medium">Entity</th>
+                  <th className="px-5 py-3 font-medium">Actor</th>
+                  <th className="px-5 py-3 font-medium">When</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-b border-slate-50 last:border-0">
+                    <td className="px-5 py-3 font-medium text-slate-800">{r.action}</td>
+                    <td className="px-5 py-3 text-slate-600">{r.entityType}</td>
+                    <td className="px-5 py-3 text-slate-600">
+                      {r.actor ? `${r.actor.firstName} ${r.actor.lastName}` : 'System'}
+                    </td>
+                    <td className="px-5 py-3 text-slate-500">
+                      {new Date(r.createdAt).toLocaleString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
     </div>

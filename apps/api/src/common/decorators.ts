@@ -16,7 +16,8 @@ export const RequirePermissions = (...keys: string[]) =>
 
 /** Restricts a controller/route to businesses with an industry product. */
 export const PRODUCT_KEY = 'requiredProduct';
-export const RequireProduct = (product: string) => SetMetadata(PRODUCT_KEY, product);
+/** The route needs one of these products (any one is enough). */
+export const RequireProduct = (...products: string[]) => SetMetadata(PRODUCT_KEY, products);
 
 /** Injects the authenticated user. */
 export const CurrentUser = createParamDecorator(

@@ -102,8 +102,18 @@ export function Columns({
         ))}
       </div>
       <div className="mt-1.5 flex gap-1.5 sm:gap-3">
-        {rows.map((r) => (
-          <div key={String(r.label)} className="flex-1 text-center text-[10px] text-slate-400">{String(r.label)}</div>
+        {/* min-w-0 lets the labels shrink with the bars; on phones a long
+            series shows every other label so they don't run off the screen */}
+        {rows.map((r, i) => (
+          <div
+            key={String(r.label)}
+            className={cn(
+              'min-w-0 flex-1 whitespace-nowrap text-center text-[10px] text-slate-400',
+              rows.length > 7 && i % 2 === 1 && 'max-sm:invisible',
+            )}
+          >
+            {String(r.label)}
+          </div>
         ))}
       </div>
       {series.length > 1 && (

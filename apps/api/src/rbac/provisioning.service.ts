@@ -27,6 +27,9 @@ export interface CreateBusinessParams {
   country?: string;
   branchName?: string;
   branchCode?: string;
+  branchCity?: string;
+  branchState?: string;
+  branchAddress?: string;
 }
 
 @Injectable()
@@ -89,6 +92,9 @@ export class ProvisioningService {
         businessId: business.id,
         name: params.branchName ?? 'Main Branch',
         code: params.branchCode ?? 'MAIN',
+        city: params.branchCity ?? null,
+        state: params.branchState ?? null,
+        address: params.branchAddress ?? null,
         isPrimary: true,
       },
     });

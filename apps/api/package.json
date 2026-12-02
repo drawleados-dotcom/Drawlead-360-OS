@@ -14,8 +14,14 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "ts-node prisma/seed.ts",
+    "prisma:reset-food-beverage-demo": "ts-node prisma/reset-food-beverage-demo.ts",
+    "prisma:reset-animals-demo": "ts-node prisma/reset-animals-demo.ts",
+    "prisma:reset-employment-activities-demo": "ts-node prisma/reset-employment-activities-demo.ts",
+    "prisma:reset-organizations-demo": "ts-node prisma/reset-organizations-demo.ts",
+    "prisma:reset-repair-demo": "ts-node prisma/reset-repair-demo.ts",
     "db:rls": "ts-node prisma/apply-rls.ts",
-    "training:demo:reset": "ts-node prisma/reset-training-demo.ts"
+    "training:demo:reset": "ts-node prisma/reset-training-demo.ts",
+    "test:training": "node scripts/training-smoke.cjs"
   },
   "prisma": {
     "schema": "prisma/schema.prisma"
