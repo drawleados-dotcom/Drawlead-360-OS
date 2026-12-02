@@ -7,8 +7,8 @@ import { Plus } from 'lucide-react';
 import { Paged, RecordRow, RecordSchema, displayValue, TONE_DOT, useConsultingWorkspace } from '@/lib/consulting';
 import { useSession } from '@/lib/session';
 import { cn } from '@/lib/cn';
-import { Button, Select } from '@/components/ui';
-import { ErrorNote, fmtDate, Pagination, StateCard, Table, Td, useApiData, useMoney } from '@/components/kit';
+import { Button, Card, Select } from '@/components/ui';
+import { ErrorNote, fmtDate, Pagination, StateCard, Td, useApiData, useMoney } from '@/components/kit';
 import { ExportButtons, OpGate, OpTitle, PersonSelect, SearchBox, StatusPill, useDebounced, useLookups } from '@/components/consulting/shared';
 import { RecordFormModal } from '@/components/consulting/record-form';
 import { RecordDrawer } from '@/components/consulting/record-drawer';
@@ -150,19 +150,62 @@ function RecordsView({ opKey, label, icon, description }: { opKey: string; label
       <StateCard loading={loading && !data} error={error} forbidden={forbidden} empty={!!data && data.total === 0} emptyText={term || status || state || clientId || ownerId ? 'No records match these filters.' : `No ${label.toLowerCase()} yet.`}>
         {data && sch && (
           <div className="space-y-3">
-            <Table head={['Ref', sch.titleLabel, ...(sch.client !== 'none' ? ['Client'] : []), ...columns.map((c) => c.label), 'Owner', ...(sch.dueLabel ? [sch.dueLabel] : []), 'Status']}>
+            {/* Phones: stacked cards — no sideways scrolling. */}
+            <ul className="space-y-2 md:hidden">
               {data.rows.map((r) => (
-                <tr key={r.id} onClick={() => open(r.id)} className="cursor-pointer hover:bg-slate-50">
-                  <Td className="whitespace-nowrap font-mono text-xs text-slate-500">{r.ref}</Td>
-                  <Td className="max-w-[260px] truncate font-medium text-slate-800">{r.title}</Td>
-                  {sch.client !== 'none' && <Td className="max-w-[180px] truncate">{r.customer?.name ?? '—'}</Td>}
-                  {columns.map((c) => <Td key={c.key} className="max-w-[180px] truncate">{displayValue(c, r.data[c.key], money)}</Td>)}
-                  <Td className="whitespace-nowrap">{r.owner?.name ?? '—'}</Td>
-                  {sch.dueLabel && <Td className={cn('whitespace-nowrap', r.overdue && 'font-medium text-red-600')}>{fmtDate(r.dueDate)}</Td>}
-                  <Td><StatusPill schema={sch} status={r.status} /></Td>
-                </tr>
+                <li key={r.id}>
+                  <button type="button" onClick={() => open(r.id)} className="w-full rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm hover:bg-slate-50">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs text-slate-500">{r.ref}</span>
+                      <StatusPill schema={sch} status={r.status} />
+                    </div>
+                    <div className="mt-1 break-words font-medium text-slate-800">{r.title}</div>
+                    <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                      {sch.client !== 'none' && <CardField label="Client" value={r.customer?.name ?? '—'} />}
+                      {columns.slice(0, 3).map((c) => <CardField key={c.key} label={c.label} value={displayValue(c, r.data[c.key], money)} />)}
+                      <CardField label="Owner" value={r.owner?.name ?? '—'} />
+                      {sch.dueLabel && <CardField label={sch.dueLabel} value={fmtDate(r.dueDate)} danger={r.overdue} />}
+                    </dl>
+                  </button>
+                </li>
               ))}
-            </Table>
+            </ul>
+
+            {/* Tablet & desktop: fixed layout so every column fits the card width; extra columns show from lg/xl. */}
+            <Card className="hidden overflow-hidden md:block">
+              <table className="w-full table-fixed text-sm">
+                <thead>
+                  <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                    <th className="w-24 px-3 py-3 font-medium">Ref</th>
+                    <th className="w-[22%] truncate px-3 py-3 font-medium">{sch.titleLabel}</th>
+                    {sch.client !== 'none' && <th className="truncate px-3 py-3 font-medium">Client</th>}
+                    {columns.map((c, i) => <th key={c.key} title={c.label} className={cn('truncate px-3 py-3 font-medium', colVis(i))}>{c.label}</th>)}
+                    <th className="hidden truncate px-3 py-3 font-medium xl:table-cell">Owner</th>
+                    {sch.dueLabel && <th title={sch.dueLabel} className="w-28 truncate px-3 py-3 font-medium">{sch.dueLabel}</th>}
+                    <th className="w-32 px-3 py-3 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="[&>tr:last-child]:border-0 [&>tr]:border-b [&>tr]:border-slate-50">
+                  {data.rows.map((r) => {
+                    const client = r.customer?.name ?? '—';
+                    return (
+                      <tr key={r.id} onClick={() => open(r.id)} className="cursor-pointer hover:bg-slate-50">
+                        <Td className="truncate px-3 font-mono text-xs text-slate-500">{r.ref}</Td>
+                        <Td title={r.title} className="truncate px-3 font-medium text-slate-800">{r.title}</Td>
+                        {sch.client !== 'none' && <Td title={client} className="truncate px-3">{client}</Td>}
+                        {columns.map((c, i) => {
+                          const v = displayValue(c, r.data[c.key], money);
+                          return <Td key={c.key} title={v} className={cn('truncate px-3', colVis(i))}>{v}</Td>;
+                        })}
+                        <Td className="hidden truncate px-3 xl:table-cell">{r.owner?.name ?? '—'}</Td>
+                        {sch.dueLabel && <Td className={cn('truncate px-3', r.overdue && 'font-medium text-red-600')}>{fmtDate(r.dueDate)}</Td>}
+                        <Td className="px-3"><StatusPill schema={sch} status={r.status} /></Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </Card>
             <Pagination page={data.page} pages={data.pages} total={data.total} onPage={setPage} />
           </div>
         )}
@@ -172,6 +215,20 @@ function RecordsView({ opKey, label, icon, description }: { opKey: string; label
         <RecordFormModal opKey={opKey} opLabel={label} schema={sch} onClose={() => setCreating(false)} onSaved={(id) => { setCreating(false); void reload(); open(id); }} />
       )}
       {openId && <RecordDrawer id={openId} onClose={() => open(null)} onChanged={() => void reload()} />}
+    </div>
+  );
+}
+
+/** Schema columns: first one from md, second from lg, the rest from xl — keeps the table inside the screen. */
+function colVis(i: number) {
+  return i === 0 ? '' : i === 1 ? 'hidden lg:table-cell' : 'hidden xl:table-cell';
+}
+
+function CardField({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-slate-400">{label}</dt>
+      <dd className={cn('truncate text-slate-700', danger && 'font-medium text-red-600')}>{value}</dd>
     </div>
   );
 }
