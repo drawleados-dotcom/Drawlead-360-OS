@@ -19,7 +19,7 @@ export function DailyBars({ title, unit, points }: { title: string; unit: string
   const active = hover === null ? null : points[hover];
 
   return (
-    <div>
+    <div className="relative">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
         <span className="text-xs text-slate-500">
@@ -65,23 +65,26 @@ export function DailyBars({ title, unit, points }: { title: string; unit: string
         <span>Today</span>
       </div>
 
-      <table className="sr-only">
-        <caption>{title}</caption>
-        <thead>
-          <tr>
-            <th>Day</th>
-            <th>{unit}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map((p) => (
-            <tr key={p.day}>
-              <td>{p.day}</td>
-              <td>{p.value}</td>
+      {/* A <table> never shrinks below its rows, so the 1px sr-only box goes on a div. */}
+      <div className="sr-only">
+        <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>{unit}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.day}>
+                <td>{p.day}</td>
+                <td>{p.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
