@@ -2,6 +2,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, TenantContext } from '../common/types';
@@ -21,12 +22,28 @@ export class AccessService {
     businessId: string,
     branchId?: string | null,
   ): Promise<TenantContext> {
-    const business = await this.prisma.business.findUnique({
-      where: { id: businessId },
-      select: { id: true, accountId: true, industryKey: true },
-    });
+    const [business, actor] = await Promise.all([
+      this.prisma.business.findUnique({
+        where: { id: businessId },
+        select: { id: true, accountId: true, industryKey: true, status: true, account: { select: { status: true } } },
+      }),
+      this.prisma.user.findUnique({ where: { id: user.id }, select: { status: true } }),
+    ]);
+    // Access tokens live for minutes; this makes a platform suspension take effect on the next request.
+    if (!actor || actor.status !== 'ACTIVE') {
+      throw new UnauthorizedException('This login is not active');
+    }
     if (!business) {
       throw new NotFoundException('Business not found');
+    }
+    if (
+      !user.isSuperAdmin &&
+      (business.status === 'SUSPENDED' ||
+        business.status === 'ARCHIVED' ||
+        business.account.status === 'SUSPENDED' ||
+        business.account.status === 'CANCELLED')
+    ) {
+      throw new ForbiddenException('This workspace has been suspended by the platform administrator');
     }
 
     const memberships = await this.prisma.membership.findMany({

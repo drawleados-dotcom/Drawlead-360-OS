@@ -65,18 +65,25 @@ export class ConsultingAccess {
   }
 
   private async resolve(tenant: TenantContext, user: AuthUser): Promise<Workspace> {
-    const biz = await this.prisma.business.findUnique({ where: { id: tenant.businessId }, select: { industryKey: true, settings: true } });
+    const biz = await this.prisma.business.findUnique({ where: { id: tenant.businessId }, select: { industryKey: true, settings: true, osConfigVersion: true } });
     const industryKey = biz?.industryKey ?? '';
     const [industry, cfg, memberships] = await Promise.all([
       this.prisma.industry.findUnique({ where: { key: industryKey }, select: { subIndustry: true } }),
-      this.prisma.osConfiguration.findUnique({ where: { industryKey }, select: { id: true, publishedVersion: true, publishedAt: true } }),
+      this.prisma.osConfiguration.findUnique({ where: { industryKey }, select: { id: true, publishedVersion: true, publishedAt: true, isEnabled: true } }),
       this.prisma.membership.findMany({
         where: { userId: user.id, status: 'ACTIVE', accountId: tenant.accountId, OR: [{ businessId: null }, { businessId: tenant.businessId }] },
         select: { role: { select: { slug: true } } },
       }),
     ]);
-    const version = cfg?.publishedVersion
-      ? await this.prisma.osConfigurationVersion.findUnique({ where: { configurationId_version: { configurationId: cfg.id, version: cfg.publishedVersion } } })
+    // Each business runs the version it is pinned to; a new publish never moves it
+    // (the Super Admin upgrades businesses explicitly). Unpinned businesses pin now.
+    let pinned = biz?.osConfigVersion ?? null;
+    if (cfg?.publishedVersion && (pinned === null || pinned > cfg.publishedVersion)) {
+      pinned = cfg.publishedVersion;
+      await this.prisma.business.update({ where: { id: tenant.businessId }, data: { osConfigVersion: pinned } });
+    }
+    const version = cfg?.publishedVersion && cfg.isEnabled && pinned
+      ? await this.prisma.osConfigurationVersion.findUnique({ where: { configurationId_version: { configurationId: cfg.id, version: pinned } } })
       : null;
     const consulting = isPlainObject(biz?.settings) && isPlainObject(biz!.settings.consulting) ? (biz!.settings.consulting as Record<string, unknown>) : {};
     const hidden = Array.isArray(consulting.hidden) ? consulting.hidden.filter((k): k is string => typeof k === 'string') : [];
@@ -88,7 +95,7 @@ export class ConsultingAccess {
       name: version?.name ?? osCategoryOf(industryKey)?.productName(industryKey) ?? 'Workspace',
       subcategory: industry?.subIndustry ?? osCategoryOf(industryKey)?.name ?? '',
       version: version?.version ?? 0,
-      publishedAt: cfg?.publishedAt ?? null,
+      publishedAt: version?.publishedAt ?? null,
       all,
       ops: all.filter((op) => canSee(op, ctx)),
       hidden,

@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { DailyBars } from './daily-bars';
+import { ActivityFeed } from './admin-kit';
 import { Building2, Briefcase, Users, Target, Factory } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { AdminOverview, displayEmail } from '@/lib/types';
@@ -87,33 +88,63 @@ export default function AdminOverviewPage() {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true);
     apiGlobal<AdminOverview>('/admin/overview')
       .then(setData)
       .catch(() => setData(null))
       .finally(() => setLoading(false));
   }, []);
+  useEffect(load, [load]);
 
   if (loading) return <Card className="p-8 text-center text-sm text-slate-400">Loading…</Card>;
-  if (!data) return <Card className="p-8 text-center text-sm text-slate-500">Couldn’t load platform data.</Card>;
+  if (!data)
+    return (
+      <Card className="p-8 text-center text-sm text-slate-500">
+        Couldn’t load platform data.{' '}
+        <button type="button" onClick={load} className="font-medium text-brand-600 hover:underline">
+          Try again
+        </button>
+      </Card>
+    );
 
   const c = data.counts;
   const g = data.growth;
   const conv = g.conversion;
   const convSince = new Date(conv.since).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const pending = data.signupReviews.PENDING ?? 0;
+  const activeBusinesses = (data.businessesByStatus.ACTIVE ?? 0) + (data.businessesByStatus.ONBOARDING ?? 0);
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Headline
-          label="Workspaces created"
-          value={g.signups.total}
-          detail={`${g.signups.today} today · ${g.signups.last7} in 7 days`}
+      {pending > 0 && (
+        <Link
           href="/admin/signups"
+          className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 hover:bg-amber-100"
+        >
+          <span>
+            <span className="font-semibold">{pending}</span> signup{pending === 1 ? '' : 's'} waiting for review
+          </span>
+          <span className="font-medium">Review →</span>
+        </Link>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        <Headline
+          label="Total workspaces"
+          value={g.workspaces.total}
+          detail={`${g.workspaces.last30} new in 30 days`}
+          href="/admin/accounts"
         />
         <Headline
           label="Active users (7 days)"
           value={g.activeUsers7}
           detail={`of ${g.signups.total} signed-up users`}
+          href="/admin/users"
+        />
+        <Headline
+          label="Total businesses"
+          value={c.businesses}
+          detail={`${activeBusinesses} active · ${c.activeIndustries} industries enabled`}
+          href="/admin/businesses"
         />
         <Headline
           label="Website visits"
@@ -134,9 +165,9 @@ export default function AdminOverviewPage() {
 
       <Card className="grid gap-8 p-5 lg:grid-cols-2">
         <DailyBars
-          title="Workspaces created per day"
-          unit="signups"
-          points={g.daily.map((d) => ({ day: d.day, value: d.signups }))}
+          title="Workspace growth (new per day)"
+          unit="workspaces"
+          points={g.daily.map((d) => ({ day: d.day, value: d.workspaces }))}
         />
         <DailyBars
           title="Website visits per day"
@@ -201,6 +232,11 @@ export default function AdminOverviewPage() {
           </Card>
         </div>
       </div>
+
+      <Card className="p-5">
+        <h2 className="mb-1 text-sm font-semibold text-slate-700">Recent platform activity</h2>
+        <ActivityFeed items={data.recentActivity} emptyText="No platform activity recorded yet." />
+      </Card>
 
       <h2 className="pt-2 text-sm font-semibold text-slate-700">Platform totals</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

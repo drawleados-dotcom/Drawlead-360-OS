@@ -4,7 +4,7 @@ import { SuperAdminGuard } from '../admin/super-admin.guard';
 import { CurrentUser } from '../common/decorators';
 import { AuthUser, RequestWithUser, requestMeta } from '../common/types';
 import { OsConfigService } from './os-config.service';
-import { CreateModuleDto, ModulesQuery, PreviewQuery, PublishDto, RevisionDto, SaveDraftDto, UpdateModuleDto } from './os-config.dto';
+import { CreateModuleDto, ModulesQuery, PreviewQuery, PublishDto, RevisionDto, SaveDraftDto, SetEnabledDto, UpdateModuleDto, UpgradeDto } from './os-config.dto';
 
 const ID = new ParseUUIDPipe();
 
@@ -99,6 +99,23 @@ export class OsConfigController {
   @Post('configurations/:industryKey/versions/:version/restore')
   restore(@Param('industryKey') key: string, @Param('version', ParseIntPipe) version: number, @Body() dto: RevisionDto, @CurrentUser() u: AuthUser, @Req() req: RequestWithUser) {
     return this.svc.restore(key, version, dto, u, requestMeta(req));
+  }
+
+  /** Turns the OS on or off for every workspace on this sub-category. */
+  @Patch('configurations/:industryKey/enabled')
+  setEnabled(@Param('industryKey') key: string, @Body() dto: SetEnabledDto, @CurrentUser() u: AuthUser, @Req() req: RequestWithUser) {
+    return this.svc.setEnabled(key, dto.enabled, u, requestMeta(req));
+  }
+
+  /** Businesses on this OS and the version each is pinned to. */
+  @Get('configurations/:industryKey/businesses')
+  businesses(@Param('industryKey') key: string) {
+    return this.svc.businesses(key);
+  }
+
+  @Post('configurations/:industryKey/upgrade')
+  upgrade(@Param('industryKey') key: string, @Body() dto: UpgradeDto, @CurrentUser() u: AuthUser, @Req() req: RequestWithUser) {
+    return this.svc.upgrade(key, dto.businessIds, u, requestMeta(req));
   }
 
   @Get('configurations/:industryKey/history')

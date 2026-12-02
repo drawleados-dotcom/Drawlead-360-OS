@@ -2,13 +2,15 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, ChevronRight, Layers, Lock } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Layers, Lock, Plus } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { PRODUCTS, ProductKey } from '@/lib/products';
 import { cn } from '@/lib/cn';
 import { Card } from '@/components/ui';
 import { CategoryCard, Meta, SubcategoryCard } from './types';
 import { ConfigEditor, StatusChip } from './editor';
+import { RolloutPanel } from './rollout-panel';
+import { IndustryFormModal } from '../industries/industry-form-modal';
 
 /**
  * OS Configuration Manager (platform Super Admin): Category → Sub-category →
@@ -31,6 +33,8 @@ function OsConfigManager() {
   const [cats, setCats] = useState<CategoryCard[] | null>(null);
   const [subs, setSubs] = useState<SubcategoryCard[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [newOs, setNewOs] = useState(false);
+  const [rolloutTick, setRolloutTick] = useState(0);
 
   const go = useCallback((c: string | null, s: string | null) => {
     const sp = new URLSearchParams();
@@ -136,6 +140,9 @@ function OsConfigManager() {
               })}
             </div>
           )}
+          <button onClick={() => setNewOs(true)} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline">
+            <Plus className="h-3.5 w-3.5" /> New OS in {selectedCat?.name ?? 'this category'}
+          </button>
         </section>
       )}
 
@@ -143,9 +150,26 @@ function OsConfigManager() {
       {category && sub && meta && (
         <section>
           <StepTitle n={3} title="Configure operations" hint="Add, remove, rename, reorder, hide or restrict operations; save the draft; preview the sidebar; publish." />
-          <ConfigEditor key={sub} industryKey={sub} meta={meta} onChanged={loadSubs} />
+          <ConfigEditor key={sub} industryKey={sub} meta={meta} onChanged={() => { loadSubs(); setRolloutTick((t) => t + 1); }} />
         </section>
       )}
+
+      {/* Step 4: rollout to existing businesses */}
+      {category && sub && (
+        <section>
+          <StepTitle n={4} title="Roll out" hint="Publishing never changes existing businesses. Upgrade them here, one at a time or all at once." />
+          <RolloutPanel key={sub} industryKey={sub} refreshKey={rolloutTick} />
+        </section>
+      )}
+
+      <IndustryFormModal
+        open={newOs}
+        industry={null}
+        categories={(cats ?? []).filter((c) => c.configurable).map((c) => [c.slug, c.name] as [string, string])}
+        defaultCategory={category ?? undefined}
+        onClose={() => setNewOs(false)}
+        onSaved={() => { loadSubs(); apiGlobal<CategoryCard[]>('/admin/os-config/categories').then(setCats).catch(() => undefined); }}
+      />
     </div>
   );
 }

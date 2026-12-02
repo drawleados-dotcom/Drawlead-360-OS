@@ -17,6 +17,12 @@ datasource db {
 
 // ── Enums ────────────────────────────────────────────────────────────────────
 
+enum SignupReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum UserStatus {
   ACTIVE
   INVITED
@@ -85,6 +91,7 @@ model Industry {
   category    String // "Health & Wellness"
   subIndustry String // "Dentist"
   label       String // "Health & Wellness (Dentist)"
+  description String?
   aliases     String[] @default([])
   sortOrder   Int      @default(0)
   isActive    Boolean  @default(true)
@@ -111,6 +118,11 @@ model User {
   lastLoginAt  DateTime?
   // Seconds the person took from opening the signup form to creating the workspace
   signupSeconds Int?
+  // Platform Super Admin review of the signup. Review only: never gates sign-in.
+  signupReview       SignupReviewStatus @default(PENDING)
+  signupReviewedAt   DateTime?
+  signupReviewedById String?            @db.Uuid
+  signupReviewNote   String?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
@@ -201,6 +213,9 @@ model Business {
   currency    String         @default("INR")
   country     String         @default("IN")
   status      BusinessStatus @default(ONBOARDING)
+  // Published OS configuration version this business runs (null = pin on first load).
+  // Publishing a new version never moves a business; the Super Admin upgrades it.
+  osConfigVersion Int?
   // Product configuration, e.g. { health: { retentionYears, reminderHours } }
   settings    Json?
   createdAt   DateTime       @default(now())
@@ -6293,6 +6308,8 @@ model OsConfiguration {
   /// 0 = never published.
   publishedVersion Int       @default(0)
   publishedAt      DateTime?
+  /// Super Admin switch: when false, workspaces on this OS get no configured operations.
+  isEnabled        Boolean   @default(true)
   draftSavedAt     DateTime?
   createdById      String?   @db.Uuid
   updatedById      String?   @db.Uuid

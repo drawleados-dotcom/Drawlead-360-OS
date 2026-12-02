@@ -76,3 +76,12 @@ export class UpdateModuleDto {
   @IsOptional() @IsString() @MaxLength(100) route?: string;
   @IsOptional() @IsObject() schema?: Record<string, unknown>;
 }
+
+export class SetEnabledDto {
+  @IsBoolean() enabled!: boolean;
+}
+
+/** Moves businesses onto the latest published version: the listed ones, or all when omitted. */
+export class UpgradeDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(1000) @IsUUID('all', { each: true }) businessIds?: string[];
+}

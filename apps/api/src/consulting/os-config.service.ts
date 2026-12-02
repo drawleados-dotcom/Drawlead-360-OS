@@ -154,6 +154,50 @@ export class OsConfigService implements OnModuleInit {
     });
   }
 
+  // ── Rollout: enable switch and per-business version pins ───────────────────
+  async setEnabled(industryKey: string, enabled: boolean, user: AuthUser, meta: RequestMeta) {
+    const cfg = await this.load(industryKey);
+    if (cfg.isEnabled === enabled) return { industryKey, isEnabled: enabled };
+    await this.prisma.osConfiguration.update({ where: { id: cfg.id }, data: { isEnabled: enabled, updatedById: user.id } });
+    await this.log(user, meta, enabled ? 'os_config.enabled' : 'os_config.disabled', cfg.id, { industryKey });
+    return { industryKey, isEnabled: enabled };
+  }
+
+  async businesses(industryKey: string) {
+    const cfg = await this.load(industryKey);
+    const rows = await this.prisma.business.findMany({
+      where: { industryKey },
+      orderBy: { createdAt: 'desc' },
+      take: 1000,
+      select: { id: true, name: true, status: true, osConfigVersion: true, createdAt: true, account: { select: { name: true } } },
+    });
+    return {
+      publishedVersion: cfg.publishedVersion,
+      isEnabled: cfg.isEnabled,
+      businesses: rows.map(({ account, ...b }) => ({
+        ...b,
+        workspace: account.name,
+        // Unpinned businesses pin to the latest version the next time they open.
+        version: b.osConfigVersion ?? cfg.publishedVersion,
+      })),
+    };
+  }
+
+  async upgrade(industryKey: string, businessIds: string[] | undefined, user: AuthUser, meta: RequestMeta) {
+    const cfg = await this.load(industryKey);
+    if (!cfg.publishedVersion) throw new BadRequestException('Publish this OS before upgrading businesses');
+    const where: Prisma.BusinessWhereInput = {
+      industryKey,
+      ...(businessIds ? { id: { in: businessIds } } : {}),
+      OR: [{ osConfigVersion: null }, { osConfigVersion: { not: cfg.publishedVersion } }],
+    };
+    const res = await this.prisma.business.updateMany({ where, data: { osConfigVersion: cfg.publishedVersion } });
+    await this.log(user, meta, 'os_config.businesses_upgraded', cfg.id, {
+      industryKey, version: cfg.publishedVersion, count: res.count, scope: businessIds ? 'selected' : 'all',
+    });
+    return { upgraded: res.count, version: cfg.publishedVersion };
+  }
+
   // ── One configuration ───────────────────────────────────────────────────────
   async configuration(industryKey: string) {
     const cfg = await this.load(industryKey);
@@ -178,6 +222,7 @@ export class OsConfigService implements OnModuleInit {
         draftSavedAt: cfg.draftSavedAt,
         updatedAt: cfg.updatedAt,
         updatedBy: cfg.updatedById ? names.get(cfg.updatedById) ?? null : null,
+        isEnabled: cfg.isEnabled,
       },
       items: cfg.items.map((it, i) => ({
         moduleId: it.moduleId,

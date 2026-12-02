@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Search, ChevronDown, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { apiGlobal } from '@/lib/api';
 import {
   searchIndustries,
   industryByKey,
@@ -24,8 +25,24 @@ export function IndustryPicker({
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const selected = useMemo(() => industryByKey(value), [value]);
-  const results = useMemo(() => searchIndustries(query, 60), [query]);
+  // The live directory (Super Admin can add or disable industries); the
+  // generated list is the fallback while it loads or if the API is unreachable.
+  const [live, setLive] = useState<IndustryItem[] | null>(null);
+  useEffect(() => {
+    apiGlobal<Omit<IndustryItem, 'categorySlug'>[]>('/industries', { auth: false })
+      .then((rows) => setLive(rows.length ? rows.map((r) => ({ ...r, categorySlug: r.key.split('.')[0] })) : null))
+      .catch(() => setLive(null));
+  }, []);
+
+  const selected = useMemo(
+    () => live?.find((i) => i.key === value) ?? industryByKey(value),
+    [live, value],
+  );
+  const results = useMemo(() => {
+    if (!live) return searchIndustries(query, 60);
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return live.filter((i) => terms.every((t) => i.label.toLowerCase().includes(t))).slice(0, 60);
+  }, [live, query]);
 
   useEffect(() => {
     function onClick(e: MouseEvent) {
@@ -108,7 +125,7 @@ export function IndustryPicker({
             ))}
           </div>
           <div className="border-t border-slate-100 px-3 py-1.5 text-[11px] text-slate-400">
-            {results.length} shown · {INDUSTRY_COUNT} industries total
+            {results.length} shown · {live?.length ?? INDUSTRY_COUNT} industries total
           </div>
         </div>
       )}

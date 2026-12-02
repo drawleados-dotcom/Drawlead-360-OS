@@ -6,15 +6,12 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { RequestMeta } from '../common/types';
+import { ReviewSignupDto } from './admin.dto';
+import { DEMO_DOMAIN, PLATFORM_ACTIVITY, REAL_SIGNUP, recentActivity } from './admin.helpers';
 
 const GROWTH_DAYS = 30;
 const TZ = 'Asia/Kolkata'; // platform default (Business.timezone)
-// Demo logins (/demoac) use this domain; they aren't real signups.
-const DEMO_DOMAIN = '@drawlead.os';
-const REAL_SIGNUP: Prisma.UserWhereInput = {
-  isSuperAdmin: false,
-  NOT: { email: { endsWith: DEMO_DOMAIN } },
-};
 
 type DayCount = { day: string; n: number };
 
@@ -40,16 +37,20 @@ export class AdminService {
         this.prisma.industry.count(),
       ]);
 
-    const byStatus = await this.prisma.business.groupBy({
-      by: ['status'],
-      _count: { _all: true },
-    });
+    const [byStatus, reviews, activeIndustries, activity] = await Promise.all([
+      this.prisma.business.groupBy({ by: ['status'], _count: { _all: true } }),
+      this.prisma.user.groupBy({ by: ['signupReview'], where: REAL_SIGNUP, _count: { _all: true } }),
+      this.prisma.industry.count({ where: { isActive: true } }),
+      recentActivity(this.prisma, PLATFORM_ACTIVITY, 10),
+    ]);
 
     return {
-      counts: { accounts, businesses, users, leads, customers, industries },
+      counts: { accounts, businesses, users, leads, customers, industries, activeIndustries },
       businessesByStatus: Object.fromEntries(
         byStatus.map((r) => [r.status, r._count._all]),
       ),
+      signupReviews: Object.fromEntries(reviews.map((r) => [r.signupReview, r._count._all])),
+      recentActivity: activity,
       growth: await this.growth(),
     };
   }
@@ -60,7 +61,7 @@ export class AdminService {
    */
   private async growth() {
     const since = new Date(Date.now() - (GROWTH_DAYS + 1) * 86_400_000);
-    const [signupTotal, visitTotal, signupDays, visitDays, unique] =
+    const [signupTotal, visitTotal, signupDays, visitDays, unique, workspaceDays, workspacesBefore] =
       await Promise.all([
         this.prisma.user.count({ where: REAL_SIGNUP }),
         this.prisma.pageVisit.count(),
@@ -81,19 +82,41 @@ export class AdminService {
           SELECT count(DISTINCT "visitorId")::int AS n
           FROM page_visits
           WHERE ("createdAt" AT TIME ZONE 'UTC') >= ${new Date(Date.now() - GROWTH_DAYS * 86_400_000)}`,
+        // Workspaces (accounts) created per day by real signups.
+        this.prisma.$queryRaw<DayCount[]>`
+          SELECT to_char((a."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS day,
+                 count(*)::int AS n
+          FROM accounts a JOIN users u ON u.id = a."ownerUserId"
+          WHERE (a."createdAt" AT TIME ZONE 'UTC') >= ${since} AND u."isSuperAdmin" = false
+            AND u.email NOT LIKE ${'%' + DEMO_DOMAIN}
+          GROUP BY 1`,
+        this.prisma.account.count({
+          where: { owner: REAL_SIGNUP, createdAt: { lt: new Date(Date.now() - GROWTH_DAYS * 86_400_000) } },
+        }),
       ]);
 
     const signupsBy = new Map(signupDays.map((r) => [r.day, r.n]));
     const visitsBy = new Map(visitDays.map((r) => [r.day, r.n]));
+    const workspacesBy = new Map(workspaceDays.map((r) => [r.day, r.n]));
     const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }); // YYYY-MM-DD
+    let runningWorkspaces = workspacesBefore;
     const daily = Array.from({ length: GROWTH_DAYS }, (_, i) => {
       const day = fmt.format(new Date(Date.now() - (GROWTH_DAYS - 1 - i) * 86_400_000));
-      return { day, signups: signupsBy.get(day) ?? 0, visits: visitsBy.get(day) ?? 0 };
+      const workspaces = workspacesBy.get(day) ?? 0;
+      runningWorkspaces += workspaces;
+      return {
+        day,
+        signups: signupsBy.get(day) ?? 0,
+        visits: visitsBy.get(day) ?? 0,
+        workspaces,
+        totalWorkspaces: runningWorkspaces,
+      };
     });
-    const sum = (key: 'signups' | 'visits', n: number) =>
+    const sum = (key: 'signups' | 'visits' | 'workspaces', n: number) =>
       daily.slice(-n).reduce((s, d) => s + d[key], 0);
 
     return {
+      workspaces: { total: runningWorkspaces, last30: sum('workspaces', 30) },
       signups: {
         total: signupTotal,
         today: sum('signups', 1),
@@ -224,6 +247,9 @@ export class AdminService {
           status: true,
           lastLoginAt: true,
           createdAt: true,
+          signupReview: true,
+          signupReviewedAt: true,
+          signupReviewNote: true,
           ownedAccounts: {
             orderBy: { createdAt: 'asc' },
             select: {
@@ -254,47 +280,55 @@ export class AdminService {
     }));
   }
 
-  listAccounts() {
-    return this.prisma.account.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 500,
-      include: {
-        owner: { select: { id: true, firstName: true, lastName: true, email: true } },
-        _count: { select: { businesses: true, memberships: true } },
-      },
-    });
-  }
-
-  listBusinesses() {
-    return this.prisma.business.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 500,
-      include: {
-        account: { select: { id: true, name: true } },
-        _count: { select: { branches: true, memberships: true, leads: true } },
-      },
-    });
-  }
-
-  listUsers() {
-    return this.prisma.user.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 500,
+  /**
+   * Review only: approving or rejecting never blocks sign-in by itself. A
+   * rejection suspends the workspaces the person owns; approving a previously
+   * rejected signup re-activates them.
+   */
+  async reviewSignup(actorId: string, userId: string, dto: ReviewSignupDto, meta: RequestMeta) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, ...REAL_SIGNUP },
       select: {
         id: true,
         email: true,
-        firstName: true,
-        lastName: true,
-        phone: true,
-        signupSeconds: true,
-        status: true,
-        isSuperAdmin: true,
-        lastLoginAt: true,
-        createdAt: true,
-        ownedAccounts: { select: { name: true } },
-        _count: { select: { memberships: true } },
+        signupReview: true,
+        ownedAccounts: { select: { id: true, name: true, status: true } },
       },
     });
+    if (!user) throw new NotFoundException('Signup not found');
+    const accountIds = user.ownedAccounts.map((a) => a.id);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          signupReview: dto.status,
+          signupReviewedAt: new Date(),
+          signupReviewedById: actorId,
+          signupReviewNote: dto.note?.trim() || null,
+        },
+      });
+      if (dto.status === 'REJECTED' && accountIds.length) {
+        await tx.account.updateMany({
+          where: { id: { in: accountIds }, status: { in: ['ACTIVE', 'TRIAL'] } },
+          data: { status: 'SUSPENDED' },
+        });
+      }
+      if (dto.status === 'APPROVED' && user.signupReview === 'REJECTED' && accountIds.length) {
+        await tx.account.updateMany({
+          where: { id: { in: accountIds }, status: 'SUSPENDED' },
+          data: { status: 'ACTIVE' },
+        });
+      }
+    });
+    await this.audit.log({
+      action: dto.status === 'APPROVED' ? 'platform.signup.approved' : 'platform.signup.rejected',
+      entityType: 'User',
+      entityId: userId,
+      actorUserId: actorId,
+      metadata: { email: user.email, from: user.signupReview, note: dto.note ?? null, accounts: user.ownedAccounts },
+      ...meta,
+    });
+    return { id: userId, signupReview: dto.status };
   }
 
   /**
@@ -340,29 +374,5 @@ export class AdminService {
         deletedAccounts: user.ownedAccounts.map((a) => ({ id: a.id, name: a.name })),
       },
     });
-  }
-
-  /** Industry directory with how many businesses use each industry. */
-  async industries() {
-    const [directory, counts] = await Promise.all([
-      this.prisma.industry.findMany({ orderBy: { sortOrder: 'asc' } }),
-      this.prisma.business.groupBy({
-        by: ['industryKey'],
-        _count: { _all: true },
-      }),
-    ]);
-
-    const countByKey = new Map<string, number>();
-    for (const row of counts) {
-      if (row.industryKey) countByKey.set(row.industryKey, row._count._all);
-    }
-
-    return directory.map((i) => ({
-      key: i.key,
-      category: i.category,
-      subIndustry: i.subIndustry,
-      label: i.label,
-      businessCount: countByKey.get(i.key) ?? 0,
-    }));
   }
 }

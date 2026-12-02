@@ -3,18 +3,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
-import { AdminSignup, displayEmail, formatBuildTime } from '@/lib/types';
-import { Card, Input } from '@/components/ui';
+import { AdminSignup, SignupReview, displayEmail, formatBuildTime } from '@/lib/types';
+import { cn } from '@/lib/cn';
+import { Button, Card, Input } from '@/components/ui';
+import { ConfirmAction, StatusChip, formatDateTime } from '../admin-kit';
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
+const REVIEW_TABS: { value: SignupReview | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'REJECTED', label: 'Rejected' },
+];
 
 /** One flat row per signup, used for both search and the CSV export. */
 function flatten(s: AdminSignup) {
@@ -29,16 +28,17 @@ function flatten(s: AdminSignup) {
     createdAt: s.createdAt,
     buildTime: formatBuildTime(s.signupSeconds),
     lastLoginAt: s.lastLoginAt ?? '',
+    review: s.signupReview,
   };
 }
 
 function downloadCsv(rows: AdminSignup[]) {
-  const header = ['Name', 'Email', 'Phone', 'Workspace', 'Business', 'Industry', 'Created at', 'Build time', 'Last login'];
+  const header = ['Name', 'Email', 'Phone', 'Workspace', 'Business', 'Industry', 'Created at', 'Build time', 'Last login', 'Review'];
   // Quote every cell; a leading ' stops spreadsheets running =/+/-/@ as formulas.
   const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
   const lines = rows.map((s) => {
     const f = flatten(s);
-    return [f.name, f.email, f.phone, f.workspace, f.business, f.industry, f.createdAt, f.buildTime, f.lastLoginAt]
+    return [f.name, f.email, f.phone, f.workspace, f.business, f.industry, f.createdAt, f.buildTime, f.lastLoginAt, f.review]
       .map(cell)
       .join(',');
   });
@@ -54,25 +54,84 @@ function downloadCsv(rows: AdminSignup[]) {
 export default function AdminSignupsPage() {
   const [rows, setRows] = useState<AdminSignup[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [review, setReview] = useState<SignupReview | ''>('');
+  const [decision, setDecision] = useState<{ signup: AdminSignup; to: 'APPROVED' | 'REJECTED' } | null>(null);
 
   useEffect(() => {
     apiGlobal<AdminSignup[]>('/admin/signups')
       .then(setRows)
-      .catch(() => setRows([]))
+      .catch((e) => setLoadError(e instanceof Error ? e.message : 'Could not load signups'))
       .finally(() => setLoading(false));
   }, []);
 
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { '': rows.length, PENDING: 0, APPROVED: 0, REJECTED: 0 };
+    for (const r of rows) c[r.signupReview] += 1;
+    return c;
+  }, [rows]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((s) =>
-      Object.values(flatten(s)).some((v) => v.toLowerCase().includes(q)),
+    return rows.filter(
+      (s) =>
+        (!review || s.signupReview === review) &&
+        (!q || Object.values(flatten(s)).some((v) => v.toLowerCase().includes(q))),
     );
-  }, [rows, query]);
+  }, [rows, query, review]);
+
+  /** Mirrors the server: rejecting suspends their workspaces; re-approving restores them. */
+  async function decide(note: string) {
+    if (!decision) return;
+    const { signup, to } = decision;
+    await apiGlobal(`/admin/signups/${signup.id}/review`, {
+      method: 'PATCH',
+      body: { status: to, ...(note ? { note } : {}) },
+    });
+    const nextStatus = (status: string) =>
+      to === 'REJECTED' && (status === 'ACTIVE' || status === 'TRIAL')
+        ? 'SUSPENDED'
+        : to === 'APPROVED' && signup.signupReview === 'REJECTED' && status === 'SUSPENDED'
+          ? 'ACTIVE'
+          : status;
+    setRows((all) =>
+      all.map((r) =>
+        r.id === signup.id
+          ? {
+              ...r,
+              signupReview: to,
+              signupReviewedAt: new Date().toISOString(),
+              signupReviewNote: note || null,
+              accounts: r.accounts.map((a) => ({ ...a, status: nextStatus(a.status) })),
+            }
+          : r,
+      ),
+    );
+  }
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Review status">
+        {REVIEW_TABS.map((t) => (
+          <button
+            key={t.value}
+            type="button"
+            role="tab"
+            aria-selected={review === t.value}
+            onClick={() => setReview(t.value)}
+            className={cn(
+              'rounded-full border px-3 py-1 text-sm font-medium transition-colors',
+              review === t.value
+                ? 'border-slate-900 bg-slate-900 text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+            )}
+          >
+            {t.label}{' '}
+            <span className={review === t.value ? 'text-slate-300' : 'text-slate-400'}>{counts[t.value]}</span>
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-0 flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -99,13 +158,15 @@ export default function AdminSignupsPage() {
       <Card>
         {loading ? (
           <div className="p-8 text-center text-sm text-slate-400">Loading…</div>
+        ) : loadError ? (
+          <div className="p-8 text-center text-sm text-red-600">{loadError}</div>
         ) : filtered.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-400">
-            {rows.length === 0 ? 'No one has created a workspace yet.' : 'No signups match your search.'}
+            {rows.length === 0 ? 'No one has created a workspace yet.' : 'No signups match these filters.'}
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1060px] text-sm">
+            <table className="w-full min-w-[1240px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
                   <th className="px-5 py-3 font-medium">Name</th>
@@ -115,6 +176,10 @@ export default function AdminSignupsPage() {
                   <th className="px-5 py-3 font-medium">Created</th>
                   <th className="px-5 py-3 font-medium">Build time</th>
                   <th className="px-5 py-3 font-medium">Last login</th>
+                  <th className="px-5 py-3 font-medium">Review</th>
+                  <th className="px-5 py-3 font-medium">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -161,6 +226,41 @@ export default function AdminSignupsPage() {
                       <td className="whitespace-nowrap px-5 py-3 text-slate-400">
                         {s.lastLoginAt ? formatDateTime(s.lastLoginAt) : '—'}
                       </td>
+                      <td className="px-5 py-3">
+                        <StatusChip status={s.signupReview} />
+                        {s.signupReviewNote && (
+                          <div
+                            className="mt-1 max-w-[12rem] truncate text-xs text-slate-400"
+                            title={s.signupReviewNote}
+                          >
+                            {s.signupReviewNote}
+                          </div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3 text-right">
+                        <div className="inline-flex gap-2">
+                          {s.signupReview !== 'APPROVED' && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              className="border-green-200 text-green-700 hover:bg-green-50"
+                              onClick={() => setDecision({ signup: s, to: 'APPROVED' })}
+                            >
+                              Approve
+                            </Button>
+                          )}
+                          {s.signupReview !== 'REJECTED' && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              className="border-red-200 text-red-600 hover:bg-red-50"
+                              onClick={() => setDecision({ signup: s, to: 'REJECTED' })}
+                            >
+                              Reject
+                            </Button>
+                          )}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -169,6 +269,39 @@ export default function AdminSignupsPage() {
           </div>
         )}
       </Card>
+
+      <ConfirmAction
+        open={!!decision}
+        onClose={() => setDecision(null)}
+        title={decision?.to === 'APPROVED' ? 'Approve signup?' : 'Reject signup?'}
+        danger={decision?.to === 'REJECTED'}
+        withReason
+        confirmLabel={decision?.to === 'APPROVED' ? 'Approve' : 'Reject and suspend'}
+        message={decision && <ReviewMessage signup={decision.signup} to={decision.to} />}
+        onConfirm={decide}
+      />
     </div>
+  );
+}
+
+function ReviewMessage({ signup, to }: { signup: AdminSignup; to: 'APPROVED' | 'REJECTED' }) {
+  const name = (
+    <span className="font-semibold text-slate-900">
+      {signup.firstName} {signup.lastName}
+    </span>
+  );
+  if (to === 'APPROVED') {
+    return signup.signupReview === 'REJECTED' ? (
+      <p>{name} is approved and their suspended workspace is activated again.</p>
+    ) : (
+      <p>{name} is marked as approved. Their access does not change.</p>
+    );
+  }
+  const workspaces = signup.accounts.map((a) => a.name).join(', ');
+  return (
+    <p>
+      Rejecting {name} suspends {workspaces ? <span className="font-semibold">{workspaces}</span> : 'their workspace'}.
+      No data is deleted, and approving later restores access.
+    </p>
   );
 }

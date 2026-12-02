@@ -225,9 +225,15 @@ export interface AdminOverview {
     leads: number;
     customers: number;
     industries: number;
+    activeIndustries: number;
   };
   businessesByStatus: Record<string, number>;
+  /** Real signups by review status: PENDING / APPROVED / REJECTED. */
+  signupReviews: Record<string, number>;
+  recentActivity: AdminActivity[];
   growth: {
+    /** Workspaces (accounts) created by real signups. */
+    workspaces: { total: number; last30: number };
     signups: { total: number; today: number; last7: number; last30: number };
     visits: {
       total: number;
@@ -237,7 +243,7 @@ export interface AdminOverview {
       uniqueVisitors30: number;
     };
     /** Last 30 days, oldest first; day is YYYY-MM-DD in platform time. */
-    daily: { day: string; signups: number; visits: number }[];
+    daily: { day: string; signups: number; visits: number; workspaces: number; totalWorkspaces: number }[];
     activeUsers7: number;
     /** Counted from when visit tracking began (or 30 days ago, if later). */
     conversion: { since: string; signups: number; uniqueVisitors: number; rate: number | null };
@@ -267,6 +273,9 @@ export interface AdminSignup {
   status: string;
   lastLoginAt: string | null;
   createdAt: string;
+  signupReview: SignupReview;
+  signupReviewedAt: string | null;
+  signupReviewNote: string | null;
   accounts: {
     id: string;
     name: string;
@@ -282,24 +291,108 @@ export interface AdminSignup {
   }[];
 }
 
+export type SignupReview = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+/** One page of a platform directory. */
+export interface Paged<T> {
+  total: number;
+  page: number;
+  pageSize: number;
+  rows: T[];
+}
+
+/** An audit entry shown in Super Admin activity feeds. */
+export interface AdminActivity {
+  id: string;
+  action: string;
+  entityType: string;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+  actor: string;
+  workspace: string | null;
+  business: string | null;
+}
+
+export type AccountType = 'STANDARD' | 'QUICK_START' | 'DEMO' | 'PLATFORM';
+
 export interface AdminAccount {
   id: string;
   name: string;
   slug: string;
   status: string;
   createdAt: string;
-  owner?: { firstName: string; lastName: string; email: string } | null;
+  type: AccountType;
+  industry: string | null;
+  owner: { id: string; firstName: string; lastName: string; email: string };
   _count: { businesses: number; memberships: number };
+}
+
+export interface AdminAccountDetail {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  createdAt: string;
+  type: AccountType;
+  owner: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string | null;
+    status: string;
+    lastLoginAt: string | null;
+  };
+  businesses: {
+    id: string;
+    name: string;
+    industryKey: string | null;
+    industry: string | null;
+    status: string;
+    createdAt: string;
+    _count: { branches: number; memberships: number };
+  }[];
+  _count: { memberships: number; roles: number };
+  activity: AdminActivity[];
 }
 
 export interface AdminBusiness {
   id: string;
   name: string;
   industryKey: string | null;
+  industry: string | null;
   status: string;
   createdAt: string;
-  account?: { id: string; name: string } | null;
-  _count: { branches: number; memberships: number; leads: number };
+  account: {
+    id: string;
+    name: string;
+    status: string;
+    owner: { firstName: string; lastName: string; email: string };
+  };
+  _count: { branches: number; memberships: number };
+}
+
+export interface AdminBusinessDetail {
+  id: string;
+  name: string;
+  legalName: string | null;
+  industryKey: string | null;
+  industry: string | null;
+  status: string;
+  timezone: string;
+  currency: string;
+  country: string;
+  createdAt: string;
+  account: {
+    id: string;
+    name: string;
+    status: string;
+    owner: { firstName: string; lastName: string; email: string; phone: string | null };
+  };
+  branches: { id: string; name: string; code: string; city: string | null; status: string; isPrimary: boolean }[];
+  _count: { memberships: number; customers: number; leads: number; projects: number; employees: number };
+  os: { name: string; publishedVersion: number; isEnabled: boolean; pinnedVersion: number } | null;
+  activity: AdminActivity[];
 }
 
 export interface AdminUser {
@@ -316,15 +409,24 @@ export interface AdminUser {
   createdAt: string;
   /** Workspaces this user owns; deleting the user deletes these too. */
   ownedAccounts: { name: string }[];
+  /** First few active memberships: role and where it applies. */
+  memberships: { role: { name: string }; account: { name: string }; business: { name: string } | null }[];
   _count: { memberships: number };
 }
 
 export interface AdminIndustry {
   key: string;
   category: string;
+  categorySlug: string;
   subIndustry: string;
   label: string;
+  description: string | null;
+  aliases: string[];
+  sortOrder: number;
+  isActive: boolean;
   businessCount: number;
+  workspaceCount: number;
+  os: { industryKey: string; name: string; publishedVersion: number; isEnabled: boolean } | null;
 }
 
 export interface SalesOverview {
