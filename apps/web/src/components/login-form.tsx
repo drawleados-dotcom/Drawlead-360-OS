@@ -63,7 +63,7 @@ export function LoginForm({
   return (
     <div>
       <h2 className="text-2xl font-bold text-slate-900">{title}</h2>
-      <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+      {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         <div>
