@@ -15,10 +15,10 @@ export default function SuperAdminLoginPage() {
       className={`${manrope.className} flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10 [&_*]:font-[inherit]`}
     >
       <AlreadySignedIn />
-      <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl sm:p-8 [&_.h-10]:h-11 [&_h2]:text-center">
+      <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl sm:p-8 [&_.h-10]:h-11 [&_h2]:text-center [&_h2]:font-extrabold [&_h2+p]:text-center">
         <LoginForm
           title="Admin"
-          subtitle=""
+          subtitle="Powered by DRAWLEAD"
           redirectTo="/admin"
           superAdminOnly
           footer={
