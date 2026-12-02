@@ -224,6 +224,29 @@ export const PERMISSIONS: Perm[] = [
   { key: 'auto.billing.manage', department: 'AUTOMOTIVE', description: 'Raise invoices from job cards & record payments' },
   { key: 'auto.settings.manage', department: 'AUTOMOTIVE', description: 'Workshop settings: services, labour rate, tax, bays, QC checklist' },
   { key: 'auto.data.all', department: 'AUTOMOTIVE', description: 'See every job card (not just the ones assigned to you)' },
+  // Training & Coaching OS (only reachable for training & coaching businesses - product-gated)
+  { key: 'training.dashboard.view', department: 'TRAINING', description: 'View the Training & Coaching dashboard' },
+  { key: 'training.enquiry.read', department: 'TRAINING', description: 'View enquiries, follow-ups and admissions' },
+  { key: 'training.enquiry.manage', department: 'TRAINING', description: 'Add / edit enquiries, follow up, book demos & counselling, confirm admissions' },
+  { key: 'training.learner.read', department: 'TRAINING', description: 'View learner & client profiles, attendance, progress and payment history' },
+  { key: 'training.learner.manage', department: 'TRAINING', description: 'Add / edit learners & clients, documents and admissions' },
+  { key: 'training.course.read', department: 'TRAINING', description: 'View courses, programs and batches' },
+  { key: 'training.course.manage', department: 'TRAINING', description: 'Create / edit courses, publish & archive, manage batches' },
+  { key: 'training.schedule.read', department: 'TRAINING', description: 'View the class & coaching calendar and attendance' },
+  { key: 'training.schedule.manage', department: 'TRAINING', description: 'Schedule, reschedule & cancel sessions' },
+  { key: 'training.attendance.mark', department: 'TRAINING', description: 'Mark learner and trainer attendance' },
+  { key: 'training.staff.read', department: 'TRAINING', description: 'View trainers & team, workload and performance' },
+  { key: 'training.staff.manage', department: 'TRAINING', description: 'Add / edit trainers & team members and their availability' },
+  { key: 'training.learning.read', department: 'TRAINING', description: 'View learning materials, assignments and learner progress' },
+  { key: 'training.learning.manage', department: 'TRAINING', description: 'Manage materials & assignments, update progress, observations & action plans' },
+  { key: 'training.assessment.read', department: 'TRAINING', description: 'View assessments, results and certificates' },
+  { key: 'training.assessment.manage', department: 'TRAINING', description: 'Create assessments, record scores & evaluate' },
+  { key: 'training.certificate.issue', department: 'TRAINING', description: 'Issue & revoke course completion certificates' },
+  { key: 'training.billing.read', department: 'TRAINING', description: 'View fees, invoices, payments & expenses' },
+  { key: 'training.billing.manage', department: 'TRAINING', description: 'Raise invoices, record payments & refunds, record expenses' },
+  { key: 'training.report.read', department: 'TRAINING', description: 'View Training & Coaching reports' },
+  { key: 'training.settings.manage', department: 'TRAINING', description: 'Training settings: operations menu, assessments & certificates, tax, rooms' },
+  { key: 'training.data.all', department: 'TRAINING', description: 'See every batch, session & learner (not just the ones you train)' },
 ];
 
 const ALL = PERMISSIONS.map((p) => p.key);
@@ -292,6 +315,12 @@ const AUTO_ADVISOR = [
   'auto.dashboard.view', 'auto.customer.read', 'auto.customer.manage', 'auto.appointment.read', 'auto.appointment.manage',
   'auto.jobcard.read', 'auto.jobcard.manage', 'auto.delivery.manage', 'auto.parts.read', 'auto.billing.read', 'auto.data.all',
 ];
+/** Non-financial Training & Coaching OS visibility for generic managers. */
+const TRAINING_OPS_READ = [
+  'training.dashboard.view', 'training.enquiry.read', 'training.learner.read', 'training.course.read', 'training.schedule.read',
+  'training.staff.read', 'training.learning.read', 'training.assessment.read', 'training.report.read', 'training.data.all',
+];
+const TRAINING_ALL = ALL.filter((k) => k.startsWith('training.'));
 /** Everyday agency production work: projects + the task board. */
 const AGENCY_WORK = ['operations.project.read', 'operations.task.read', 'operations.task.manage'];
 
@@ -341,6 +370,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       ...TRANSPORT_OPS_READ,
       ...RETAIL_OPS_READ,
       ...AUTO_OPS_READ,
+      ...TRAINING_OPS_READ,
     ],
   },
   {
@@ -387,6 +417,8 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       'retail.dashboard.view', 'retail.order.read', 'retail.customer.read', 'retail.supplier.read', 'retail.delivery.read',
       'retail.return.read', 'retail.finance.read', 'retail.finance.manage', 'retail.report.read', 'retail.data.all',
       'auto.dashboard.view', 'auto.customer.read', 'auto.jobcard.read', 'auto.parts.read', 'auto.billing.read', 'auto.billing.manage', 'auto.data.all',
+      'training.dashboard.view', 'training.learner.read', 'training.course.read', 'training.billing.read', 'training.billing.manage',
+      'training.report.read', 'training.data.all',
     ],
   },
   {
@@ -395,7 +427,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     description: 'Standard staff access: read across departments, work on leads and tasks.',
     permissions: [
       ...READS.filter(
-        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && k !== 'hr.payroll.read',
+        (k) => !k.startsWith('finance.') && !k.startsWith('health.') && !k.startsWith('realestate.') && !k.startsWith('agency.') && !k.startsWith('agri.') && !k.startsWith('transport.') && !k.startsWith('retail.') && !k.startsWith('auto.') && !k.startsWith('training.') && k !== 'hr.payroll.read',
       ),
       'sales.lead.create', 'sales.lead.update',
       'operations.task.manage', 'website.view',
@@ -746,6 +778,42 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
     slug: 'delivery-person',
     description: 'Delivery app: own deliveries, call & navigate, collect cash on delivery, proof of delivery.',
     permissions: ['retail.delivery.update'],
+  },
+  // Training & Coaching OS only (see PRODUCT_ONLY_ROLES)
+  {
+    name: 'Academy Manager',
+    slug: 'academy-manager',
+    description: 'Runs the academy: enquiries & admissions, courses & batches, schedule, trainers, assessments, fees, reports and settings.',
+    permissions: [
+      ...TRAINING_ALL,
+      ...DASHBOARDS.filter((k) => !k.startsWith('health.')),
+      'platform.branch.manage', 'platform.member.manage', 'platform.audit.read',
+      'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.lead.delete', 'sales.customer.read', 'sales.customer.manage', 'sales.source.manage',
+      'marketing.campaign.read', 'marketing.campaign.manage', 'website.view',
+      'finance.invoice.read', 'finance.payment.read', 'finance.expense.read', 'finance.expense.manage',
+      'hr.employee.read', 'hr.employee.manage', 'hr.attendance.read', 'hr.attendance.manage',
+      'management.report.read',
+    ],
+  },
+  {
+    name: 'Trainer',
+    slug: 'trainer',
+    description: 'Teaches & coaches: own batches and sessions, attendance, learning materials, assignments, progress and evaluations.',
+    permissions: [
+      'training.dashboard.view', 'training.learner.read', 'training.course.read', 'training.schedule.read', 'training.attendance.mark',
+      'training.staff.read', 'training.learning.read', 'training.learning.manage', 'training.assessment.read', 'training.assessment.manage',
+    ],
+  },
+  {
+    name: 'Counsellor',
+    slug: 'counsellor',
+    description: 'Front office: enquiries, follow-ups, demo & counselling sessions, admissions, learner records and fee collection.',
+    permissions: [
+      'training.dashboard.view', 'training.enquiry.read', 'training.enquiry.manage', 'training.learner.read', 'training.learner.manage',
+      'training.course.read', 'training.schedule.read', 'training.schedule.manage', 'training.staff.read', 'training.billing.read',
+      'training.billing.manage', 'training.data.all',
+      'sales.dashboard.view', 'sales.lead.read', 'sales.lead.create', 'sales.lead.update', 'sales.customer.read', 'sales.customer.manage',
+    ],
   },
   // Car & Motorcycle OS only (see PRODUCT_ONLY_ROLES)
   {

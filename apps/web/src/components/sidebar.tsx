@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, Car, ChevronDown, HardHat, HeartPulse, Megaphone, Sprout, Store, Truck } from 'lucide-react';
+import { Building2, Car, ChevronDown, GraduationCap, HardHat, HeartPulse, Megaphone, Sprout, Store, Truck } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEPARTMENTS } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE, RETAIL, TRANSPORT } from '@/lib/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, HEALTH, PRODUCTS, REAL_ESTATE, RETAIL, TRAINING, TRANSPORT } from '@/lib/products';
+import { opMeta } from '@/lib/training-types';
+import { useTrainingSettings } from './training/shared';
 import { iconFor } from './icons';
 import { CONSTRUCTION_OPS_NAV } from '@/lib/ops-teams-nav';
 import { FINANCE_NAV, MANAGEMENT_NAV, hrNav } from '@/lib/dept-nav';
@@ -17,6 +19,8 @@ interface NavItem {
   label: string;
   icon: string;
   permission?: string;
+  /** Opens in a new tab (external links added to a Training & Coaching menu). */
+  external?: boolean;
 }
 
 // Health OS dashboard keeps its own section; the modules below are listed
@@ -126,6 +130,19 @@ const SETTINGS_NAV: NavItem[] = [
 
 function NavLink({ item, active, nested }: { item: NavItem; active: boolean; nested?: boolean }) {
   const Icon = iconFor(item.icon);
+  if (item.external) {
+    return (
+      <a
+        href={item.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn('flex items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white', nested ? 'py-1.5' : 'py-2')}
+      >
+        <Icon className="h-[18px] w-[18px] shrink-0" />
+        {item.label}
+      </a>
+    );
+  }
   return (
     <Link
       href={item.href}
@@ -186,7 +203,7 @@ function NavGroup({ item, items, pathname }: { item: NavItem; items: GroupChild[
       {open && (
         <div className="ml-5 mt-1 space-y-0.5 border-l border-slate-700 pl-2">
           {items.map((c) => (
-            <NavLink key={c.href} item={c} nested active={isActive(c.href, pathname, c.exact)} />
+            <NavLink key={`${c.href}|${c.label}`} item={c} nested active={!c.external && isActive(c.href, pathname, c.exact)} />
           ))}
         </div>
       )}
@@ -205,6 +222,18 @@ export function Sidebar() {
   const transport = hasProduct(TRANSPORT);
   const retail = hasProduct(RETAIL);
   const auto = hasProduct(AUTOMOTIVE);
+  const training = hasProduct(TRAINING);
+  // Training & Coaching OS: the operations menu is configured per business (= per subcategory).
+  const trainingSettings = useTrainingSettings(training).data;
+  const trainingNav: GroupChild[] = training
+    ? [
+        ...(trainingSettings?.operations ?? []).flatMap((o) => {
+          const meta = o.enabled ? opMeta(o) : null;
+          return meta ? [{ href: meta.href, label: o.label, icon: meta.icon, permission: meta.permission || undefined, external: meta.external, exact: o.type === 'builtin' && o.key === 'dashboard' }] : [];
+        }),
+        { href: '/training/settings', label: 'Training Settings', icon: 'Settings2', permission: 'training.settings.manage' },
+      ]
+    : [];
   const allowed = (i: NavItem) => !i.permission || hasPermission(i.permission);
   const showHealthDashboard = health && allowed(HEALTH_DASHBOARD);
   const showEstateDashboard = estate && allowed(ESTATE_DASHBOARD);
@@ -235,6 +264,8 @@ export function Sidebar() {
               ? RETAIL_NAV.filter(allowed)
             : auto
               ? AUTO_NAV.filter(allowed)
+            : training
+              ? trainingNav.filter(allowed)
             : construction
           ? CONSTRUCTION_OPS_NAV.filter(allowed)
           : [];
@@ -302,6 +333,11 @@ export function Sidebar() {
       {auto && (
         <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-300">
           <Car className="h-4 w-4" /> {PRODUCTS.automotive.name}
+        </div>
+      )}
+      {training && (
+        <div className="mx-3 mb-1 flex items-center gap-2 rounded-lg bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-300">
+          <GraduationCap className="h-4 w-4" /> {PRODUCTS.training.name}
         </div>
       )}
       {transport && (
@@ -411,7 +447,7 @@ export function Sidebar() {
               <NavGroup
                 key={item.href}
                 // Clicking a department opens its first page they can use (e.g. Patients / Properties).
-                item={{ ...item, href: groupChildren[item.href][0].href }}
+                item={{ ...item, href: groupChildren[item.href].find((c) => !c.external)?.href ?? item.href }}
                 items={groupChildren[item.href]}
                 pathname={pathname}
               />

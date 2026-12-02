@@ -20,6 +20,7 @@ import { seedAgricultureDemo } from './seed-agriculture';
 import { seedTransportDemo } from './seed-transport';
 import { seedRetailDemo } from './seed-retail';
 import { seedAutomotiveDemo } from './seed-automotive';
+import { seedTrainingDemo, seedTrainingTenant } from './seed-training';
 
 
 const prisma = new PrismaClient();
@@ -619,6 +620,7 @@ async function main() {
     await seedTransportTenant();
     await seedRetailTenant();
     await seedAutomotiveTenant();
+    await seedTrainingTenant(prisma);
     await syncTenantRoles();
     await seedConstructionDemo(prisma);
     await seedHealthDemo(prisma);
@@ -628,6 +630,7 @@ async function main() {
     await seedTransportDemo(prisma);
     await seedRetailDemo(prisma);
     await seedAutomotiveDemo(prisma);
+    await seedTrainingDemo(prisma);
   } else {
     console.log('• SEED_DEMO=false — skipping demo tenant');
     await syncTenantRoles();

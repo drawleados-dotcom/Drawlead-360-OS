@@ -9,7 +9,8 @@ export const AGRICULTURE = 'agriculture' as const;
 export const TRANSPORT = 'transport' as const;
 export const RETAIL = 'retail' as const;
 export const AUTOMOTIVE = 'automotive' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE;
+export const TRAINING = 'training' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof TRAINING;
 
 const HEALTH_KEYS = [
   'hospital', 'clinic-polyclinic', 'diagnostic-centre-lab', 'doctor-physician', 'dentist',
@@ -38,6 +39,7 @@ const RULES: { key: ProductKey; categories: string[]; keys: string[] }[] = [
   { key: TRANSPORT, categories: ['transport-and-shipping'], keys: [] },
   { key: RETAIL, categories: ['retail'], keys: [] },
   { key: AUTOMOTIVE, categories: ['car-and-motorcycle'], keys: [] },
+  { key: TRAINING, categories: ['training-and-coaching'], keys: [] },
 ];
 
 export function productsForIndustry(industryKey?: string | null): ProductKey[] {
@@ -76,6 +78,10 @@ export function isRetail(industryKey?: string | null): boolean {
 
 export function isAutomotive(industryKey?: string | null): boolean {
   return productsForIndustry(industryKey).includes(AUTOMOTIVE);
+}
+
+export function isTraining(industryKey?: string | null): boolean {
+  return productsForIndustry(industryKey).includes(TRAINING);
 }
 
 export interface ProductInfo {
@@ -198,6 +204,20 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
       'Customer portal: track the repair, approve estimates, see invoices',
     ],
     roles: ['Admin', 'Workshop Manager', 'Service Advisor', 'Mechanic', 'Quality Inspector', 'Spare Parts Manager', 'Accountant', 'Customer (portal)'],
+  },
+  training: {
+    key: 'training',
+    name: 'Training & Coaching OS',
+    tagline: 'Enquiries, admissions, courses, batches, attendance, progress, assessments, certificates and fees: one workspace for your academy.',
+    features: [
+      'Enquiries with follow-ups, demo & counselling sessions and admission conversion',
+      'Courses & programs with curriculum, batches, trainers and capacity',
+      'Class & coaching calendar with learner and trainer attendance',
+      'Learning materials, assignments, goals and progress tracking',
+      'Assessments, results and certificates with verification codes',
+      'Fees, instalments, payments, refunds, expenses and reports',
+    ],
+    roles: ['Admin', 'Academy Manager', 'Trainer', 'Counsellor', 'Accountant'],
   },
 };
 

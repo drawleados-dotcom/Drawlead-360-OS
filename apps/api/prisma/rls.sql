@@ -854,3 +854,95 @@ DROP POLICY IF EXISTS tenant_isolation ON "auto_job_events";
 CREATE POLICY tenant_isolation ON "auto_job_events"
   USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
   WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+-- Training & Coaching OS
+
+ALTER TABLE "training_staff" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_staff";
+CREATE POLICY tenant_isolation ON "training_staff"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_courses" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_courses";
+CREATE POLICY tenant_isolation ON "training_courses"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_batches" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_batches";
+CREATE POLICY tenant_isolation ON "training_batches"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_learners" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_learners";
+CREATE POLICY tenant_isolation ON "training_learners"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_enrollments" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_enrollments";
+CREATE POLICY tenant_isolation ON "training_enrollments"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_sessions" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_sessions";
+CREATE POLICY tenant_isolation ON "training_sessions"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_attendance" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_attendance";
+CREATE POLICY tenant_isolation ON "training_attendance"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_materials" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_materials";
+CREATE POLICY tenant_isolation ON "training_materials"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_assignments" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_assignments";
+CREATE POLICY tenant_isolation ON "training_assignments"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_progress" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_progress";
+CREATE POLICY tenant_isolation ON "training_progress"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_assessments" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_assessments";
+CREATE POLICY tenant_isolation ON "training_assessments"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_results" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_results";
+CREATE POLICY tenant_isolation ON "training_results"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_certificates" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_certificates";
+CREATE POLICY tenant_isolation ON "training_certificates"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_fees" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_fees";
+CREATE POLICY tenant_isolation ON "training_fees"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);
+
+ALTER TABLE "training_feedback" ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON "training_feedback";
+CREATE POLICY tenant_isolation ON "training_feedback"
+  USING ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid)
+  WITH CHECK ("businessId" = nullif(current_setting('app.current_business_id', true), '')::uuid);

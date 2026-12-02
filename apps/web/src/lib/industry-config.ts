@@ -4,7 +4,7 @@
 
 import { LeadStage } from './types';
 import { industryByKey } from './industries';
-import { isAdvertising, isAgriculture, isAutomotive, isConstruction, isHealth, isRealEstate, isRetail, isTransport } from './products';
+import { isAdvertising, isAgriculture, isAutomotive, isConstruction, isHealth, isRealEstate, isRetail, isTraining, isTransport } from './products';
 
 export interface IndustryConfig {
   /** singular term for a prospect, e.g. "Lead", "Enquiry", "Patient" */
@@ -78,18 +78,19 @@ const BY_CATEGORY: Record<string, IndustryConfig> = {
       LOST: 'Lost',
     },
   },
+  // Same statuses as Training & Coaching OS enquiries (Sales leads).
   'training-and-coaching': {
     leadLabel: 'Enquiry',
     leadLabelPlural: 'Enquiries',
-    customerLabel: 'Student',
-    customerLabelPlural: 'Students',
+    customerLabel: 'Learner',
+    customerLabelPlural: 'Learners',
     stageLabels: {
-      NEW: 'Enquiry',
-      CONTACTED: 'Counselling',
-      QUALIFIED: 'Application',
-      PROPOSAL: 'Offer',
-      WON: 'Enrolled',
-      LOST: 'Lost',
+      NEW: 'New Enquiry',
+      CONTACTED: 'Follow Up',
+      QUALIFIED: 'Demo Scheduled',
+      PROPOSAL: 'Interested',
+      WON: 'Admission Confirmed',
+      LOST: 'Not Interested',
     },
   },
   'legal-and-accounting': {
@@ -462,6 +463,7 @@ const AGRI_TERMS: Terms = { ...DEFAULT_TERMS, employees: 'Farm crew', inventory:
 const TRANSPORT_TERMS: Terms = { ...DEFAULT_TERMS, employees: 'Staff & drivers', inventory: 'Spares & consumables' };
 const RETAIL_TERMS: Terms = { ...DEFAULT_TERMS, employees: 'Store staff', inventory: 'Store supplies' };
 const AUTO_TERMS: Terms = { ...DEFAULT_TERMS, employees: 'Workshop staff', inventory: 'Spare parts' };
+const TRAINING_TERMS: Terms = { ...DEFAULT_TERMS, project: 'Program', projects: 'Programs', employees: 'Trainers & staff', inventory: 'Study materials', item: 'Material' };
 
 export function getTerms(industryKey?: string | null): Terms {
   if (isConstruction(industryKey)) return CONSTRUCTION_TERMS;
@@ -472,6 +474,7 @@ export function getTerms(industryKey?: string | null): Terms {
   if (isTransport(industryKey)) return TRANSPORT_TERMS;
   if (isRetail(industryKey)) return RETAIL_TERMS;
   if (isAutomotive(industryKey)) return AUTO_TERMS;
+  if (isTraining(industryKey)) return TRAINING_TERMS;
   return DEFAULT_TERMS;
 }
 

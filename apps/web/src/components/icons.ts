@@ -1,4 +1,8 @@
 import {
+  GraduationCap,
+  BookOpen,
+  Award,
+  ExternalLink,
   Sprout,
   MapIcon,
   Wheat,
@@ -121,6 +125,10 @@ export const ICONS: Record<string, LucideIcon> = {
   Bike,
   CalendarClock,
   ClipboardPen,
+  GraduationCap,
+  BookOpen,
+  Award,
+  ExternalLink,
 };
 
 export function iconFor(name: string): LucideIcon {

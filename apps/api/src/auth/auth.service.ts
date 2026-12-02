@@ -167,11 +167,19 @@ export class AuthService {
               `SELECT set_config('app.current_account_id', $1, true)`,
               account.id,
             );
-            const biz = await tx.business.findFirst({
-              where: { accountId: account.id },
-              orderBy: { createdAt: 'asc' },
-              select: { id: true },
-            });
+            // A demo with one business per subcategory opens the one for the
+            // chosen industry; single-business demos open their only business.
+            const biz =
+              (await tx.business.findFirst({
+                where: { accountId: account.id, industryKey: industry.key },
+                orderBy: { createdAt: 'asc' },
+                select: { id: true },
+              })) ??
+              (await tx.business.findFirst({
+                where: { accountId: account.id },
+                orderBy: { createdAt: 'asc' },
+                select: { id: true },
+              }));
             return biz?.id;
           })
         : undefined;
@@ -433,6 +441,8 @@ const SEEDED_DEMOS: Record<string, string> = {
   'transport-and-shipping': 'transport@drawlead.os',
   retail: 'retail@drawlead.os',
   'car-and-motorcycle': 'auto@drawlead.os',
+  // BrightPath: one business per Training & Coaching subcategory (see demoLogin).
+  'training-and-coaching': 'training@drawlead.os',
 };
 
 /** Exact industry key → seeded demo (these products cover only part of their category). */

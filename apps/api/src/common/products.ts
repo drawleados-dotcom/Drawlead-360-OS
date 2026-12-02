@@ -18,7 +18,8 @@ export const AGRICULTURE = 'agriculture' as const;
 export const TRANSPORT = 'transport' as const;
 export const RETAIL = 'retail' as const;
 export const AUTOMOTIVE = 'automotive' as const;
-export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE;
+export const TRAINING = 'training' as const;
+export type ProductKey = typeof CONSTRUCTION | typeof HEALTH | typeof REAL_ESTATE | typeof ADVERTISING | typeof AGRICULTURE | typeof TRANSPORT | typeof RETAIL | typeof AUTOMOTIVE | typeof TRAINING;
 
 interface ProductDef {
   key: ProductKey;
@@ -170,6 +171,15 @@ export const PRODUCTS: ProductDef[] = [
     categories: ['car-and-motorcycle'],
     keys: [],
     roles: ['workshop-manager', 'service-advisor', 'mechanic', 'quality-inspector', 'parts-manager', 'client'],
+  },
+  {
+    // Every training & coaching business: business / communication / leadership /
+    // life / management / sales coaches, tutors, language schools, learning
+    // centres, educational facilities and online training.
+    key: TRAINING,
+    categories: ['training-and-coaching'],
+    keys: [],
+    roles: ['academy-manager', 'trainer', 'counsellor'],
   },
 ];
 

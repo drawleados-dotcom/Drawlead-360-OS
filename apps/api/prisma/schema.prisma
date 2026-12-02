@@ -57,6 +57,7 @@ enum Department {
   TRANSPORT // Transport & Shipping OS modules
   RETAIL // Retail OS modules
   AUTOMOTIVE // Car & Motorcycle OS modules
+  TRAINING // Training & Coaching OS modules
   PLATFORM // cross-cutting / account administration
 }
 
@@ -318,6 +319,21 @@ model Business {
   retailConversations    RetailWaConversation[]
   retailWaMessages       RetailWaMessage[]
   retailCampaigns        RetailCampaign[]
+  trainingStaff          TrainingStaff[]
+  trainingCourses        TrainingCourse[]
+  trainingBatches        TrainingBatch[]
+  trainingLearners       TrainingLearner[]
+  trainingEnrollments    TrainingEnrollment[]
+  trainingSessions       TrainingSession[]
+  trainingAttendance     TrainingAttendance[]
+  trainingMaterials      TrainingMaterial[]
+  trainingAssignments    TrainingAssignment[]
+  trainingProgress       TrainingProgress[]
+  trainingAssessments    TrainingAssessment[]
+  trainingResults        TrainingResult[]
+  trainingCertificates   TrainingCertificate[]
+  trainingFees           TrainingFee[]
+  trainingFeedback       TrainingFeedback[]
 
   @@unique([accountId, slug])
   @@index([accountId])
@@ -526,14 +542,18 @@ model Lead {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  business   Business    @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  branch     Branch?     @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  source     LeadSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
-  owner      User?       @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
-  customer   Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  activities Activity[]
-  siteVisits SiteVisit[]
-  deals      Deal[]
+  business            Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch              Branch?              @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  source              LeadSource?          @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  owner               User?                @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  customer            Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  activities          Activity[]
+  siteVisits          SiteVisit[]
+  deals               Deal[]
+  // Training & Coaching OS: the learner, admission and demo / counselling sessions from this enquiry
+  trainingLearners    TrainingLearner[]
+  trainingEnrollments TrainingEnrollment[]
+  trainingSessions    TrainingSession[]
 
   @@index([businessId])
   @@index([businessId, stage])
@@ -583,6 +603,7 @@ model Customer {
   autoVehicles        AutoVehicle[]
   autoAppointments    AutoAppointment[]
   autoJobCards        AutoJobCard[]
+  trainingLearner     TrainingLearner?
 
   @@unique([businessId, userId])
   @@index([businessId])
@@ -1146,6 +1167,7 @@ model Invoice {
   freightBooking  FreightBooking?
   retailOrder     RetailOrder?
   autoJobCard     AutoJobCard?
+  trainingFee     TrainingFee?
 
   @@unique([businessId, number])
   @@index([businessId, status])
@@ -4819,4 +4841,546 @@ model AutoJobEvent {
   @@index([jobCardId, createdAt])
   @@index([businessId])
   @@map("auto_job_events")
+}
+
+// ── Training & Coaching OS ───────────────────────────────────────────────────
+// Enquiries are Sales leads (stage = enquiry status), learners are Customers
+// with a TrainingLearner profile, fees are Finance invoices & payments (linked
+// through TrainingFee) and operating costs are Finance expenses. Per-business
+// settings (operations menu, assessments / certificates on or off) live in
+// Business.settings.training.
+
+enum TrainingLearnerStatus {
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  DISCONTINUED
+}
+
+enum TrainingCourseStatus {
+  DRAFT
+  PUBLISHED
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum TrainingSessionStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  RESCHEDULED
+  CANCELLED
+}
+
+enum TrainingAttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum TrainingProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  UNDER_REVIEW
+  COMPLETED
+}
+
+enum TrainingResultStatus {
+  PENDING
+  SUBMITTED
+  EVALUATED
+  PASSED
+  FAILED
+  CERTIFIED
+}
+
+/// Trainers (kind TRAINER) and the rest of the team (kind STAFF: counsellors, coordinators, accounts).
+model TrainingStaff {
+  id              String    @id @default(uuid()) @db.Uuid
+  businessId      String    @db.Uuid
+  code            String // TRN-001 / STF-001
+  kind            String    @default("TRAINER") // TRAINER | STAFF
+  name            String
+  phone           String?
+  email           String?
+  role            String // Lead Trainer, Visiting Faculty, Admissions Counsellor
+  employment      String    @default("FULL_TIME") // FULL_TIME | PART_TIME | VISITING | FREELANCE
+  qualifications  String?
+  specializations String[]  @default([])
+  experienceYears Int       @default(0)
+  // { days: [1..7] (1 = Monday), from: "09:00", to: "18:00" }
+  availability    Json?
+  sessionRate     Int       @default(0) // paid per session (visiting / freelance trainers)
+  monthlySalary   Int       @default(0)
+  bio             String?
+  status          String    @default("ACTIVE") // ACTIVE | ON_LEAVE | INACTIVE
+  userId          String?   @db.Uuid // optional login: trainers then see their own batches & sessions
+  joinedAt        DateTime? @db.Date
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  business    Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  courses     TrainingCourse[]
+  batches     TrainingBatch[]
+  sessions    TrainingSession[]
+  evaluations TrainingResult[]
+  feedback    TrainingFeedback[]
+
+  @@unique([businessId, code])
+  @@index([businessId, kind])
+  @@index([userId])
+  @@map("training_staff")
+}
+
+model TrainingCourse {
+  id                  String               @id @default(uuid()) @db.Uuid
+  businessId          String               @db.Uuid
+  code                String // CRS-001
+  name                String
+  category            String?
+  description         String?
+  deliveryMode        String               @default("OFFLINE") // ONLINE | OFFLINE | HYBRID
+  format              String               @default("GROUP") // GROUP | INDIVIDUAL (one-to-one coaching)
+  level               String?
+  durationWeeks       Int                  @default(0)
+  totalHours          Int                  @default(0)
+  sessionsPlanned     Int                  @default(0)
+  fee                 Int                  @default(0)
+  admissionFee        Int                  @default(0)
+  taxRate             Float                @default(18)
+  capacity            Int                  @default(20) // default batch capacity
+  prerequisites       String?
+  objectives          String[]             @default([])
+  // [{ title, hours, lessons: string[] }]
+  curriculum          Json?
+  // Training packages: [{ name, sessions, price }]
+  packages            Json?
+  trainerRequirements String?
+  leadTrainerId       String?              @db.Uuid
+  certification       Boolean              @default(true) // issue a certificate on completion
+  passPercent         Int                  @default(40)
+  minAttendance       Int                  @default(75) // % attendance needed to complete
+  status              TrainingCourseStatus @default(DRAFT)
+  publishedAt         DateTime?
+  archivedAt          DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  business     Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  leadTrainer  TrainingStaff?        @relation(fields: [leadTrainerId], references: [id], onDelete: SetNull)
+  batches      TrainingBatch[]
+  enrollments  TrainingEnrollment[]
+  sessions     TrainingSession[]
+  materials    TrainingMaterial[]
+  assignments  TrainingAssignment[]
+  assessments  TrainingAssessment[]
+  certificates TrainingCertificate[]
+  fees         TrainingFee[]
+  feedback     TrainingFeedback[]
+
+  @@unique([businessId, code])
+  @@index([businessId, status])
+  @@map("training_courses")
+}
+
+model TrainingBatch {
+  id           String    @id @default(uuid()) @db.Uuid
+  businessId   String    @db.Uuid
+  code         String // BAT-001
+  name         String
+  courseId     String    @db.Uuid
+  trainerId    String?   @db.Uuid
+  startDate    DateTime  @db.Date
+  endDate      DateTime? @db.Date
+  schedule     String? // "Mon, Wed, Fri · 6:00 – 8:00 PM"
+  deliveryMode String    @default("OFFLINE") // ONLINE | OFFLINE | HYBRID
+  venue        String? // classroom / lab / resource
+  meetingLink  String?
+  capacity     Int       @default(20)
+  status       String    @default("PLANNED") // PLANNED | ONGOING | COMPLETED | CANCELLED
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  business    Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  course      TrainingCourse       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  trainer     TrainingStaff?       @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  enrollments TrainingEnrollment[]
+  sessions    TrainingSession[]
+  assignments TrainingAssignment[]
+  assessments TrainingAssessment[]
+
+  @@unique([businessId, code])
+  @@index([courseId])
+  @@index([trainerId])
+  @@map("training_batches")
+}
+
+/// Learner / client profile on top of a Sales customer (contact details live on Customer).
+model TrainingLearner {
+  id              String                @id @default(uuid()) @db.Uuid
+  businessId      String                @db.Uuid
+  customerId      String                @unique @db.Uuid
+  code            String // LRN-0001
+  type            String                @default("INDIVIDUAL") // INDIVIDUAL | CORPORATE
+  organization    String? // employer / corporate client
+  designation     String?
+  education       String?
+  occupation      String?
+  experienceYears Int?
+  dateOfBirth     DateTime?             @db.Date
+  gender          String?
+  guardianName    String?
+  guardianPhone   String?
+  objectives      String? // learning objectives / coaching goals
+  status          TrainingLearnerStatus @default(ACTIVE)
+  // [{ name, url, addedAt }]
+  documents       Json?
+  trainerNotes    String?
+  leadId          String?               @db.Uuid // the enquiry this learner came from
+  joinedAt        DateTime              @default(now())
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  business     Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer     Customer              @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  lead         Lead?                 @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  enrollments  TrainingEnrollment[]
+  sessions     TrainingSession[]
+  attendance   TrainingAttendance[]
+  progress     TrainingProgress[]
+  results      TrainingResult[]
+  certificates TrainingCertificate[]
+  fees         TrainingFee[]
+  feedback     TrainingFeedback[]
+
+  @@unique([businessId, code])
+  @@index([businessId, status])
+  @@map("training_learners")
+}
+
+/// An admission: learner + course (+ batch) with the agreed fee.
+model TrainingEnrollment {
+  id            String    @id @default(uuid()) @db.Uuid
+  businessId    String    @db.Uuid
+  number        String // ADM-0001
+  learnerId     String    @db.Uuid
+  courseId      String    @db.Uuid
+  batchId       String?   @db.Uuid
+  leadId        String?   @db.Uuid
+  admissionDate DateTime  @db.Date
+  status        String    @default("ACTIVE") // ACTIVE | ON_HOLD | COMPLETED | DISCONTINUED
+  seats         Int       @default(1) // corporate group bookings
+  fee           Int       @default(0) // agreed course fee before discount
+  discount      Int       @default(0)
+  admissionFee  Int       @default(0)
+  paymentPlan   String    @default("FULL") // FULL | INSTALLMENTS
+  installments  Int       @default(1)
+  progressPct   Int       @default(0)
+  completedAt   DateTime?
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  business     Business              @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  learner      TrainingLearner       @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  course       TrainingCourse        @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  batch        TrainingBatch?        @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  lead         Lead?                 @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  progress     TrainingProgress[]
+  results      TrainingResult[]
+  certificates TrainingCertificate[]
+  fees         TrainingFee[]
+
+  @@unique([businessId, number])
+  @@index([learnerId])
+  @@index([courseId])
+  @@index([batchId])
+  @@index([businessId, status])
+  @@map("training_enrollments")
+}
+
+/// Classes, one-to-one coaching appointments, demo and counselling sessions.
+model TrainingSession {
+  id                String                    @id @default(uuid()) @db.Uuid
+  businessId        String                    @db.Uuid
+  kind              String                    @default("CLASS") // CLASS | COACHING | DEMO | COUNSELLING | ASSESSMENT
+  title             String
+  topic             String?
+  batchId           String?                   @db.Uuid
+  courseId          String?                   @db.Uuid
+  trainerId         String?                   @db.Uuid
+  learnerId         String?                   @db.Uuid // one-to-one coaching
+  leadId            String?                   @db.Uuid // demo / counselling for an enquiry
+  startAt           DateTime
+  endAt             DateTime
+  mode              String                    @default("OFFLINE") // ONLINE | OFFLINE | HYBRID
+  room              String? // classroom / resource
+  meetingLink       String?
+  status            TrainingSessionStatus     @default(SCHEDULED)
+  seriesId          String?                   @db.Uuid // recurring sessions share a series
+  originalStartAt   DateTime? // first planned time, when rescheduled
+  rescheduleReason  String?
+  cancelReason      String?
+  trainerAttendance TrainingAttendanceStatus?
+  notes             String?
+  createdByUserId   String?                   @db.Uuid
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+
+  business   Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  batch      TrainingBatch?       @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  course     TrainingCourse?      @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  trainer    TrainingStaff?       @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  learner    TrainingLearner?     @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  lead       Lead?                @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  attendance TrainingAttendance[]
+  feedback   TrainingFeedback[]
+
+  @@index([businessId, startAt])
+  @@index([batchId])
+  @@index([trainerId])
+  @@index([learnerId])
+  @@index([leadId])
+  @@index([seriesId])
+  @@map("training_sessions")
+}
+
+model TrainingAttendance {
+  id             String                   @id @default(uuid()) @db.Uuid
+  businessId     String                   @db.Uuid
+  sessionId      String                   @db.Uuid
+  learnerId      String                   @db.Uuid
+  status         TrainingAttendanceStatus
+  note           String?
+  markedByUserId String?                  @db.Uuid
+  markedAt       DateTime                 @default(now())
+
+  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  session  TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  learner  TrainingLearner @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, learnerId])
+  @@index([businessId])
+  @@index([learnerId])
+  @@map("training_attendance")
+}
+
+/// Learning materials: documents, videos, links, organised by course module.
+model TrainingMaterial {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessId  String   @db.Uuid
+  courseId    String   @db.Uuid
+  module      String?
+  lesson      String?
+  title       String
+  kind        String   @default("DOCUMENT") // DOCUMENT | VIDEO | LINK | PRESENTATION | WORKSHEET
+  url         String?
+  description String?
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  course   TrainingCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([courseId])
+  @@map("training_materials")
+}
+
+model TrainingAssignment {
+  id          String    @id @default(uuid()) @db.Uuid
+  businessId  String    @db.Uuid
+  courseId    String    @db.Uuid
+  batchId     String?   @db.Uuid
+  title       String
+  description String?
+  kind        String    @default("ASSIGNMENT") // ASSIGNMENT | HOMEWORK | PROJECT | PRACTICE
+  dueDate     DateTime? @db.Date
+  maxScore    Int?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  business Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  course   TrainingCourse     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  batch    TrainingBatch?     @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  progress TrainingProgress[]
+
+  @@index([businessId])
+  @@index([courseId])
+  @@index([batchId])
+  @@map("training_assignments")
+}
+
+/// One tracked item per learner: an assignment submission, module, learning goal, milestone or coaching action plan.
+model TrainingProgress {
+  id               String                 @id @default(uuid()) @db.Uuid
+  businessId       String                 @db.Uuid
+  learnerId        String                 @db.Uuid
+  enrollmentId     String?                @db.Uuid
+  assignmentId     String?                @db.Uuid
+  kind             String                 @default("GOAL") // ASSIGNMENT | MODULE | GOAL | MILESTONE | ACTION_PLAN
+  title            String
+  status           TrainingProgressStatus @default(NOT_STARTED)
+  progressPct      Int                    @default(0)
+  dueDate          DateTime?              @db.Date
+  completedAt      DateTime?
+  score            Float?
+  submissionUrl    String?
+  observation      String? // trainer observation
+  feedback         String?
+  improvementAreas String?
+  updatedByUserId  String?                @db.Uuid
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  business   Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  learner    TrainingLearner     @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  enrollment TrainingEnrollment? @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  assignment TrainingAssignment? @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, learnerId])
+  @@index([businessId, kind])
+  @@index([learnerId])
+  @@index([enrollmentId])
+  @@map("training_progress")
+}
+
+model TrainingAssessment {
+  id           String    @id @default(uuid()) @db.Uuid
+  businessId   String    @db.Uuid
+  courseId     String    @db.Uuid
+  batchId      String?   @db.Uuid
+  title        String
+  kind         String    @default("TEST") // TEST | ASSIGNMENT | PRACTICAL | SKILL | FINAL
+  scheduledAt  DateTime?
+  durationMins Int?
+  maxScore     Int       @default(100)
+  passScore    Int       @default(40)
+  isFinal      Boolean   @default(false) // passing it is required for the certificate
+  instructions String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  course   TrainingCourse   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  batch    TrainingBatch?   @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  results  TrainingResult[]
+
+  @@index([businessId])
+  @@index([courseId])
+  @@map("training_assessments")
+}
+
+model TrainingResult {
+  id           String               @id @default(uuid()) @db.Uuid
+  businessId   String               @db.Uuid
+  assessmentId String               @db.Uuid
+  learnerId    String               @db.Uuid
+  enrollmentId String?              @db.Uuid
+  status       TrainingResultStatus @default(PENDING)
+  score        Float?
+  grade        String?
+  evaluatorId  String?              @db.Uuid
+  submittedAt  DateTime?
+  evaluatedAt  DateTime?
+  remarks      String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  business   Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  assessment TrainingAssessment  @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  learner    TrainingLearner     @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  enrollment TrainingEnrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  evaluator  TrainingStaff?      @relation(fields: [evaluatorId], references: [id], onDelete: SetNull)
+
+  @@unique([assessmentId, learnerId])
+  @@index([businessId, status])
+  @@index([learnerId])
+  @@map("training_results")
+}
+
+model TrainingCertificate {
+  id             String    @id @default(uuid()) @db.Uuid
+  businessId     String    @db.Uuid
+  number         String // BPA-LT-2026-0001
+  verifyCode     String    @unique // random code printed on the certificate
+  learnerId      String    @db.Uuid
+  enrollmentId   String    @db.Uuid
+  courseId       String    @db.Uuid
+  issuedAt       DateTime  @default(now())
+  grade          String?
+  scorePct       Float?
+  attendancePct  Float?
+  status         String    @default("ISSUED") // ISSUED | REVOKED
+  revokedAt      DateTime?
+  revokeReason   String?
+  issuedByUserId String?   @db.Uuid
+  createdAt      DateTime  @default(now())
+
+  business   Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  learner    TrainingLearner    @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  enrollment TrainingEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  course     TrainingCourse     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, number])
+  @@index([learnerId])
+  @@index([enrollmentId])
+  @@map("training_certificates")
+}
+
+/// Links a Finance invoice to the learner / admission / course it bills.
+model TrainingFee {
+  id             String    @id @default(uuid()) @db.Uuid
+  businessId     String    @db.Uuid
+  invoiceId      String    @unique @db.Uuid
+  learnerId      String    @db.Uuid
+  enrollmentId   String?   @db.Uuid
+  courseId       String?   @db.Uuid
+  kind           String    @default("COURSE_FEE") // COURSE_FEE | ADMISSION_FEE | INSTALLMENT | SESSION | CORPORATE | ADVANCE | OTHER
+  installmentNo  Int?
+  discount       Int       @default(0)
+  refundedAmount Int       @default(0)
+  refundReason   String?
+  refundedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  business   Business            @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  invoice    Invoice             @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  learner    TrainingLearner     @relation(fields: [learnerId], references: [id], onDelete: Restrict)
+  enrollment TrainingEnrollment? @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  course     TrainingCourse?     @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@index([learnerId])
+  @@index([enrollmentId])
+  @@index([courseId])
+  @@map("training_fees")
+}
+
+model TrainingFeedback {
+  id         String   @id @default(uuid()) @db.Uuid
+  businessId String   @db.Uuid
+  learnerId  String   @db.Uuid
+  courseId   String?  @db.Uuid
+  trainerId  String?  @db.Uuid
+  sessionId  String?  @db.Uuid
+  rating     Int // 1 to 5
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  learner  TrainingLearner  @relation(fields: [learnerId], references: [id], onDelete: Cascade)
+  course   TrainingCourse?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  trainer  TrainingStaff?   @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  session  TrainingSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@index([learnerId])
+  @@index([trainerId])
+  @@index([courseId])
+  @@map("training_feedback")
 }

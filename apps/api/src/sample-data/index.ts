@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, HEALTH, productsForIndustry, REAL_ESTATE, RETAIL, TRANSPORT } from '../common/products';
+import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONSTRUCTION, HEALTH, productsForIndustry, REAL_ESTATE, RETAIL, TRAINING, TRANSPORT } from '../common/products';
 import { ensureDemoLeads, ensureDemoMarketing } from '../auth/demo-leads';
 import { ensureDemoOperations } from '../auth/demo-operations';
 import { ensureDemoBackOffice } from '../auth/demo-backoffice';
@@ -11,6 +11,7 @@ import { fillAutomotiveSample } from './automotive';
 import { fillAgricultureSample } from './agriculture';
 import { fillTransportSample } from './transport';
 import { fillRetailSample } from './retail';
+import { fillTrainingSample } from './training';
 import { fillCustomers, fillFinance, fillHr, fillInventory, fillProjects, GeneralCtx } from './general';
 
 /**
@@ -44,11 +45,22 @@ export async function fillBusinessSample(prisma: PrismaClient, t: SampleTarget):
   const p = { businessId: t.businessId, ownerUserId: t.ownerUserId, industryKey, subIndustry: t.subIndustry };
   const where = { businessId: t.businessId };
 
-  const steps: [string, (tx: Prisma.TransactionClient) => Promise<void>][] = [
-    ['sales', (tx) => ensureDemoLeads(tx, p)],
-    ['marketing', (tx) => ensureDemoMarketing(tx, p)],
-  ];
-  if (products.includes(CONSTRUCTION)) {
+  const steps: [string, (tx: Prisma.TransactionClient) => Promise<void>][] = [];
+  if (products.includes(TRAINING)) {
+    // Training enquiries are the Sales leads, so the generic sample leads are skipped.
+    steps.push(['training', async (tx) => {
+      // Codes (CRS-001, LRN-0001, ADM-0001…) are unique per business: only fill a workspace nobody has started.
+      const used = await Promise.all([tx.trainingCourse.count({ where }), tx.trainingLearner.count({ where }), tx.trainingStaff.count({ where }), tx.trainingEnrollment.count({ where })]);
+      if (used.some((n) => n > 0)) return;
+      await fillTrainingSample(tx, { ...ctx, industryKey });
+    }]);
+  } else {
+    steps.push(['sales', (tx) => ensureDemoLeads(tx, p)]);
+  }
+  steps.push(['marketing', (tx) => ensureDemoMarketing(tx, p)]);
+  if (products.includes(TRAINING)) {
+    // Filled above.
+  } else if (products.includes(CONSTRUCTION)) {
     steps.push(['construction', async (tx) => {
       await ensureDemoOperations(tx, p);
       await ensureDemoBackOffice(tx, p);
