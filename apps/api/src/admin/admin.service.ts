@@ -60,19 +60,19 @@ export class AdminService {
           SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS day,
                  count(*)::int AS n
           FROM users
-          WHERE "createdAt" >= ${since} AND "isSuperAdmin" = false
+          WHERE ("createdAt" AT TIME ZONE 'UTC') >= ${since} AND "isSuperAdmin" = false
             AND email NOT LIKE ${'%' + DEMO_DOMAIN}
           GROUP BY 1`,
         this.prisma.$queryRaw<DayCount[]>`
           SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${TZ}, 'YYYY-MM-DD') AS day,
                  count(*)::int AS n
           FROM page_visits
-          WHERE "createdAt" >= ${since}
+          WHERE ("createdAt" AT TIME ZONE 'UTC') >= ${since}
           GROUP BY 1`,
         this.prisma.$queryRaw<{ n: number }[]>`
           SELECT count(DISTINCT "visitorId")::int AS n
           FROM page_visits
-          WHERE "createdAt" >= ${new Date(Date.now() - GROWTH_DAYS * 86_400_000)}`,
+          WHERE ("createdAt" AT TIME ZONE 'UTC') >= ${new Date(Date.now() - GROWTH_DAYS * 86_400_000)}`,
       ]);
 
     const signupsBy = new Map(signupDays.map((r) => [r.day, r.n]));
@@ -100,6 +100,102 @@ export class AdminService {
         uniqueVisitors30: unique[0]?.n ?? 0,
       },
       daily,
+      ...(await this.insights()),
+    };
+  }
+
+  /** Dashboard panels: activity, fair conversion, recent signups, mix, traffic. */
+  private async insights() {
+    const day = 86_400_000;
+    const since30 = new Date(Date.now() - GROWTH_DAYS * day);
+    const firstVisit = await this.prisma.pageVisit.findFirst({
+      orderBy: { createdAt: 'asc' },
+      select: { createdAt: true },
+    });
+    // Visits are only recorded from the day tracking went live; comparing them
+    // with older signups would overstate conversion, so start from there.
+    const convSince = firstVisit && firstVisit.createdAt > since30 ? firstVisit.createdAt : since30;
+
+    const [activeUsers7, convSignups, convVisitors, recent, industryRows, directory, sources] =
+      await Promise.all([
+        this.prisma.user.count({
+          where: { ...REAL_SIGNUP, lastLoginAt: { gte: new Date(Date.now() - 7 * day) } },
+        }),
+        this.prisma.user.count({ where: { ...REAL_SIGNUP, createdAt: { gte: convSince } } }),
+        this.prisma.$queryRaw<{ n: number }[]>`
+          SELECT count(DISTINCT "visitorId")::int AS n FROM page_visits
+          WHERE ("createdAt" AT TIME ZONE 'UTC') >= ${convSince}`,
+        this.prisma.user.findMany({
+          where: REAL_SIGNUP,
+          orderBy: { createdAt: 'desc' },
+          take: 6,
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            phone: true,
+            createdAt: true,
+            ownedAccounts: {
+              take: 1,
+              orderBy: { createdAt: 'asc' },
+              select: {
+                name: true,
+                businesses: {
+                  take: 1,
+                  orderBy: { createdAt: 'asc' },
+                  select: { name: true, industryKey: true },
+                },
+              },
+            },
+          },
+        }),
+        this.prisma.business.groupBy({
+          by: ['industryKey'],
+          where: { account: { owner: REAL_SIGNUP } },
+          _count: { _all: true },
+        }),
+        this.prisma.industry.findMany({ select: { key: true, label: true } }),
+        this.prisma.$queryRaw<{ source: string; n: number }[]>`
+          SELECT coalesce(nullif(regexp_replace(split_part(split_part("referrer", '://', 2), '/', 1), '^www[.]', ''), ''), 'Direct') AS source,
+                 count(*)::int AS n
+          FROM page_visits
+          WHERE ("createdAt" AT TIME ZONE 'UTC') >= ${since30}
+          GROUP BY 1 ORDER BY 2 DESC LIMIT 6`,
+      ]);
+
+    const label = new Map(directory.map((i) => [i.key, i.label]));
+    const nameOf = (key: string | null) => (key ? (label.get(key) ?? key) : 'Not selected');
+    const visitors = convVisitors[0]?.n ?? 0;
+
+    return {
+      activeUsers7,
+      conversion: {
+        since: convSince.toISOString(),
+        signups: convSignups,
+        uniqueVisitors: visitors,
+        // null until there is enough traffic to say anything
+        rate: visitors > 0 ? Math.min(1, convSignups / visitors) : null,
+      },
+      recentSignups: recent.map((u) => {
+        const account = u.ownedAccounts[0];
+        const business = account?.businesses[0];
+        return {
+          id: u.id,
+          name: `${u.firstName} ${u.lastName}`,
+          email: u.email,
+          phone: u.phone,
+          createdAt: u.createdAt,
+          workspace: account?.name ?? null,
+          business: business?.name ?? null,
+          industry: business ? nameOf(business.industryKey) : null,
+        };
+      }),
+      topIndustries: industryRows
+        .map((r) => ({ label: nameOf(r.industryKey), count: r._count._all }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 6),
+      trafficSources: sources.map((s) => ({ source: s.source.replace(/^www\./, ''), count: s.n })),
     };
   }
 

@@ -2,7 +2,7 @@
  * Creates the platform Super Admin, or resets its password if it exists.
  * The seed never changes an existing admin's password, so use this instead:
  *
- *   SUPERADMIN_EMAIL=superadmin@drawlead.os SUPERADMIN_PASSWORD='…' \
+ *   SUPERADMIN_EMAIL=vinothkumarbabu@drawlead.com SUPERADMIN_PASSWORD='…' \
  *     npm run superadmin:set --workspace apps/api
  *
  * Sign in at /superadmin. The password is never logged.
@@ -13,7 +13,7 @@ import * as bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = (process.env.SUPERADMIN_EMAIL ?? 'superadmin@drawlead.os').toLowerCase();
+  const email = (process.env.SUPERADMIN_EMAIL ?? 'vinothkumarbabu@drawlead.com').toLowerCase();
   const password = process.env.SUPERADMIN_PASSWORD;
   if (!password || password.length < 12 || password.length > 72) {
     throw new Error('Set SUPERADMIN_PASSWORD (12–72 characters).');

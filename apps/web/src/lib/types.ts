@@ -238,6 +238,21 @@ export interface AdminOverview {
     };
     /** Last 30 days, oldest first; day is YYYY-MM-DD in platform time. */
     daily: { day: string; signups: number; visits: number }[];
+    activeUsers7: number;
+    /** Counted from when visit tracking began (or 30 days ago, if later). */
+    conversion: { since: string; signups: number; uniqueVisitors: number; rate: number | null };
+    recentSignups: {
+      id: string;
+      name: string;
+      email: string;
+      phone: string | null;
+      createdAt: string;
+      workspace: string | null;
+      business: string | null;
+      industry: string | null;
+    }[];
+    topIndustries: { label: string; count: number }[];
+    trafficSources: { source: string; count: number }[];
   };
 }
 

@@ -78,7 +78,7 @@ Open **http://localhost:3000**. API docs (Swagger) are at
 
 Platform admins sign in at `/superadmin`. In production the seed disables
 `admin@drawlead.os` while it still has this default password; the production
-admin is `superadmin@drawlead.os` (reset it with `npm run superadmin:set` in
+admin is `vinothkumarbabu@drawlead.com` (reset it with `npm run superadmin:set` in
 `apps/api`).
 
 Or register a fresh workspace at `/register` — pick your industry from the

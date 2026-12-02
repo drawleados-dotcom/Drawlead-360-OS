@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { apiGlobal } from '@/lib/api';
 import { SessionProvider, useSession } from '@/lib/session';
+import { PlatformShell } from '@/components/platform-shell';
 import { Sidebar } from '@/components/sidebar';
 import { Topbar } from '@/components/topbar';
 import { NavStateProvider } from '@/lib/nav-state';
@@ -50,11 +51,24 @@ function useSampleData(userId: string | undefined, businessId: string | null) {
 function AppFrame({ children }: { children: React.ReactNode }) {
   const { ready, user, activeBusinessId } = useSession();
   const router = useRouter();
-  const demoReady = useSampleData(user?.id, activeBusinessId);
+  const pathname = usePathname();
+  const isPlatformAdmin = !!user?.isSuperAdmin;
+  // Platform admins don't work inside a business: no sample data for them.
+  const demoReady = useSampleData(
+    isPlatformAdmin ? undefined : user?.id,
+    isPlatformAdmin ? null : activeBusinessId,
+  );
+  const onAdminPage = pathname.startsWith('/admin');
 
   useEffect(() => {
     if (ready && !user) router.replace('/Landingpage#signin');
-  }, [ready, user, router]);
+    // Platform admins only use the Super Admin area.
+    else if (ready && isPlatformAdmin && !onAdminPage) router.replace('/admin');
+  }, [ready, user, isPlatformAdmin, onAdminPage, router]);
+
+  if (ready && isPlatformAdmin) {
+    return onAdminPage ? <PlatformShell>{children}</PlatformShell> : null;
+  }
 
   if (!ready) {
     return (

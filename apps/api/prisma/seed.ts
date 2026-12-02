@@ -153,30 +153,53 @@ async function lockDefaultAdmin() {
 }
 
 // Platform Super Admin who signs in at /superadmin. Only a bcrypt hash is kept
-// here (never the password). Created once if missing and never overwritten, so
-// a password changed later with `npm run superadmin:set` survives deploys.
-const PLATFORM_ADMIN_EMAIL = 'superadmin@drawlead.os';
-const PLATFORM_ADMIN_HASH = '$2a$12$nXbywUi5YFfK1hmYlXbps.PtQ.H1NBcNo3nwWMfdIoiJIbeilchAm';
+// here (never the password). Set once — on create, or when an existing
+// non-admin account is promoted — and never overwritten after that, so a
+// password changed later with `npm run superadmin:set` survives deploys.
+const PLATFORM_ADMIN_EMAIL = 'vinothkumarbabu@drawlead.com';
+const PLATFORM_ADMIN_HASH = '$2a$12$7aeWgffBkkt2FGFuRFQj.el1zbIbniRJVXyggFlZOq1CsrbJV8.I.';
+// Earlier platform admin logins, now retired: admin rights off, sign-in blocked.
+const RETIRED_ADMIN_EMAILS = ['superadmin@drawlead.os'];
 
 async function seedPlatformSuperAdmin() {
   const existing = await prisma.user.findUnique({
     where: { email: PLATFORM_ADMIN_EMAIL },
-    select: { id: true },
+    select: { id: true, isSuperAdmin: true },
   });
-  if (existing) {
+  if (existing?.isSuperAdmin) {
     console.log(`✓ platform super-admin exists: ${PLATFORM_ADMIN_EMAIL}`);
-    return;
+  } else if (existing) {
+    await prisma.user.update({
+      where: { id: existing.id },
+      data: { isSuperAdmin: true, status: 'ACTIVE', passwordHash: PLATFORM_ADMIN_HASH },
+    });
+    console.log(`✓ platform super-admin promoted: ${PLATFORM_ADMIN_EMAIL}`);
+  } else {
+    await prisma.user.create({
+      data: {
+        email: PLATFORM_ADMIN_EMAIL,
+        passwordHash: PLATFORM_ADMIN_HASH,
+        firstName: 'Vinothkumar',
+        lastName: 'Babu',
+        isSuperAdmin: true,
+      },
+    });
+    console.log(`✓ platform super-admin created: ${PLATFORM_ADMIN_EMAIL}`);
   }
-  await prisma.user.create({
-    data: {
-      email: PLATFORM_ADMIN_EMAIL,
-      passwordHash: PLATFORM_ADMIN_HASH,
-      firstName: 'Super',
-      lastName: 'Admin',
-      isSuperAdmin: true,
-    },
-  });
-  console.log(`✓ platform super-admin created: ${PLATFORM_ADMIN_EMAIL}`);
+
+  for (const email of RETIRED_ADMIN_EMAILS) {
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (!user) continue;
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { isSuperAdmin: false, status: 'DISABLED' },
+    });
+    await prisma.refreshToken.updateMany({
+      where: { userId: user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    console.log(`✓ retired admin disabled: ${email}`);
+  }
 }
 
 interface DemoSpec {
