@@ -1,19 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { ArrowRight, X } from 'lucide-react';
 import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
 import { INDUSTRIES, searchIndustries } from '@/lib/industries';
 import { SessionResponse } from '@/lib/types';
 import { cn } from '@/lib/cn';
+import { WorkspaceGreeting } from './workspace-greeting';
 
 const FIELD =
   'h-12 w-full rounded-lg border border-slate-300 bg-white px-4 text-base text-slate-900 placeholder:text-slate-500 focus:border-drawlead focus:outline-none focus:ring-2 focus:ring-drawlead-mint';
 
-/** Main-page button. Opening the popup starts the countdown. */
+/** Main-page button. Opening the popup starts the countdown; creating the workspace shows the greeting. */
 export function StartToBuild() {
   const [open, setOpen] = useState(false);
+  const [created, setCreated] = useState<Created | null>(null);
 
   return (
     <>
@@ -25,13 +26,18 @@ export function StartToBuild() {
         Start to Build
         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
       </button>
-      {open && <WorkspaceDialog onClose={() => setOpen(false)} />}
+      {open && !created && <WorkspaceDialog onClose={() => setOpen(false)} onCreated={setCreated} />}
+      {created && <WorkspaceGreeting {...created} />}
     </>
   );
 }
 
-function WorkspaceDialog({ onClose }: { onClose: () => void }) {
-  const router = useRouter();
+interface Created {
+  businessName: string;
+  ownerName: string;
+}
+
+function WorkspaceDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (c: Created) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -67,8 +73,7 @@ function WorkspaceDialog({ onClose }: { onClose: () => void }) {
       });
       tokens.set(res.accessToken, res.refreshToken);
       if (res.defaultBusinessId) activeBusiness.set(res.defaultBusinessId);
-      // Stay in the loading state: the button must not create a second workspace.
-      router.push('/dashboard');
+      onCreated({ businessName: businessName.trim(), ownerName: name.trim() });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create the workspace');
       setLoading(false);

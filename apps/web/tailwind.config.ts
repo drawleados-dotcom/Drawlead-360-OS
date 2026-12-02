@@ -26,6 +26,21 @@ const config: Config = {
           dark: '#0C2A1C',
         },
       },
+      keyframes: {
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-10px)' },
+        },
+        'star-rise': {
+          '0%': { transform: 'translateY(0) rotate(0deg)', opacity: '0' },
+          '15%, 75%': { opacity: '1' },
+          '100%': { transform: 'translateY(-105dvh) rotate(180deg)', opacity: '0' },
+        },
+      },
+      animation: {
+        float: 'float 3s ease-in-out infinite',
+        'star-rise': 'star-rise 3s ease-out both',
+      },
       fontFamily: {
         sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },

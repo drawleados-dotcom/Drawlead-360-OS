@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { VisitTracker } from './Landingpage/visit-tracker';
+import { Glows, Underlined } from './page-decor';
 import { StartToBuild } from './start-to-build';
 
 /** Small green tick pinned to a card's corner. */
@@ -57,11 +58,7 @@ export default function IndexPage() {
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4 py-16">
       <VisitTracker />
-      {/* Soft background glows */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-32 top-10 h-80 w-80 rounded-full bg-drawlead-mint blur-3xl" />
-        <div className="absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-amber-100/50 blur-3xl" />
-      </div>
+      <Glows />
 
       {/* Floating cards: decorative, desktop only */}
       <div aria-hidden className="pointer-events-none absolute inset-0 mx-auto hidden max-w-7xl lg:block">
@@ -125,19 +122,7 @@ export default function IndexPage() {
       <section className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
         <h1 className="text-balance text-[32px] font-semibold leading-tight tracking-tight text-drawlead-dark sm:text-5xl">
           Build Your{' '}
-          <span className="relative inline-block whitespace-nowrap text-drawlead">
-            Business Overview
-            <svg
-              aria-hidden
-              viewBox="0 0 300 16"
-              preserveAspectRatio="none"
-              className="absolute -bottom-3 left-0 h-3.5 w-full text-amber-400"
-              fill="none"
-            >
-              <path d="M4 11C70 4 160 2 296 8" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-              <path d="M40 14c60-4 130-5 220-2" stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity=".7" />
-            </svg>
-          </span>
+          <Underlined>Business Overview</Underlined>
         </h1>
 
         <p className="mt-7 max-w-md text-pretty text-base text-slate-500 sm:text-lg">
