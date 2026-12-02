@@ -1,18 +1,19 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LoginForm } from '@/components/login-form';
 import { RegisterForm } from '@/components/register-form';
 
 type Mode = 'signup' | 'signin';
 
 /**
- * Hero card on the landing page. Switches between sign-up and sign-in in
- * place without leaving /Landingpage. Links elsewhere on the
+ * Hero card on the landing page. Opens on sign-in and switches between sign-in
+ * and sign-up in place without leaving /Landingpage. Links elsewhere on the
  * page open a mode with #signup / #signin.
  */
 export function AuthCard() {
-  const [mode, setMode] = useState<Mode>('signup');
+  const [mode, setMode] = useState<Mode>('signin');
+  const card = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const sync = () => {
@@ -24,6 +25,14 @@ export function AuthCard() {
     return () => window.removeEventListener('hashchange', sync);
   }, []);
 
+  // The forms differ a lot in height: switching from the bottom of sign-up
+  // must not leave the shorter sign-in form scrolled out of view.
+  useEffect(() => {
+    if (card.current && card.current.getBoundingClientRect().top < 0) {
+      card.current.scrollIntoView({ block: 'start' });
+    }
+  }, [mode]);
+
   const switchTo = (next: Mode) => (
     <button
       type="button"
@@ -31,22 +40,26 @@ export function AuthCard() {
         setMode(next);
         history.replaceState(null, '', `#${next}`);
       }}
-      className="font-medium text-brand-600 hover:underline"
+      className="inline-flex min-h-11 items-center px-1 font-medium text-brand-600 hover:underline"
     >
-      {next === 'signin' ? 'Sign in' : 'Create an account'}
+      {next === 'signin' ? 'Sign In' : 'Create a Workspace'}
     </button>
   );
 
   return (
-    <div className="relative scroll-mt-6 rounded-3xl bg-slate-50 p-6 font-sans text-slate-900 shadow-2xl sm:p-8">
+    // [&_.h-10]:h-11 gives the shared fields and buttons a 44px touch target here.
+    <div
+      ref={card}
+      className="relative mx-auto w-full max-w-xl scroll-mt-4 rounded-3xl bg-white p-6 font-sans text-slate-900 shadow-xl sm:p-8 lg:max-w-none [&_.h-10]:h-11"
+    >
       {/* Scroll targets for #signup / #signin links */}
-      <span id="signup" className="absolute -top-6" aria-hidden />
-      <span id="signin" className="absolute -top-6" aria-hidden />
+      <span id="signup" className="absolute -top-4" aria-hidden />
+      <span id="signin" className="absolute -top-4" aria-hidden />
 
       {mode === 'signup' ? (
         <RegisterForm
           footer={
-            <p className="mt-6 text-center text-sm text-slate-500">
+            <p className="mt-3 text-center text-sm text-slate-500">
               Already have an account? {switchTo('signin')}
             </p>
           }
@@ -54,8 +67,8 @@ export function AuthCard() {
       ) : (
         <LoginForm
           footer={
-            <p className="mt-6 text-center text-sm text-slate-500">
-              New to Drawlead OS? {switchTo('signup')}
+            <p className="mt-3 text-center text-sm text-slate-500">
+              Don&apos;t have an account? {switchTo('signup')}
             </p>
           }
         />

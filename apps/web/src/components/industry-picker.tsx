@@ -8,11 +8,12 @@ import {
   industryByKey,
   type IndustryItem,
 } from '@/lib/industries';
+import { CATEGORY_COUNT, INDUSTRY_COUNT } from '@/lib/industry-stats';
 
 export function IndustryPicker({
   value,
   onChange,
-  placeholder = 'Search 450+ industries…',
+  placeholder = `Search ${INDUSTRY_COUNT} industries in ${CATEGORY_COUNT} categories…`,
 }: {
   value: string | null;
   onChange: (key: string | null) => void;
@@ -107,7 +108,7 @@ export function IndustryPicker({
             ))}
           </div>
           <div className="border-t border-slate-100 px-3 py-1.5 text-[11px] text-slate-400">
-            {results.length} shown · 450 industries total
+            {results.length} shown · {INDUSTRY_COUNT} industries total
           </div>
         </div>
       )}

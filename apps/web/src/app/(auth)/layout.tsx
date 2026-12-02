@@ -1,4 +1,5 @@
 import { CountUp } from "@/components/count-up";
+import { INDUSTRY_COUNT } from "@/lib/industry-stats";
 
 export default function AuthLayout({
   children,
@@ -31,7 +32,7 @@ export default function AuthLayout({
             </div>
             <div className="rounded-lg bg-slate-800 p-3">
               <div className="text-xl font-bold text-white">
-                <CountUp to={400} suffix="+" />
+                <CountUp to={INDUSTRY_COUNT} />
               </div>
               Industries
             </div>

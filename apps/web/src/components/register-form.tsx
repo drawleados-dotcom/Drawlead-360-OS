@@ -56,21 +56,21 @@ export function RegisterForm({ footer }: { footer?: React.ReactNode } = {}) {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-slate-900">Create your workspace</h2>
+      <h2 className="text-2xl font-bold text-slate-900">Create a Workspace</h2>
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label htmlFor="firstName">First name</Label>
+            <Label htmlFor="firstName">First Name</Label>
             <Input id="firstName" required value={form.firstName} onChange={update('firstName')} />
           </div>
           <div>
-            <Label htmlFor="lastName">Last name</Label>
+            <Label htmlFor="lastName">Last Name</Label>
             <Input id="lastName" required value={form.lastName} onChange={update('lastName')} />
           </div>
         </div>
         <div>
-          <Label htmlFor="email">Work email</Label>
+          <Label htmlFor="email">Work Email</Label>
           <Input id="email" type="email" required value={form.email} onChange={update('email')} />
         </div>
         <div>
@@ -85,11 +85,11 @@ export function RegisterForm({ footer }: { footer?: React.ReactNode } = {}) {
           />
         </div>
         <div>
-          <Label htmlFor="accountName">Account / organization name</Label>
+          <Label htmlFor="accountName">Account / Organization Name</Label>
           <Input id="accountName" required value={form.accountName} onChange={update('accountName')} />
         </div>
         <div>
-          <Label htmlFor="businessName">First business (optional)</Label>
+          <Label htmlFor="businessName">First Business (Optional)</Label>
           <Input
             id="businessName"
             value={form.businessName}
@@ -200,7 +200,7 @@ export function RegisterForm({ footer }: { footer?: React.ReactNode } = {}) {
         )}
 
         <Button type="submit" disabled={loading} className="w-full">
-          {loading ? 'Creating…' : 'Create account'}
+          {loading ? 'Creating…' : 'Create Workspace'}
         </Button>
       </form>
 
