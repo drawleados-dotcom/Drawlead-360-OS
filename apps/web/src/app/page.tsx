@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import {
   Building2,
   Check,
@@ -146,13 +145,6 @@ export default function IndexPage() {
         </p>
 
         <StartToBuild />
-
-        <p className="mt-5 text-sm text-slate-500">
-          Already have an account?{' '}
-          <Link href="/Landingpage#signin" className="font-medium text-drawlead hover:text-drawlead-dark">
-            Sign in
-          </Link>
-        </p>
       </section>
     </main>
   );
