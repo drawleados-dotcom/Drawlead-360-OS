@@ -226,6 +226,43 @@ export interface AdminOverview {
     industries: number;
   };
   businessesByStatus: Record<string, number>;
+  growth: {
+    signups: { total: number; today: number; last7: number; last30: number };
+    visits: {
+      total: number;
+      today: number;
+      last7: number;
+      last30: number;
+      uniqueVisitors30: number;
+    };
+    /** Last 30 days, oldest first; day is YYYY-MM-DD in platform time. */
+    daily: { day: string; signups: number; visits: number }[];
+  };
+}
+
+/** A real person who created a workspace (demo logins and admins excluded). */
+export interface AdminSignup {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string | null;
+  status: string;
+  lastLoginAt: string | null;
+  createdAt: string;
+  accounts: {
+    id: string;
+    name: string;
+    status: string;
+    createdAt: string;
+    businesses: {
+      id: string;
+      name: string;
+      industryKey: string | null;
+      industryLabel: string | null;
+      createdAt: string;
+    }[];
+  }[];
 }
 
 export interface AdminAccount {

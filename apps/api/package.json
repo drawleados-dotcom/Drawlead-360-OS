@@ -20,6 +20,7 @@
     "prisma:reset-organizations-demo": "ts-node prisma/reset-organizations-demo.ts",
     "prisma:reset-repair-demo": "ts-node prisma/reset-repair-demo.ts",
     "db:rls": "ts-node prisma/apply-rls.ts",
+    "superadmin:set": "ts-node prisma/set-superadmin.ts",
     "training:demo:reset": "ts-node prisma/reset-training-demo.ts",
     "test:training": "node scripts/training-smoke.cjs"
   },

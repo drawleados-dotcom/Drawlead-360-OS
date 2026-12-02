@@ -17,6 +17,7 @@ export function RegisterForm({ footer }: { footer?: React.ReactNode } = {}) {
     firstName: '',
     lastName: '',
     email: '',
+    phone: '',
     password: '',
     accountName: '',
     businessName: '',
@@ -72,6 +73,21 @@ export function RegisterForm({ footer }: { footer?: React.ReactNode } = {}) {
         <div>
           <Label htmlFor="email">Work Email</Label>
           <Input id="email" type="email" required value={form.email} onChange={update('email')} />
+        </div>
+        <div>
+          <Label htmlFor="phone">Phone Number</Label>
+          <Input
+            id="phone"
+            type="tel"
+            required
+            autoComplete="tel"
+            inputMode="tel"
+            pattern="\+?[0-9][0-9\s\-]{6,19}"
+            title="Digits only, optionally starting with + (e.g. +91 98765 43210)"
+            value={form.phone}
+            onChange={update('phone')}
+            placeholder="+91 98765 43210"
+          />
         </div>
         <div>
           <Label htmlFor="password">Password</Label>

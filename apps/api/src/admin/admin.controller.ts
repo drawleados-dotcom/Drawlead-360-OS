@@ -25,6 +25,11 @@ export class AdminController {
     return this.admin.listBusinesses();
   }
 
+  @Get('signups')
+  signups() {
+    return this.admin.listSignups();
+  }
+
   @Get('users')
   users() {
     return this.admin.listUsers();

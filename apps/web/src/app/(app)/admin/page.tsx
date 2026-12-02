@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { DailyBars } from './daily-bars';
 import { Building2, Briefcase, Users, Target, UserCheck, Factory } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { AdminOverview } from '@/lib/types';
@@ -22,6 +24,27 @@ function Stat({ icon: Icon, label, value }: { icon: typeof Users; label: string;
   );
 }
 
+function Headline({
+  label,
+  value,
+  detail,
+  href,
+}: {
+  label: string;
+  value: number | string;
+  detail: string;
+  href?: string;
+}) {
+  const body = (
+    <Card className="h-full p-5 transition-colors hover:border-slate-300">
+      <div className="text-xs font-medium text-slate-500">{label}</div>
+      <div className="mt-1 text-3xl font-bold text-slate-900">{value}</div>
+      <div className="mt-1 text-xs text-slate-500">{detail}</div>
+    </Card>
+  );
+  return href ? <Link href={href}>{body}</Link> : body;
+}
+
 export default function AdminOverviewPage() {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -37,8 +60,51 @@ export default function AdminOverviewPage() {
   if (!data) return <Card className="p-8 text-center text-sm text-slate-500">Couldn’t load platform data.</Card>;
 
   const c = data.counts;
+  const g = data.growth;
+  const conversion =
+    g.visits.uniqueVisitors30 > 0
+      ? `${((g.signups.last30 / g.visits.uniqueVisitors30) * 100).toFixed(1)}%`
+      : '—';
   return (
     <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Headline
+          label="Workspaces created"
+          value={g.signups.total}
+          detail={`${g.signups.today} today · ${g.signups.last7} in 7 days`}
+          href="/admin/signups"
+        />
+        <Headline
+          label="Landing page visits"
+          value={g.visits.total}
+          detail={`${g.visits.today} today · ${g.visits.last7} in 7 days`}
+        />
+        <Headline
+          label="Unique visitors (30 days)"
+          value={g.visits.uniqueVisitors30}
+          detail={`${g.visits.last30} visits in 30 days`}
+        />
+        <Headline
+          label="Visitor → signup (30 days)"
+          value={conversion}
+          detail={`${g.signups.last30} signups in 30 days`}
+        />
+      </div>
+
+      <Card className="grid gap-8 p-5 lg:grid-cols-2">
+        <DailyBars
+          title="Workspaces created per day"
+          unit="signups"
+          points={g.daily.map((d) => ({ day: d.day, value: d.signups }))}
+        />
+        <DailyBars
+          title="Landing page visits per day"
+          unit="visits"
+          points={g.daily.map((d) => ({ day: d.day, value: d.visits }))}
+        />
+      </Card>
+
+      <h2 className="pt-2 text-sm font-semibold text-slate-700">Platform totals</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Stat icon={Building2} label="Accounts" value={c.accounts} />
         <Stat icon={Briefcase} label="Businesses" value={c.businesses} />

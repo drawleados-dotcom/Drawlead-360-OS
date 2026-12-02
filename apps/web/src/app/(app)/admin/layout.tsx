@@ -9,6 +9,7 @@ import { Card } from '@/components/ui';
 
 const TABS = [
   { href: '/admin', label: 'Overview' },
+  { href: '/admin/signups', label: 'Signups' },
   { href: '/admin/accounts', label: 'Accounts' },
   { href: '/admin/businesses', label: 'Businesses' },
   { href: '/admin/users', label: 'Users' },
@@ -28,6 +29,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <p className="mt-1 text-sm text-slate-500">
           This area is restricted to Drawlead platform administrators.
         </p>
+        <Link
+          href="/superadmin"
+          className="mt-4 inline-block text-sm font-medium text-brand-600 hover:underline"
+        >
+          Super Admin sign-in
+        </Link>
       </Card>
     );
   }

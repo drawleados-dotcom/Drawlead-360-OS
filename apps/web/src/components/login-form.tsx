@@ -14,12 +14,17 @@ export function LoginForm({
   defaultEmail = '',
   defaultPassword = '',
   footer,
+  redirectTo = '/dashboard',
+  superAdminOnly = false,
 }: {
   title?: string;
   subtitle?: string;
   defaultEmail?: string;
   defaultPassword?: string;
   footer?: React.ReactNode;
+  redirectTo?: string;
+  /** Reject (and sign straight out of) any account that isn't a platform admin. */
+  superAdminOnly?: boolean;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState(defaultEmail);
@@ -38,7 +43,16 @@ export function LoginForm({
         auth: false,
       });
       tokens.set(res.accessToken, res.refreshToken);
-      router.push('/dashboard');
+      if (superAdminOnly && !res.user.isSuperAdmin) {
+        // Revoke the session we just got; this login is for admins only.
+        await apiGlobal('/auth/logout', {
+          method: 'POST',
+          body: { refreshToken: res.refreshToken },
+        }).catch(() => {});
+        tokens.clear();
+        throw new Error('This account does not have Super Admin access.');
+      }
+      router.push(redirectTo);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {

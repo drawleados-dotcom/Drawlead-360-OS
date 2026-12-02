@@ -153,6 +153,20 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+// Platform analytics: one row per landing-page visit (anonymous, no tenant).
+// visitorId is a random id the browser keeps, so unique visitors can be counted.
+model PageVisit {
+  id        String   @id @default(uuid()) @db.Uuid
+  path      String
+  visitorId String
+  referrer  String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([visitorId])
+  @@map("page_visits")
+}
+
 // ── Tenancy: Account → Business → Branch ─────────────────────────────────────
 
 model Account {

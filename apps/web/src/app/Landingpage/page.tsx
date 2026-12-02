@@ -5,6 +5,7 @@ import { CATEGORY_COUNT, INDUSTRY_COUNT } from '@/lib/industry-stats';
 import { AuthCard } from './auth-card';
 import { DepartmentsDiagram, IndustriesDiagram } from './diagrams';
 import { SiteHeader } from './site-header';
+import { VisitTracker } from './visit-tracker';
 import agriculture from './images/agriculture.webp';
 import construction from './images/construction.webp';
 import healthcare from './images/healthcare.webp';
@@ -99,6 +100,7 @@ export default function LandingPage() {
             </div>
 
             <AuthCard />
+            <VisitTracker />
           </div>
         </section>
 
