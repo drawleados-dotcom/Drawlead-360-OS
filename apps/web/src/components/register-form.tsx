@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
-import { SessionResponse } from '@/lib/types';
+import { SessionResponse, secondsSince } from '@/lib/types';
 import { Button, Input, Label, PasswordInput } from '@/components/ui';
 import { IndustryPicker } from '@/components/industry-picker';
 import { Car, Cpu, Sparkles, HardHat, HeartPulse, Building2, Megaphone, Sprout, Store, Truck, GraduationCap } from 'lucide-react';
@@ -25,6 +25,8 @@ export function RegisterForm({ footer }: { footer?: React.ReactNode } = {}) {
   const [industryKey, setIndustryKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Build-time stat: starts when the person first clicks into the form.
+  const startedAt = useRef<number | null>(null);
 
   function update(key: keyof typeof form) {
     return (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -42,6 +44,7 @@ export function RegisterForm({ footer }: { footer?: React.ReactNode } = {}) {
           ...form,
           businessName: form.businessName || undefined,
           industryKey: industryKey || undefined,
+          buildSeconds: startedAt.current ? secondsSince(startedAt.current) : undefined,
         },
         auth: false,
       });
@@ -59,7 +62,13 @@ export function RegisterForm({ footer }: { footer?: React.ReactNode } = {}) {
     <div>
       <h2 className="text-2xl font-bold text-slate-900">Create a Workspace</h2>
 
-      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+      <form
+        onSubmit={onSubmit}
+        onFocus={() => {
+          startedAt.current ??= Date.now();
+        }}
+        className="mt-6 space-y-4"
+      >
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="firstName">First Name</Label>

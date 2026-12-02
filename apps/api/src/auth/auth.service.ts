@@ -71,6 +71,7 @@ export class AuthService {
         accountName: dto.businessName,
         businessName: dto.businessName,
         industryKey: dto.industryKey,
+        buildSeconds: dto.buildSeconds,
       },
       meta,
       {
@@ -96,6 +97,7 @@ export class AuthService {
             firstName: dto.firstName,
             lastName: dto.lastName,
             phone: dto.phone.trim(),
+            signupSeconds: dto.buildSeconds ?? null,
           },
         });
 

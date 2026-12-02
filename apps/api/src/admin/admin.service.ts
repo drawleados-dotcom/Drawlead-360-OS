@@ -1,6 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 const GROWTH_DAYS = 30;
 const TZ = 'Asia/Kolkata'; // platform default (Business.timezone)
@@ -19,7 +24,10 @@ type DayCount = { day: string; n: number };
 // a Phase 5 hardening task in docs/security.md.
 @Injectable()
 export class AdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
 
   async overview() {
     const [accounts, businesses, users, leads, customers, industries] =
@@ -212,6 +220,7 @@ export class AdminService {
           lastName: true,
           email: true,
           phone: true,
+          signupSeconds: true,
           status: true,
           lastLoginAt: true,
           createdAt: true,
@@ -276,11 +285,59 @@ export class AdminService {
         email: true,
         firstName: true,
         lastName: true,
+        phone: true,
+        signupSeconds: true,
         status: true,
         isSuperAdmin: true,
         lastLoginAt: true,
         createdAt: true,
+        ownedAccounts: { select: { name: true } },
         _count: { select: { memberships: true } },
+      },
+    });
+  }
+
+  /**
+   * Permanently deletes a user. Workspaces (accounts) they own are deleted
+   * too, with everything inside them; their memberships elsewhere go with the
+   * user. Platform admins and the caller's own login can't be deleted here.
+   */
+  async deleteUser(actorId: string, userId: string) {
+    if (userId === actorId) {
+      throw new BadRequestException("You can't delete your own login.");
+    }
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        isSuperAdmin: true,
+        ownedAccounts: { select: { id: true, name: true } },
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.isSuperAdmin) {
+      throw new BadRequestException("Super Admin logins can't be deleted.");
+    }
+
+    await this.prisma.$transaction(
+      async (tx) => {
+        if (user.ownedAccounts.length) {
+          await tx.account.deleteMany({ where: { ownerUserId: user.id } });
+        }
+        await tx.user.delete({ where: { id: user.id } });
+      },
+      { timeout: 60_000 },
+    );
+
+    await this.audit.log({
+      action: 'platform.user.deleted',
+      entityType: 'User',
+      entityId: user.id,
+      actorUserId: actorId,
+      metadata: {
+        email: user.email,
+        deletedAccounts: user.ownedAccounts.map((a) => ({ id: a.id, name: a.name })),
       },
     });
   }

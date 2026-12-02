@@ -1,14 +1,26 @@
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsInt,
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
+  Min,
   MinLength,
 } from 'class-validator';
 
-export class RegisterDto {
+/** Seconds from opening the signup form to submitting it (super-admin stat). */
+class BuildTimed {
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(86_400)
+  buildSeconds?: number;
+}
+
+export class RegisterDto extends BuildTimed {
   @IsEmail()
   email!: string;
 
@@ -52,7 +64,7 @@ export class RegisterDto {
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
 /** Main-page popup: a workspace from a name and phone, without email or password. */
-export class QuickWorkspaceDto {
+export class QuickWorkspaceDto extends BuildTimed {
   @Transform(trim)
   @IsString()
   @MinLength(1)

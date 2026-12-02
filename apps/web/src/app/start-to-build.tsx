@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
 import { INDUSTRIES, searchIndustries } from '@/lib/industries';
-import { SessionResponse } from '@/lib/types';
+import { SessionResponse, secondsSince } from '@/lib/types';
 import { cn } from '@/lib/cn';
 import { WorkspaceGreeting } from './workspace-greeting';
 
@@ -77,6 +77,8 @@ function WorkspaceDialog({ onClose, onCreated }: { onClose: () => void; onCreate
   const [industry, setIndustry] = useState<Industry | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Build-time stat: the clock starts when the popup opens.
+  const [openedAt] = useState(() => Date.now());
 
   useEffect(() => {
     const el = dialog.current;
@@ -100,6 +102,7 @@ function WorkspaceDialog({ onClose, onCreated }: { onClose: () => void; onCreate
           phone,
           businessName,
           ...(industry.key ? { industryKey: industry.key } : { customIndustry: industry.label }),
+          buildSeconds: secondsSince(openedAt),
         },
         auth: false,
       });

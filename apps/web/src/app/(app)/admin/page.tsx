@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { DailyBars } from './daily-bars';
-import { Building2, Briefcase, Users, Target, UserCheck, Factory } from 'lucide-react';
+import { Building2, Briefcase, Users, Target, Factory } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { AdminOverview, displayEmail } from '@/lib/types';
 import { Card } from '@/components/ui';
@@ -208,7 +208,6 @@ export default function AdminOverviewPage() {
         <Stat icon={Briefcase} label="Businesses" value={c.businesses} />
         <Stat icon={Users} label="Users" value={c.users} />
         <Stat icon={Target} label="Leads" value={c.leads} />
-        <Stat icon={UserCheck} label="Customers" value={c.customers} />
         <Stat icon={Factory} label="Industries" value={c.industries} />
       </div>
 

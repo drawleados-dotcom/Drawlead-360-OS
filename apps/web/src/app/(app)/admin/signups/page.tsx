@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
-import { AdminSignup, displayEmail } from '@/lib/types';
+import { AdminSignup, displayEmail, formatBuildTime } from '@/lib/types';
 import { Card, Input } from '@/components/ui';
 
 function formatDateTime(iso: string): string {
@@ -27,17 +27,18 @@ function flatten(s: AdminSignup) {
     business: businesses.map((b) => b.name).join('; '),
     industry: businesses.map((b) => b.industryLabel ?? '').filter(Boolean).join('; '),
     createdAt: s.createdAt,
+    buildTime: formatBuildTime(s.signupSeconds),
     lastLoginAt: s.lastLoginAt ?? '',
   };
 }
 
 function downloadCsv(rows: AdminSignup[]) {
-  const header = ['Name', 'Email', 'Phone', 'Workspace', 'Business', 'Industry', 'Created at', 'Last login'];
+  const header = ['Name', 'Email', 'Phone', 'Workspace', 'Business', 'Industry', 'Created at', 'Build time', 'Last login'];
   // Quote every cell; a leading ' stops spreadsheets running =/+/-/@ as formulas.
   const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
   const lines = rows.map((s) => {
     const f = flatten(s);
-    return [f.name, f.email, f.phone, f.workspace, f.business, f.industry, f.createdAt, f.lastLoginAt]
+    return [f.name, f.email, f.phone, f.workspace, f.business, f.industry, f.createdAt, f.buildTime, f.lastLoginAt]
       .map(cell)
       .join(',');
   });
@@ -104,7 +105,7 @@ export default function AdminSignupsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px] text-sm">
+            <table className="w-full min-w-[1060px] text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
                   <th className="px-5 py-3 font-medium">Name</th>
@@ -112,6 +113,7 @@ export default function AdminSignupsPage() {
                   <th className="px-5 py-3 font-medium">Workspace</th>
                   <th className="px-5 py-3 font-medium">Business · Industry</th>
                   <th className="px-5 py-3 font-medium">Created</th>
+                  <th className="px-5 py-3 font-medium">Build time</th>
                   <th className="px-5 py-3 font-medium">Last login</th>
                 </tr>
               </thead>
@@ -152,6 +154,9 @@ export default function AdminSignupsPage() {
                       </td>
                       <td className="whitespace-nowrap px-5 py-3 text-slate-600">
                         {formatDateTime(s.createdAt)}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3 font-medium text-slate-700">
+                        {formatBuildTime(s.signupSeconds)}
                       </td>
                       <td className="whitespace-nowrap px-5 py-3 text-slate-400">
                         {s.lastLoginAt ? formatDateTime(s.lastLoginAt) : '—'}

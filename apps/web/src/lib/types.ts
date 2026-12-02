@@ -263,6 +263,7 @@ export interface AdminSignup {
   lastName: string;
   email: string;
   phone: string | null;
+  signupSeconds: number | null;
   status: string;
   lastLoginAt: string | null;
   createdAt: string;
@@ -306,10 +307,15 @@ export interface AdminUser {
   email: string;
   firstName: string;
   lastName: string;
+  phone: string | null;
+  /** Seconds from opening the signup form to creating the workspace. */
+  signupSeconds: number | null;
   status: string;
   isSuperAdmin: boolean;
   lastLoginAt: string | null;
   createdAt: string;
+  /** Workspaces this user owns; deleting the user deletes these too. */
+  ownedAccounts: { name: string }[];
   _count: { memberships: number };
 }
 
@@ -339,4 +345,19 @@ export interface SalesOverview {
 /** Quick "Start to Build" signups get a placeholder address with no inbox. */
 export function displayEmail(email: string): string {
   return email.endsWith('@nologin.drawlead.invalid') ? 'Quick signup (no email)' : email;
+}
+
+/** "42 sec", "2 min 5 sec", or "—" when not recorded (older signups). */
+export function formatBuildTime(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined) return '—';
+  if (seconds < 60) return `${seconds} sec`;
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  if (m >= 60) return `${Math.floor(m / 60)} hr ${m % 60} min`;
+  return s ? `${m} min ${s} sec` : `${m} min`;
+}
+
+/** Whole seconds since a Date.now() timestamp, for the signup build-time stat. */
+export function secondsSince(startedAt: number): number {
+  return Math.min(86_400, Math.max(0, Math.round((Date.now() - startedAt) / 1000)));
 }
