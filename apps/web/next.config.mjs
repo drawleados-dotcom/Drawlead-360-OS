@@ -5,7 +5,6 @@ const nextConfig = {
   reactStrictMode: true,
   async redirects() {
     return [
-      { source: '/', destination: '/Landingpage', permanent: true },
       { source: '/Home', destination: '/Landingpage', permanent: true },
       { source: '/Login', destination: '/Landingpage#signin', permanent: true },
     ];
