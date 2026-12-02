@@ -54,9 +54,43 @@ function Label({ icon: Icon, tone, title, sub }: { icon: LucideIcon; tone: strin
   );
 }
 
+type Card = { icon: LucideIcon; bubble: string; tile: string; title: string; sub: string };
+
+/** Phone and tablet: two bubble-and-label cards, one top left and one bottom right, beside the centre content. */
+function MobileCards({ cards: [a, b] }: { cards: [Card, Card] }) {
+  return (
+    <div aria-hidden className="pointer-events-none flex w-full max-w-lg flex-1 flex-col justify-center lg:hidden">
+      <div className="relative max-h-60 min-h-40 flex-1">
+        <div className="absolute left-0 top-[18px]">
+          <Bubble icon={a.icon} size="md" tone={a.bubble} />
+          <div className="absolute left-14 top-[-18px]">
+            <Label icon={a.icon} tone={a.tile} title={a.title} sub={a.sub} />
+          </div>
+        </div>
+        <div className="absolute bottom-[18px] right-0">
+          <Bubble icon={b.icon} size="md" tone={b.bubble} />
+          <div className="absolute bottom-[-18px] right-[68px]">
+            <Label icon={b.icon} tone={b.tile} title={b.title} sub={b.sub} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const MOBILE_TOP: [Card, Card] = [
+  { icon: HardHat, bubble: 'bg-amber-100 text-amber-600', tile: 'bg-amber-500 text-white', title: 'Construction OS', sub: 'Sites, labour & materials' },
+  { icon: HeartPulse, bubble: 'bg-rose-100 text-rose-500', tile: 'bg-rose-500 text-white', title: 'Healthcare OS', sub: 'Clinics, labs & billing' },
+];
+
+const MOBILE_BOTTOM: [Card, Card] = [
+  { icon: LineChart, bubble: 'bg-drawlead-mint text-drawlead', tile: 'bg-drawlead text-white', title: 'Sales pipeline', sub: 'Leads to booked deals' },
+  { icon: GraduationCap, bubble: 'bg-emerald-100 text-emerald-600', tile: 'bg-emerald-500 text-white', title: 'Training OS', sub: 'Batches, fees & attendance' },
+];
+
 export default function IndexPage() {
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4 py-16">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4 py-6 lg:py-16">
       <VisitTracker />
       <Glows />
 
@@ -118,6 +152,8 @@ export default function IndexPage() {
         </div>
       </div>
 
+      <MobileCards cards={MOBILE_TOP} />
+
       {/* Centre content */}
       <section className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
         <h1 className="text-balance text-[32px] font-semibold leading-tight tracking-tight text-drawlead-dark sm:text-5xl">
@@ -131,6 +167,8 @@ export default function IndexPage() {
 
         <StartToBuild />
       </section>
+
+      <MobileCards cards={MOBILE_BOTTOM} />
     </main>
   );
 }
