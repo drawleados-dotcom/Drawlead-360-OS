@@ -167,6 +167,17 @@ const SETTINGS_NAV: NavItem[] = [
   { href: '/settings/audit', label: 'Audit Log', icon: 'ScrollText', permission: 'platform.audit.read' },
 ];
 
+// Super Admin area (/admin): these pages replace the workspace menu.
+const ADMIN_NAV: GroupChild[] = [
+  { href: '/admin', label: 'Overview', icon: 'LayoutDashboard', exact: true },
+  { href: '/admin/signups', label: 'Signups', icon: 'UserPlus' },
+  { href: '/admin/accounts', label: 'Accounts', icon: 'Briefcase' },
+  { href: '/admin/businesses', label: 'Businesses', icon: 'Building2' },
+  { href: '/admin/users', label: 'Users', icon: 'Users' },
+  { href: '/admin/industries', label: 'Industries', icon: 'Factory' },
+  { href: '/admin/os-config', label: 'OS Configuration', icon: 'Settings2' },
+];
+
 function NavLink({ item, active, nested }: { item: NavItem; active: boolean; nested?: boolean }) {
   const Icon = iconFor(item.icon);
   if (item.external) {
@@ -257,6 +268,7 @@ function NavGroup({ item, items, pathname }: { item: NavItem; items: GroupChild[
 export function Sidebar() {
   const pathname = usePathname();
   const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness } = useSession();
+  const adminArea = !!user?.isSuperAdmin && isActive('/admin', pathname);
   const construction = hasProduct(CONSTRUCTION);
   const health = hasProduct(HEALTH);
   const wellnessProduct = healthProductName(activeBusiness?.industryKey);
@@ -411,6 +423,7 @@ export function Sidebar() {
           <div className="text-[11px] text-slate-400">One OS. Every Business.</div>
         </div>
       </div>
+      {!adminArea && (<>
       {techProduct && TechIcon && (
         <div
           className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
@@ -480,9 +493,10 @@ export function Sidebar() {
           <Briefcase className={cn('h-4 w-4 shrink-0', manufacturingOs ? 'text-amber-300' : 'text-indigo-300')} /> <span className="truncate">{consultingWs?.name ?? configurableName}</span>
         </div>
       )}
+      </>)}
 
       <nav className="flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-3 py-4 lg:group-data-[collapsed=true]/side:px-2">
-        {hasPermission('portal.view') && (
+        {!adminArea && hasPermission('portal.view') && (
           <div className="space-y-1">
             <NavLink
               item={
@@ -508,7 +522,7 @@ export function Sidebar() {
             />
           </div>
         )}
-        {!isPortalOnly && (<>
+        {!adminArea && !isPortalOnly && (<>
         {/* Configurable OSes (Consulting, Finance & Insurance, Legal & Accounting): /dashboard redirects to the
             workspace's own Dashboard, so it is listed once, under the OS heading. */}
         {!consultingDashboard && (
@@ -661,12 +675,15 @@ export function Sidebar() {
         {user?.isSuperAdmin && (
           <div className="space-y-1">
             <p className="lg:group-data-[collapsed=true]/side:hidden px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Platform
+              {adminArea ? 'Super Admin' : 'Platform'}
             </p>
-            <NavLink
-              item={{ href: '/admin', label: 'Super Admin', icon: 'Shield' }}
-              active={pathname.startsWith('/admin')}
-            />
+            {adminArea ? (
+              ADMIN_NAV.map((item) => (
+                <NavLink key={item.href} item={item} active={isActive(item.href, pathname, item.exact)} />
+              ))
+            ) : (
+              <NavLink item={{ href: '/admin', label: 'Super Admin', icon: 'Shield' }} active={false} />
+            )}
           </div>
         )}
       </nav>
