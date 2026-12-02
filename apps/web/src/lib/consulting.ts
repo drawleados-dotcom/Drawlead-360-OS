@@ -169,7 +169,7 @@ export async function downloadFile(path: string, fallbackName: string) {
   if (token) headers.Authorization = `Bearer ${token}`;
   const biz = activeBusiness.get();
   if (biz) headers['X-Business-Id'] = biz;
-  const res = await fetch(`${BASE_URL}${path}`, { headers });
+  const res = await fetch(`${BASE_URL}${path}`, { headers, cache: 'no-store' });
   if (!res.ok) {
     let message = res.statusText;
     try {

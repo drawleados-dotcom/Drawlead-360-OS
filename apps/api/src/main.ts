@@ -33,6 +33,12 @@ async function bootstrap() {
 
   app.use(helmet());
   app.use(cookieParser());
+  // API data must never come from the browser's or a proxy's cache. Handlers
+  // that serve files set their own Cache-Control, which overrides this default.
+  app.use((_req: unknown, res: { setHeader(name: string, value: string): void }, next: () => void) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   app.enableCors({
     origin: (process.env.CORS_ORIGIN ?? 'http://localhost:3000').split(','),

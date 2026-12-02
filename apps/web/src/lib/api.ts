@@ -66,6 +66,7 @@ async function raw<T>(path: string, opts: RequestOptions, retry = true): Promise
     method: opts.method ?? 'GET',
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    cache: 'no-store',
   });
 
   if (res.status === 401 && retry && opts.auth !== false) {
