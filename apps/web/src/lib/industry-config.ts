@@ -3,7 +3,7 @@
 // The Sales board and settings read this so each industry gets its own language.
 
 import { Business, LeadStage } from './types';
-import { industryByKey } from './industries';
+import { industryByKey, isOtherIndustry } from './industries';
 import { isAdvertising, isAgriculture, isAutomotive, isPropertyServices, isTech, isConstruction, isHealth, isRealEstate, isRetail, isTransport, isTraining } from './products';
 
 export interface IndustryConfig {
@@ -484,12 +484,14 @@ export function getTerms(industryKey?: string | null): Terms {
 
 /** Industry name typed by the owner ("Other"); undefined for businesses in the directory. */
 export function customIndustryOf(business?: Pick<Business, 'industryKey' | 'settings'> | null): string | undefined {
-  return business && !business.industryKey ? business.settings?.customIndustry : undefined;
+  return business && (!business.industryKey || isOtherIndustry(business.industryKey)) ? business.settings?.customIndustry : undefined;
 }
 
 /** Directory label, or the name the owner typed. */
 export function industryLabelOf(business?: Pick<Business, 'industryKey' | 'settings'> | null): string | undefined {
-  return industryByKey(business?.industryKey)?.label ?? customIndustryOf(business);
+  const item = industryByKey(business?.industryKey);
+  const custom = customIndustryOf(business);
+  return item && custom ? `${item.category} (${custom})` : (item?.label ?? custom);
 }
 
 /** Resolve the industry config for a business's industry key. */

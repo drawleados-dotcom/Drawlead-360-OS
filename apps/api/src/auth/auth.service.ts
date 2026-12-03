@@ -17,7 +17,7 @@ import { slugify } from '../common/slug';
 import { nextWorkspaceUrl } from '../common/workspace-url';
 import { AuthUser, RequestMeta } from '../common/types';
 import { AccessService } from '../rbac/access.service';
-import { ADVERTISING_KEYS, PROPERTY_SERVICES_KEYS, REAL_ESTATE_KEYS } from '../common/products';
+import { ADVERTISING_KEYS, PROPERTY_SERVICES_KEYS, REAL_ESTATE_KEYS, namesOwnIndustry } from '../common/products';
 import { FOOD_BEVERAGE_CATEGORY } from '../food-beverage/food-beverage-products';
 import { ANIMALS_CATEGORY } from '../animals/animals-products';
 import { EMPLOYMENT_ACTIVITIES_CATEGORY } from '../employment-activities/employment-activities-products';
@@ -399,13 +399,16 @@ export class AuthService {
     const industry = biz.industryKey
       ? await this.prisma.industry.findUnique({ where: { key: biz.industryKey }, select: { subIndustry: true } })
       : null;
-    const customIndustry = isPlainObject(biz.settings) && typeof biz.settings.customIndustry === 'string' ? biz.settings.customIndustry : null;
+    const customIndustry =
+      namesOwnIndustry(biz.industryKey) && isPlainObject(biz.settings) && typeof biz.settings.customIndustry === 'string'
+        ? biz.settings.customIndustry
+        : null;
     const failed = await fillBusinessSample(this.prisma, {
       businessId,
       accountId,
       ownerUserId: biz.account.ownerUserId,
       industryKey: biz.industryKey,
-      subIndustry: industry?.subIndustry ?? customIndustry ?? 'General',
+      subIndustry: customIndustry ?? industry?.subIndustry ?? 'General',
     });
 
     // Mark real businesses as done only when every section went in, so a

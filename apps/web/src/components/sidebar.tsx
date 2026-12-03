@@ -430,7 +430,13 @@ export function Sidebar() {
           <div className="text-[11px] text-slate-400">One OS. Every Business.</div>
         </div>
       </div>
-      {!adminArea && (<>
+      {/* An owner who named their own industry sees that name instead of the product's. */}
+      {!adminArea && customIndustry && (
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-brand-500/15 px-3 py-2 text-xs font-semibold text-brand-200" title={customIndustry}>
+          <Briefcase className="h-4 w-4 shrink-0" /> <span className="truncate">{customIndustry} OS</span>
+        </div>
+      )}
+      {!adminArea && !customIndustry && (<>
       {techProduct && TechIcon && (
         <div
           className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"
@@ -498,11 +504,6 @@ export function Sidebar() {
       {consulting && (
         <div className={cn('lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold', manufacturingOs ? 'bg-amber-500/15 text-amber-200' : 'bg-indigo-500/15 text-indigo-200')} title={consultingWs?.subcategory}>
           <Briefcase className={cn('h-4 w-4 shrink-0', manufacturingOs ? 'text-amber-300' : 'text-indigo-300')} /> <span className="truncate">{consultingWs?.name ?? configurableName}</span>
-        </div>
-      )}
-      {customIndustry && (
-        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-brand-500/15 px-3 py-2 text-xs font-semibold text-brand-200" title={customIndustry}>
-          <Briefcase className="h-4 w-4 shrink-0" /> <span className="truncate">{customIndustry} OS</span>
         </div>
       )}
       </>)}

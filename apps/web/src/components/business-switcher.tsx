@@ -40,7 +40,7 @@ export function BusinessSwitcher() {
               </a>
               <ChevronRight className="h-3 w-3 shrink-0 text-slate-300" />
               <Link href="/dashboard" className="truncate font-medium text-slate-600 hover:text-brand-600 hover:underline">
-                {industry.subIndustry}
+                {customIndustryOf(activeBusiness) ?? industry.subIndustry}
               </Link>
             </div>
           ) : (

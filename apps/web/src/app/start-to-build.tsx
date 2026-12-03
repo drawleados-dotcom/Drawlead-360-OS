@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
-import { INDUSTRIES, searchIndustries } from '@/lib/industries';
+import { isOtherIndustry, searchIndustries } from '@/lib/industries';
 import { SessionResponse, secondsSince } from '@/lib/types';
 import { cn } from '@/lib/cn';
 import { EVENT_SOURCES, type BOSS_EVENT, type EventRegistered } from '@/lib/events';
@@ -143,7 +143,8 @@ function WorkspaceDialog({
       name,
       phone,
       businessName,
-      ...(industry.key ? { industryKey: industry.key } : { customIndustry: industry.label }),
+      ...(industry.key && { industryKey: industry.key }),
+      ...(industry.ownName && { customIndustry: industry.ownName.trim() }),
       buildSeconds: secondsSince(openedAt),
       ...(event && { source }),
     };
@@ -233,6 +234,21 @@ function WorkspaceDialog({
               className={FIELD}
             />
             <IndustryField value={industry} onChange={setIndustry} />
+            {industry && isOtherIndustry(industry.key) && (
+              <input
+                autoFocus
+                required
+                aria-label="Your industry name"
+                placeholder="Your industry name"
+                autoComplete="off"
+                maxLength={120}
+                pattern=".*\S.*"
+                title="Enter your industry name"
+                value={industry.ownName ?? ''}
+                onChange={(e) => setIndustry({ ...industry, ownName: e.target.value })}
+                className={FIELD}
+              />
+            )}
             {event && (
               <select
                 required
@@ -322,6 +338,8 @@ function Countdown({ running }: { running: boolean }) {
 interface Industry {
   key: string | null;
   label: string;
+  /** The visitor's own industry name, for "Other" with or without a category. */
+  ownName?: string;
 }
 
 /** Text field that filters every industry and category as you type, or keeps the typed text. */
@@ -338,19 +356,30 @@ function IndustryField({
   const list = useRef<HTMLDivElement>(null);
 
   const typed = text.trim();
-  const matches = searchIndustries(value ? '' : text, INDUSTRIES.length);
+  const matches = searchIndustries(value ? '' : text);
   // Typed text is always offered as the last choice, unless it names a listed industry.
   const offerTyped =
     !value && typed.length > 0 && !matches.some((m) => m.subIndustry.toLowerCase() === typed.toLowerCase());
   const total = matches.length + (offerTyped ? 1 : 0);
+  // Nothing listed matches: the typed name comes first, then the "Other" of every category.
+  const noMatch = offerTyped && !matches.some((m) => named(m.label));
+  const first = noMatch ? 1 : 0;
+  const typedIndex = noMatch ? 0 : matches.length;
+
+  /** Every typed word is in the label, so the text was a search, not an industry's own name. */
+  function named(label: string) {
+    return typed.toLowerCase().split(/\s+/).every((t) => label.toLowerCase().includes(t));
+  }
 
   useEffect(() => {
     if (open) list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [open, active]);
 
   function pick(index: number) {
-    const m = matches[index];
-    const next = m ? { key: m.key, label: m.label } : { key: null, label: typed };
+    const m = offerTyped && index === typedIndex ? null : matches[index - first];
+    const next: Industry = !m
+      ? { key: null, label: typed, ownName: typed }
+      : { key: m.key, label: m.label, ...(isOtherIndustry(m.key) && !value && !named(m.label) && { ownName: typed }) };
     setText(next.label);
     onChange(next);
     setOpen(false);
@@ -369,6 +398,13 @@ function IndustryField({
       setOpen(false);
     }
   }
+
+  const typedOption = (
+    <Option index={typedIndex} active={active === typedIndex} onPick={pick}>
+      <span className="font-semibold text-drawlead">Other</span>
+      <span className="text-slate-600"> – create “{typed}” dashboard</span>
+    </Option>
+  );
 
   return (
     <div className="relative">
@@ -411,22 +447,19 @@ function IndustryField({
           onMouseDown={(e) => e.preventDefault()}
           className="absolute bottom-full z-10 mb-2 max-h-56 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-xl"
         >
+          {noMatch && typedOption}
+          {noMatch && <div className="px-4 pb-1 pt-2 text-xs font-semibold text-drawlead">Or choose your category</div>}
           {matches.map((m, i) => (
             <div key={m.key}>
-              {m.category !== matches[i - 1]?.category && (
+              {!noMatch && m.category !== matches[i - 1]?.category && (
                 <div className="px-4 pb-1 pt-2 text-xs font-semibold text-drawlead">{m.category}</div>
               )}
-              <Option index={i} active={active === i} onPick={pick}>
-                {m.subIndustry}
+              <Option index={i + first} active={active === i + first} onPick={pick}>
+                {noMatch ? m.label : m.subIndustry}
               </Option>
             </div>
           ))}
-          {offerTyped && (
-            <Option index={matches.length} active={active === matches.length} onPick={pick}>
-              <span className="font-semibold text-drawlead">Other</span>
-              <span className="text-slate-600"> – create “{typed}” dashboard</span>
-            </Option>
-          )}
+          {offerTyped && !noMatch && typedOption}
         </div>
       )}
     </div>

@@ -38,11 +38,7 @@ export function IndustryPicker({
     () => live?.find((i) => i.key === value) ?? industryByKey(value),
     [live, value],
   );
-  const results = useMemo(() => {
-    if (!live) return searchIndustries(query, 60);
-    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return live.filter((i) => terms.every((t) => i.label.toLowerCase().includes(t))).slice(0, 60);
-  }, [live, query]);
+  const results = useMemo(() => searchIndustries(query, live ?? undefined), [live, query]);
 
   useEffect(() => {
     function onClick(e: MouseEvent) {

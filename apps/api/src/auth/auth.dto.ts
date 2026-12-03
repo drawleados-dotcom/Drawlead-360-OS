@@ -85,7 +85,7 @@ export class QuickWorkspaceDto extends BuildTimed {
   @MaxLength(120)
   industryKey?: string;
 
-  /** Industry typed by hand when it is not in the directory. */
+  /** Industry typed by hand when it is not in the directory, alone or with a category's "Other" as industryKey. */
   @Transform(trim)
   @IsOptional()
   @IsString()
