@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsIn,
   IsInt,
   IsOptional,
@@ -23,6 +24,12 @@ export class AdminListQuery {
   @IsOptional() @IsString() @MaxLength(20) subscription?: string;
   @IsOptional() @IsInt() @Min(1) @Max(10_000) page?: number;
   @IsOptional() @IsInt() @Min(5) @Max(100) pageSize?: number;
+}
+
+/** Users directory; BOSS Events narrows it to people not already listed as event registrations. */
+export class UserListQuery extends AdminListQuery {
+  @IsOptional() @IsIn(['true']) noEvent?: 'true';
+  @IsOptional() @IsDateString() createdBefore?: string;
 }
 
 export class ReviewSignupDto {

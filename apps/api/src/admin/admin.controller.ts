@@ -23,6 +23,7 @@ import { AuthUser, RequestWithUser, requestMeta } from '../common/types';
 import {
   AccountStatusDto,
   AdminListQuery,
+  UserListQuery,
   BusinessStatusDto,
   CreateIndustryDto,
   ReviewSignupDto,
@@ -101,7 +102,7 @@ export class AdminController {
 
   // ── Users ──
   @Get('users')
-  users(@Query() q: AdminListQuery) {
+  users(@Query() q: UserListQuery) {
     return this.directory.listUsers(q);
   }
 

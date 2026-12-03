@@ -62,7 +62,7 @@ export function DemoUsersTab({
       </Card>
 
       {/* A changed schedule changes who is listed. */}
-      <RegistrationsTab key={schedule?.goLiveAt ?? 'none'} demo />
+      <RegistrationsTab key={schedule?.goLiveAt ?? 'none'} demo goLiveAt={schedule?.goLiveAt} />
 
       <Modal
         open={open}

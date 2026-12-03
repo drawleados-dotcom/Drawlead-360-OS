@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RequestMeta } from '../common/types';
-import { AccountStatusDto, AdminListQuery, BusinessStatusDto, UserStatusDto } from './admin.dto';
+import { AccountStatusDto, AdminListQuery, BusinessStatusDto, UserListQuery, UserStatusDto } from './admin.dto';
 import {
   ACCOUNT_STATUSES,
   BUSINESS_STATUSES,
@@ -272,7 +272,7 @@ export class AdminDirectoryService {
   }
 
   // ── Users ────────────────────────────────────────────────────────────────────
-  async listUsers(q: AdminListQuery) {
+  async listUsers(q: UserListQuery) {
     const { skip, take, page, pageSize } = paging(q);
     const term = q.q?.trim();
     const where: Prisma.UserWhereInput = {
@@ -289,6 +289,8 @@ export class AdminDirectoryService {
       // Platform Super Admin logins are never listed here (BOSS Events shows customers only).
       isSuperAdmin: false,
       ...(isEnum(q.status, USER_STATUSES) ? { status: q.status } : {}),
+      ...(q.noEvent && { eventRegistrations: { none: {} } }),
+      ...(q.createdBefore && { createdAt: { lt: new Date(q.createdBefore) } }),
     };
     const [total, rows] = await Promise.all([
       this.prisma.user.count({ where }),
