@@ -6,15 +6,20 @@ import { Check, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Glows, Underlined } from './page-decor';
 
-/** Full-screen greeting shown once the workspace exists. Its button, or the 5s countdown, opens the dashboard. */
+/**
+ * Full-screen greeting shown once the workspace exists. Its button opens the dashboard;
+ * when the 5s countdown ends it closes, back on the main "Build Your Business Overview" page.
+ */
 export function WorkspaceGreeting({
   businessName,
   ownerName,
   onExplore,
+  onTimeout,
 }: {
   businessName: string;
   ownerName: string;
   onExplore: () => void;
+  onTimeout: () => void;
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -67,7 +72,7 @@ export function WorkspaceGreeting({
           >
             {leaving ? 'Opening your Workspace…' : 'Explore your Workspace in the big screen'}
           </button>
-          {!leaving && <Countdown onDone={explore} />}
+          {!leaving && <Countdown onDone={onTimeout} />}
         </section>
       </div>
     </dialog>
@@ -145,7 +150,7 @@ export function EventReady({ code, businessName, onDone }: { code: string; busin
 
 const COUNT_FROM = 5;
 
-/** Counts 5s to 1s below the button, then opens the workspace by itself. */
+/** Counts 5s to 1s below the button, then calls onDone. */
 function Countdown({ onDone }: { onDone: () => void }) {
   const [left, setLeft] = useState(COUNT_FROM);
   const done = useRef(onDone);

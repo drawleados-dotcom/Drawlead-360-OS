@@ -52,7 +52,17 @@ export function StartToBuild({ event }: { event?: EventKey }) {
       {open && !created && (
         <WorkspaceDialog event={event} onClose={() => setOpen(false)} onCreated={onCreated} onRegistered={onRegistered} />
       )}
-      {created && <WorkspaceGreeting {...created} onExplore={savedGreeting.clear} />}
+      {created && (
+        <WorkspaceGreeting
+          {...created}
+          onExplore={savedGreeting.clear}
+          onTimeout={() => {
+            savedGreeting.clear();
+            setOpen(false);
+            setCreated(null);
+          }}
+        />
+      )}
       {registered && <EventReady code={registered.code} businessName={registered.businessName} onDone={() => setRegistered(null)} />}
     </>
   );
