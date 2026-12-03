@@ -114,7 +114,7 @@ export default function ManualPreviewPage() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-slate-100">
       {error && <p className="bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
-      <div className="flex-1">
+      <div className="min-h-0 flex-1">
         <PreviewFrame
           previewId={item.preview.id}
           link={item.previewLink}
@@ -123,6 +123,16 @@ export default function ManualPreviewPage() {
           onFailed={onFailed}
         />
       </div>
+      <footer className="shrink-0 bg-white px-4 py-2 text-center">
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(new URL(item.previewLink, item.previewUrl).href)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm font-medium text-drawlead underline underline-offset-4 hover:text-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-drawlead"
+        >
+          Share to WhatsApp
+        </a>
+      </footer>
     </div>
   );
 }
