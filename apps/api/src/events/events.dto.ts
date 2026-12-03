@@ -82,7 +82,7 @@ export class LeadSyncConfigDto {
   clearKey?: boolean;
 }
 
-/** Registrations list: `demo=true` lists the demo registrations (Demo User's). */
+/** Registrations list: `demo=true` lists only those made before go-live (Demo User's). */
 export class EventListQuery extends AdminListQuery {
   @IsOptional()
   @IsIn(['true', 'false'])

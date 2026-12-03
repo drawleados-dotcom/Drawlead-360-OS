@@ -1,36 +1,26 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { EVENT_API, EventSchedule } from '@/lib/events';
 import { Button, Card, Input, Label, Modal } from '@/components/ui';
 import { RegistrationsTab } from './registrations-tab';
 
-/** The go-live schedule, and the test registrations made before it. */
-export function DemoUsersTab() {
-  const [schedule, setSchedule] = useState<EventSchedule | null>(null);
-  const [loadError, setLoadError] = useState(false);
+/** The go-live schedule (loaded by the page), and the registrations made before it. */
+export function DemoUsersTab({
+  schedule,
+  loadError,
+  onSaved,
+}: {
+  schedule: EventSchedule | null;
+  loadError: boolean;
+  onSaved: (s: EventSchedule) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    apiGlobal<EventSchedule>(`${EVENT_API}/schedule`)
-      .then((s) => {
-        setSchedule(s);
-        setLoadError(false);
-      })
-      .catch(() => setLoadError(true));
-  }, []);
-
-  // Re-read now and then, so the status switches by itself at the go-live time.
-  useEffect(() => {
-    load();
-    const t = setInterval(load, 30_000);
-    return () => clearInterval(t);
-  }, [load]);
 
   const demoMode = !!schedule?.demoMode;
 
@@ -44,7 +34,7 @@ export function DemoUsersTab() {
     setSaving(true);
     setError(null);
     try {
-      setSchedule(await apiGlobal<EventSchedule>(`${EVENT_API}/schedule`, { method: 'PUT', body: { goLiveAt } }));
+      onSaved(await apiGlobal<EventSchedule>(`${EVENT_API}/schedule`, { method: 'PUT', body: { goLiveAt } }));
       setOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save the schedule');
@@ -61,7 +51,7 @@ export function DemoUsersTab() {
           {schedule && (
             <p className="mt-0.5 text-xs text-slate-500">
               {demoMode
-                ? 'New registrations are saved here until then, and go to Registrations after it.'
+                ? 'Until then, new registrations show here and in Registrations. After it, they show in Registrations and the other tabs.'
                 : 'New registrations go to Registrations. Schedule a go-live time to test with demo users first.'}
             </p>
           )}
@@ -71,7 +61,8 @@ export function DemoUsersTab() {
         </Button>
       </Card>
 
-      <RegistrationsTab demo />
+      {/* A changed schedule changes who is listed. */}
+      <RegistrationsTab key={schedule?.goLiveAt ?? 'none'} demo />
 
       <Modal
         open={open}

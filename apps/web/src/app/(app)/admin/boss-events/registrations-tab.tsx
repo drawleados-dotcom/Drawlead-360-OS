@@ -16,7 +16,7 @@ const STATUS_OPTIONS = [
 
 /**
  * Every visitor registered at the event; a row opens its full activity history.
- * With `demo`, the registrations made before the scheduled go-live, each deletable.
+ * With `demo`, only the registrations made before the scheduled go-live.
  */
 export function RegistrationsTab({ demo = false }: { demo?: boolean }) {
   const [status, setStatus] = useState('');
@@ -164,11 +164,18 @@ export function RegistrationsTab({ demo = false }: { demo?: boolean }) {
             <p>
               Permanently delete {toDelete.length} selected {toDelete.length === 1 ? 'registration' : 'registrations'}?
             </p>
-            <p>This cannot be undone. {demo ? 'Their test Business OS workspaces are deleted too.' : 'Existing Business OS workspaces and previously synced leads are retained.'}</p>
+            <p>This cannot be undone. {deleteNote(toDelete)}</p>
             {deleteError && <p className="text-red-600">{deleteError}</p>}
           </div>
         )}
       </Modal>
     </div>
   );
+}
+
+/** Only demo registrations (DEMO-…) take their test workspace with them. */
+function deleteNote(regs: EventRegistration[]): string {
+  if (regs.every((r) => r.isDemo)) return 'Their test Business OS workspaces are deleted too.';
+  const kept = 'Existing Business OS workspaces and previously synced leads are retained.';
+  return regs.some((r) => r.isDemo) ? `${kept} For DEMO registrations, the test workspace is deleted too.` : kept;
 }

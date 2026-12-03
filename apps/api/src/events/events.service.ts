@@ -386,22 +386,21 @@ export class EventsService {
 
   // ── Super Admin ────────────────────────────────────────────────────────────
 
-  /** Real registrations, or with `demo: 'true'` the demo ones (Demo User's). */
+  /** Every registration, or with `demo: 'true'` those made before go-live (Demo User's). */
   async list(eventKey: string, q: EventListQuery) {
     const event = eventByKey(eventKey);
     const page = q.page ?? 1;
     const pageSize = q.pageSize ?? 20;
     const term = q.q?.trim();
-    const isDemo = q.demo === 'true';
-    // A bare number ("2") means this list's own numbering.
-    const code = term && (isDemo ? normalizeCode(event.demoCodePrefix, term) : eventCode(event, term));
+    // A bare number ("2") finds both BOSS-0002 and DEMO-0002.
+    const codes = term ? [eventCode(event, term), normalizeCode(event.demoCodePrefix, term)].filter((c) => c !== null) : [];
     const where: Prisma.EventRegistrationWhereInput = {
       eventKey: event.key,
-      isDemo,
+      ...(q.demo === 'true' && { AND: await this.beforeGoLive(event.key) }),
       ...(QUEUE_STATUSES.includes(q.status as EventQueueStatus) && { queueStatus: q.status as EventQueueStatus }),
       ...(term && {
         OR: [
-          { code: { contains: code ?? term, mode: 'insensitive' } },
+          ...(codes.length ? [{ code: { in: codes } }] : [{ code: { contains: term, mode: 'insensitive' as const } }]),
           { uniqueId: { contains: term, mode: 'insensitive' } },
           { customerName: { contains: term, mode: 'insensitive' } },
           { source: { contains: term, mode: 'insensitive' } },
@@ -412,9 +411,21 @@ export class EventsService {
     };
     const [total, rows] = await Promise.all([
       this.prisma.eventRegistration.count({ where }),
-      this.prisma.eventRegistration.findMany({ where, orderBy: { seq: 'desc' }, skip: (page - 1) * pageSize, take: pageSize }),
+      this.prisma.eventRegistration.findMany({
+        where,
+        // Demo and real numbers overlap, so newest first goes by time.
+        orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
     ]);
     return { total, page, pageSize, rows: rows.map((r) => this.adminView(r)) };
+  }
+
+  /** Demo registrations, plus any made before go-live while no schedule was set yet (numbered BOSS-…). */
+  private async beforeGoLive(eventKey: string): Promise<Prisma.EventRegistrationWhereInput> {
+    const state = await this.prisma.eventState.findUnique({ where: { eventKey }, select: { goLiveAt: true } });
+    return { OR: [{ isDemo: true }, ...(state?.goLiveAt ? [{ submittedAt: { lt: state.goLiveAt } }] : [])] };
   }
 
   async detail(eventKey: string, rawCode: string) {

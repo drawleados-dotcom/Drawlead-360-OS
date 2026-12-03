@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
-import { BOSS_EVENT, EVENT_API, RegistrationPage } from '@/lib/events';
+import { BOSS_EVENT, EVENT_API, EventSchedule, RegistrationPage } from '@/lib/events';
 import { UsersTable } from '../users/users-table';
 import { DemoUsersTab } from './demo-users-tab';
 import { RegistrationPageTab } from './registration-page-tab';
@@ -23,6 +23,9 @@ const TABS = [
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
+/** Until go-live, registrations show only in Registrations and Demo User's. */
+const LIVE_ONLY: TabKey[] = ['manual', 'queue', 'users'];
+
 /** Event screens, each opened on its own device (the tablet's URL can be changed in Registration Page). */
 const SCREENS = [
   { href: '/event/boss-2026/live-display', label: 'Live display' },
@@ -31,14 +34,33 @@ const SCREENS = [
 
 /** BOSS Events (platform Super Admin): BNI BOSS 2026 registrations, URLs, queue and analytics, plus the compact users table. */
 export default function BossEventPage() {
-  const [tab, setTab] = useState<TabKey>('registrations');
+  const [selected, setTab] = useState<TabKey>('registrations');
   const [page, setPage] = useState<RegistrationPage | null>(null);
+  const [schedule, setSchedule] = useState<EventSchedule | null>(null);
+  const [scheduleError, setScheduleError] = useState(false);
 
   useEffect(() => {
     apiGlobal<RegistrationPage>(`${EVENT_API}/registration-page`)
       .then(setPage)
       .catch(() => undefined);
   }, []);
+
+  // Re-read now and then, so the page switches by itself at the go-live time.
+  useEffect(() => {
+    const load = () =>
+      apiGlobal<EventSchedule>(`${EVENT_API}/schedule`)
+        .then((s) => {
+          setSchedule(s);
+          setScheduleError(false);
+        })
+        .catch(() => setScheduleError(true));
+    void load();
+    const t = setInterval(load, 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const tabs = TABS.filter((t) => !schedule?.demoMode || !LIVE_ONLY.includes(t.key));
+  const tab = tabs.some((t) => t.key === selected) ? selected : 'registrations';
 
   const screens = [{ href: page?.path ?? '/event/boss-2026', label: 'Tablet' }, ...SCREENS];
 
@@ -47,7 +69,7 @@ export default function BossEventPage() {
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-slate-200">
         <nav className="flex flex-wrap items-end gap-6" role="tablist" aria-label={BOSS_EVENT.name}>
           <span className="pb-2 text-sm font-extrabold text-slate-900">{BOSS_EVENT.name}</span>
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.key}
               type="button"
@@ -76,7 +98,7 @@ export default function BossEventPage() {
       {tab === 'queue' && <AutoQueueTab />}
       {tab === 'page' && <RegistrationPageTab page={page} onSaved={setPage} />}
       {tab === 'users' && <UsersTable />}
-      {tab === 'demo-users' && <DemoUsersTab />}
+      {tab === 'demo-users' && <DemoUsersTab schedule={schedule} loadError={scheduleError} onSaved={setSchedule} />}
       {tab === 'config' && <ConfigTab />}
     </div>
   );
