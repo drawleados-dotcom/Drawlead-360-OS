@@ -6,7 +6,6 @@ import { apiGlobal } from '@/lib/api';
 import { EVENT_API, EventRegistration, QUEUE_LABEL, sourceLabel } from '@/lib/events';
 import { Button, Card, Modal } from '@/components/ui';
 import { AdminTable, FilterSelect, ListState, Pager, SearchBox, cellClass, formatDay, rowClass, usePagedList } from '../admin-kit';
-import { UsersTable } from '../users/users-table';
 import { RegistrationModal } from './registration-modal';
 import { CopyUrl } from './copy-url';
 
@@ -16,28 +15,10 @@ const STATUS_OPTIONS = [
 ];
 
 /**
- * Everyone: visitors registered on the event tablet (a row opens its activity
- * history), then everyone else who signed up, e.g. on the website.
- * With `demo`, only those from before the scheduled go-live.
+ * Visitors registered from go-live on; a row opens its full activity history.
+ * With `demo`, all the registrations made before the scheduled go-live.
  */
-export function RegistrationsTab({ demo = false, goLiveAt }: { demo?: boolean; goLiveAt?: string | null }) {
-  // Without a schedule, nobody on the website counts as "before go-live".
-  const showUsers = !demo || !!goLiveAt;
-  return (
-    <div className="space-y-4">
-      <TabletRegistrations demo={demo} hideWhenEmpty={showUsers} />
-      {showUsers && (
-        <>
-          <h3 className="text-sm font-bold text-slate-900">Website users</h3>
-          {/* View only: real customers are listed too, so they are managed on the Users page. */}
-          <UsersTable readOnly filters={{ noEvent: 'true', createdBefore: (demo && goLiveAt) || '' }} />
-        </>
-      )}
-    </div>
-  );
-}
-
-function TabletRegistrations({ demo, hideWhenEmpty }: { demo: boolean; hideWhenEmpty: boolean }) {
+export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; emptyText?: string }) {
   const [status, setStatus] = useState('');
   const list = usePagedList<EventRegistration>(`${EVENT_API}/registrations`, { status, demo: demo ? 'true' : '' });
   const [open, setOpen] = useState<string | null>(null);
@@ -50,13 +31,6 @@ function TabletRegistrations({ demo, hideWhenEmpty }: { demo: boolean; hideWhenE
   const selectedRows = rows.filter((r) => selected.has(r.id));
   const allSelected = rows.length > 0 && selectedRows.length === rows.length;
   const noun = demo ? 'demo users' : 'registrations';
-  // No one at all (not just no match for a search or filter).
-  const [none, setNone] = useState(false);
-  const filtered = !!list.q || !!status;
-  useEffect(() => {
-    if (list.data && !filtered) setNone(list.data.total === 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new result can change this
-  }, [list.data]);
 
   function closeDelete() {
     if (deleting) return;
@@ -83,8 +57,6 @@ function TabletRegistrations({ demo, hideWhenEmpty }: { demo: boolean; hideWhenE
     }
   }
 
-  if (none && hideWhenEmpty) return null;
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -106,7 +78,7 @@ function TabletRegistrations({ demo, hideWhenEmpty }: { demo: boolean; hideWhenE
           loading={list.loading && !list.data}
           error={list.error}
           empty={rows.length === 0}
-          emptyText={list.q || status ? `No ${noun} match these filters.` : `No ${noun} yet.`}
+          emptyText={list.q || status ? `No ${noun} match these filters.` : (emptyText ?? `No ${noun} yet.`)}
           onRetry={list.reload}
         >
           <AdminTable

@@ -386,7 +386,7 @@ export class EventsService {
 
   // ── Super Admin ────────────────────────────────────────────────────────────
 
-  /** Every registration, or with `demo: 'true'` those made before go-live (Demo User's). */
+  /** Registrations from go-live on, or with `demo: 'true'` all those made before it (Demo User's). */
   async list(eventKey: string, q: EventListQuery) {
     const event = eventByKey(eventKey);
     const page = q.page ?? 1;
@@ -394,9 +394,10 @@ export class EventsService {
     const term = q.q?.trim();
     // A bare number ("2") finds both BOSS-0002 and DEMO-0002.
     const codes = term ? [eventCode(event, term), normalizeCode(event.demoCodePrefix, term)].filter((c) => c !== null) : [];
+    const beforeGoLive = await this.beforeGoLive(event.key);
     const where: Prisma.EventRegistrationWhereInput = {
       eventKey: event.key,
-      ...(q.demo === 'true' && { AND: await this.beforeGoLive(event.key) }),
+      ...(q.demo === 'true' ? { AND: beforeGoLive } : { NOT: beforeGoLive }),
       ...(QUEUE_STATUSES.includes(q.status as EventQueueStatus) && { queueStatus: q.status as EventQueueStatus }),
       ...(term && {
         OR: [

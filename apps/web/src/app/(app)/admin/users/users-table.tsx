@@ -30,22 +30,11 @@ const STATUS_OPTIONS = [
 
 type StatusChange = { user: AdminUser; to: 'ACTIVE' | 'SUSPENDED' };
 
-/**
- * Customer users. `full` adds role, status and last login (Users page); BOSS Events uses the compact table.
- * `readOnly` hides the deactivate and delete actions; `filters` narrows the list.
- */
-export function UsersTable({
-  full = false,
-  readOnly = false,
-  filters,
-}: {
-  full?: boolean;
-  readOnly?: boolean;
-  filters?: Record<string, string>;
-}) {
+/** Customer users. `full` adds role, status and last login (Users page); BOSS Events uses the compact table. */
+export function UsersTable({ full = false }: { full?: boolean }) {
   const { can } = usePlatformMe();
   const [status, setStatus] = useState('');
-  const list = usePagedList<AdminUser>('/admin/users', { status, ...filters });
+  const list = usePagedList<AdminUser>('/admin/users', { status });
   const [change, setChange] = useState<StatusChange | null>(null);
   const [toDelete, setToDelete] = useState<AdminUser | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -145,7 +134,7 @@ export function UsersTable({
                   </td>
                   <td className={`${cellClass} whitespace-nowrap font-medium text-slate-700`}>{formatBuildTime(u.signupSeconds)}</td>
                   <td className={`${cellClass} whitespace-nowrap text-right`}>
-                    {!readOnly && !u.isSuperAdmin && (
+                    {!u.isSuperAdmin && (
                       <div className="inline-flex gap-2">
                         {!can('customers') ? null : u.status === 'ACTIVE' ? (
                           <Button size="sm" variant="secondary" onClick={() => setChange({ user: u, to: 'SUSPENDED' })}>

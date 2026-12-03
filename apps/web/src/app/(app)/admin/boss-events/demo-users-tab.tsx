@@ -51,7 +51,7 @@ export function DemoUsersTab({
           {schedule && (
             <p className="mt-0.5 text-xs text-slate-500">
               {demoMode
-                ? 'Until then, new registrations show here and in Registrations. After it, they show in Registrations and the other tabs.'
+                ? 'All registrations before this time show here. From this time on, they show in Registrations.'
                 : 'New registrations go to Registrations. Schedule a go-live time to test with demo users first.'}
             </p>
           )}
@@ -62,7 +62,7 @@ export function DemoUsersTab({
       </Card>
 
       {/* A changed schedule changes who is listed. */}
-      <RegistrationsTab key={schedule?.goLiveAt ?? 'none'} demo goLiveAt={schedule?.goLiveAt} />
+      <RegistrationsTab key={schedule?.goLiveAt ?? 'none'} demo />
 
       <Modal
         open={open}

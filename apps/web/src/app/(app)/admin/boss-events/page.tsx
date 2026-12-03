@@ -23,7 +23,7 @@ const TABS = [
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
-/** Until go-live, registrations show only in Registrations and Demo User's. */
+/** Shown from go-live on; until then registrations are only in Demo User's. */
 const LIVE_ONLY: TabKey[] = ['manual', 'queue', 'users'];
 
 /** Event screens, each opened on its own device (the tablet's URL can be changed in Registration Page). */
@@ -93,7 +93,16 @@ export default function BossEventPage() {
         </div>
       </div>
 
-      {tab === 'registrations' && <RegistrationsTab />}
+      {tab === 'registrations' && (
+        <RegistrationsTab
+          key={String(schedule?.demoMode)}
+          emptyText={
+            schedule?.demoMode && schedule.goLiveAt
+              ? `Registrations start ${new Date(schedule.goLiveAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}. Earlier ones are in Demo User's.`
+              : undefined
+          }
+        />
+      )}
       {tab === 'manual' && <ManualUrlTab />}
       {tab === 'queue' && <AutoQueueTab />}
       {tab === 'page' && <RegistrationPageTab page={page} onSaved={setPage} />}

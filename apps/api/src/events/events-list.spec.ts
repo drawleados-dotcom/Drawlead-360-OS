@@ -14,8 +14,10 @@ describe('registrations list', () => {
     return findMany.mock.calls[0][0].where;
   }
 
-  it('lists everyone in Registrations, demo or real', async () => {
-    expect(await whereFor({})).toEqual({ eventKey: 'boss-2026' });
+  it('lists only registrations from go-live on in Registrations', async () => {
+    const beforeGoLive = { OR: [{ isDemo: true }, { submittedAt: { lt: goLiveAt } }] };
+    expect(await whereFor({})).toEqual({ eventKey: 'boss-2026', NOT: beforeGoLive });
+    expect((await whereFor({}, null)).NOT).toEqual({ OR: [{ isDemo: true }] });
   });
 
   it("lists everyone registered before go-live in Demo User's, even before the schedule was saved", async () => {
