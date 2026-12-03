@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { SuperAdminGuard } from '../admin/super-admin.guard';
-import { EventsPublicController, EventsStaffController } from './events.controller';
+import { EventPagesController, EventsPublicController, EventsStaffController } from './events.controller';
 import { EventsService } from './events.service';
 import { EventWhatsappService } from './event-whatsapp.service';
 
@@ -9,6 +9,6 @@ import { EventWhatsappService } from './event-whatsapp.service';
 @Module({
   imports: [AuthModule],
   providers: [EventsService, EventWhatsappService, SuperAdminGuard],
-  controllers: [EventsPublicController, EventsStaffController],
+  controllers: [EventsPublicController, EventPagesController, EventsStaffController],
 })
 export class EventsModule {}

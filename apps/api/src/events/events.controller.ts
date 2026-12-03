@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Public } from '../common/decorators';
 import { AuthUser, RequestWithUser, requestMeta } from '../common/types';
@@ -12,6 +12,7 @@ import {
   OpenPreviewDto,
   PreviewFailedDto,
   PreviewSessionDto,
+  RegistrationPageDto,
   RegistrationRefDto,
   ReleaseDto,
 } from './events.dto';
@@ -37,6 +38,19 @@ export class EventsPublicController {
   @HttpCode(200)
   previewSession(@Param('eventKey') eventKey: string, @Body() dto: PreviewSessionDto, @Req() req: RequestWithUser) {
     return this.events.previewSession(eventKey, dto, requestMeta(req));
+  }
+}
+
+/** Public: the custom tablet URL /event/{slug} looks up its event here. */
+@ApiTags('events')
+@Controller('event-pages')
+export class EventPagesController {
+  constructor(private readonly events: EventsService) {}
+
+  @Public()
+  @Get(':slug')
+  resolve(@Param('slug') slug: string) {
+    return this.events.resolveRegistrationPage(slug);
   }
 }
 
@@ -101,6 +115,24 @@ export class EventsStaffController {
   @HttpCode(200)
   previewFailed(@Param('eventKey') eventKey: string, @Param('id', ID) id: string, @Body() dto: PreviewFailedDto) {
     return this.events.previewFailed(eventKey, id, dto.reason);
+  }
+
+  // ── Super Admin: registration page URL ──
+  @Get('registration-page')
+  @PlatformCan('view')
+  registrationPage(@Param('eventKey') eventKey: string) {
+    return this.events.registrationPage(eventKey);
+  }
+
+  @Put('registration-page')
+  @PlatformCan('catalog')
+  setRegistrationPage(
+    @Param('eventKey') eventKey: string,
+    @Body() dto: RegistrationPageDto,
+    @CurrentUser() user: AuthUser,
+    @Req() req: RequestWithUser,
+  ) {
+    return this.events.setRegistrationSlug(eventKey, dto.slug, user.id, requestMeta(req));
   }
 
   // ── Super Admin: registrations, queue, analytics ──

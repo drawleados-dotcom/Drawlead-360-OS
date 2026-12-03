@@ -14,6 +14,17 @@ export const BOSS_2026: EventConfig = { key: 'boss-2026', name: 'BNI BOSS 2026',
 
 const EVENTS: Record<string, EventConfig> = { [BOSS_2026.key]: BOSS_2026 };
 
+/** Every event key: a custom registration URL may not take one of them. */
+export const EVENT_KEYS = Object.keys(EVENTS);
+
+/** Custom registration page segment: 3-60 lowercase letters, digits and inner hyphens. */
+export const REGISTRATION_SLUG = /^[a-z0-9](?:[a-z0-9-]{1,58})[a-z0-9]$/;
+
+/** "/event/{slug}", or the event's default "/event/{key}". */
+export function registrationPath(eventKey: string, slug: string | null): string {
+  return `/event/${slug ?? eventKey}`;
+}
+
 export function eventByKey(key: string): EventConfig {
   const event = EVENTS[key];
   if (!event) throw new NotFoundException('Unknown event');

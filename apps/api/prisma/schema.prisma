@@ -253,6 +253,8 @@ model EventState {
   eventKey             String   @id
   lastSeq              Int      @default(0)
   activeRegistrationId String?  @unique @db.Uuid
+  // Custom tablet URL: /event/{registrationSlug}. Null = only the default /event/{eventKey}.
+  registrationSlug     String?  @unique
   updatedAt            DateTime @updatedAt
 
   @@map("event_states")

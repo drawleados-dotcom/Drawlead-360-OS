@@ -116,6 +116,20 @@ export interface EventQueue {
   skipped: EventRegistration[];
 }
 
+/** The tablet registration page's URL: a custom /event/{slug}, and the default that always works. */
+export interface RegistrationPage {
+  eventKey: string;
+  name: string;
+  slug: string | null;
+  path: string;
+  url: string;
+  defaultPath: string;
+  defaultUrl: string;
+}
+
+/** Same rule as the API: 3-60 lowercase letters, digits and inner hyphens. */
+export const REGISTRATION_SLUG = /^[a-z0-9](?:[a-z0-9-]{1,58})[a-z0-9]$/;
+
 /** Stable id for this browser as an event screen, e.g. "live-display-3f9a1c". */
 export function deviceId(kind: 'live-display' | 'manual-preview' | 'super-admin'): string {
   const key = `dl_event_device_${kind}`;

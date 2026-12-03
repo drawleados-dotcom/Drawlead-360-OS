@@ -345,6 +345,7 @@ const ACTION_LABELS: Record<string, string> = {
   'os_config.enabled': 'OS enabled',
   'os_config.disabled': 'OS disabled',
   'os_config.businesses_upgraded': 'Businesses upgraded to latest OS',
+  'platform.event.registration_url_changed': 'Event registration page URL changed',
 };
 
 export function actionLabel(action: string) {

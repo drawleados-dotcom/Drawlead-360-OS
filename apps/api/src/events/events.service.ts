@@ -14,13 +14,16 @@ import {
 } from '@prisma/client';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { AuthService } from '../auth/auth.service';
 import { QuickWorkspaceDto } from '../auth/auth.dto';
 import { AdminListQuery } from '../admin/admin.dto';
 import { RequestMeta } from '../common/types';
 import { slugify } from '../common/slug';
 import {
+  EVENT_KEYS,
   EventConfig,
+  REGISTRATION_SLUG,
   appBaseUrl,
   eventByKey,
   formatCode,
@@ -29,6 +32,7 @@ import {
   normalizeCode,
   normalizeWhatsapp,
   previewPath,
+  registrationPath,
 } from './event-config';
 import { EventWhatsappService } from './event-whatsapp.service';
 import { OpenPreviewDto, PreviewSessionDto, ReleaseDto } from './events.dto';
@@ -53,6 +57,7 @@ export class EventsService {
     private readonly prisma: PrismaService,
     private readonly auth: AuthService,
     private readonly whatsapp: EventWhatsappService,
+    private readonly audit: AuditService,
   ) {}
 
   // ── Tablet registration ────────────────────────────────────────────────────
@@ -448,6 +453,89 @@ export class EventsService {
     await this.log(this.prisma, reg.id, 'WHATSAPP_RETRY_REQUESTED', { data: { adminId } });
     const waStatus = await this.whatsapp.deliver(reg.id);
     return { waStatus };
+  }
+
+  // ── Registration page URL ───────────────────────────────────────────────────
+
+  async registrationPage(eventKey: string) {
+    const event = eventByKey(eventKey);
+    const state = await this.prisma.eventState.findUnique({
+      where: { eventKey: event.key },
+      select: { registrationSlug: true },
+    });
+    return this.pageView(event, state?.registrationSlug ?? null);
+  }
+
+  /**
+   * Sets the tablet's custom URL (/event/{slug}); null or the event key goes
+   * back to the default only. The default /event/{key} always keeps working.
+   */
+  async setRegistrationSlug(eventKey: string, raw: string | null | undefined, adminId: string, meta: RequestMeta) {
+    const event = eventByKey(eventKey);
+    const text = raw?.trim().toLowerCase() || null;
+    const slug = text === event.key ? null : text;
+    if (slug && !REGISTRATION_SLUG.test(slug)) {
+      throw new BadRequestException(
+        'Use 3 to 60 lowercase letters, numbers and hyphens, starting and ending with a letter or number',
+      );
+    }
+    if (slug && EVENT_KEYS.includes(slug)) throw new ConflictException('That URL belongs to another event');
+
+    const before = await this.prisma.eventState.findUnique({
+      where: { eventKey: event.key },
+      select: { registrationSlug: true },
+    });
+    try {
+      await this.prisma.eventState.upsert({
+        where: { eventKey: event.key },
+        create: { eventKey: event.key, registrationSlug: slug },
+        update: { registrationSlug: slug },
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw new ConflictException('That URL is already in use');
+      }
+      throw e;
+    }
+    await this.audit.log({
+      action: 'platform.event.registration_url_changed',
+      entityType: 'Event',
+      actorUserId: adminId,
+      metadata: {
+        event: event.key,
+        from: registrationPath(event.key, before?.registrationSlug ?? null),
+        to: registrationPath(event.key, slug),
+      },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return this.pageView(event, slug);
+  }
+
+  /** Public: which event a /event/{slug} registration page belongs to. */
+  async resolveRegistrationPage(rawSlug: string) {
+    const slug = rawSlug.trim().toLowerCase();
+    const state = REGISTRATION_SLUG.test(slug)
+      ? await this.prisma.eventState.findUnique({ where: { registrationSlug: slug }, select: { eventKey: true } })
+      : null;
+    const key = state?.eventKey ?? (EVENT_KEYS.includes(slug) ? slug : null);
+    if (!key) throw new NotFoundException('This registration page does not exist');
+    const event = eventByKey(key);
+    return { eventKey: event.key, name: event.name };
+  }
+
+  private pageView(event: EventConfig, slug: string | null) {
+    const path = registrationPath(event.key, slug);
+    const defaultPath = registrationPath(event.key, null);
+    return {
+      eventKey: event.key,
+      name: event.name,
+      slug,
+      path,
+      url: appBaseUrl() + path,
+      defaultPath,
+      defaultUrl: appBaseUrl() + defaultPath,
+    };
   }
 
   // ── Internals ──────────────────────────────────────────────────────────────

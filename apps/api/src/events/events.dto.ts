@@ -46,3 +46,11 @@ export class PreviewFailedDto {
   @MaxLength(300)
   reason!: string;
 }
+
+export class RegistrationPageDto {
+  /** Custom segment for /event/{slug}; empty or null keeps only the default URL. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  slug?: string | null;
+}
