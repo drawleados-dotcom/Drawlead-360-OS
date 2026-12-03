@@ -170,11 +170,6 @@ const SETTINGS_NAV: NavItem[] = [
 // Super Admin area (/admin): these pages replace the workspace menu.
 const ADMIN_NAV: GroupChild[] = [
   { href: '/admin', label: 'Overview', icon: 'LayoutDashboard', exact: true },
-  { href: '/admin/signups', label: 'Signups', icon: 'UserPlus' },
-  { href: '/admin/accounts', label: 'Accounts', icon: 'Briefcase' },
-  { href: '/admin/businesses', label: 'Businesses', icon: 'Building2' },
-  { href: '/admin/users', label: 'Users', icon: 'Users' },
-  { href: '/admin/industries', label: 'Industries', icon: 'Factory' },
   { href: '/admin/os-config', label: 'OS Configuration', icon: 'Settings2' },
   { href: '/admin/boss-events', label: 'BOSS Events', icon: 'CalendarDays' },
 ];
