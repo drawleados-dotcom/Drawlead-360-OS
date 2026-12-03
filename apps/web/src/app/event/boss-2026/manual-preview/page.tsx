@@ -128,7 +128,7 @@ export default function ManualPreviewPage() {
           href={`https://wa.me/?text=${encodeURIComponent(new URL(item.previewLink, item.previewUrl).href)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm font-medium text-drawlead underline underline-offset-4 hover:text-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-drawlead"
+          className="mx-auto flex h-[65px] w-full max-w-[1365px] items-center justify-center rounded-xl bg-green-700 px-6 text-lg font-semibold text-white transition-colors hover:bg-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700"
         >
           Share to WhatsApp
         </a>
