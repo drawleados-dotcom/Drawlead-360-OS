@@ -66,17 +66,17 @@ export function WorkspaceGreeting({
             className="mt-12 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-drawlead px-6 py-3 text-base font-medium text-white shadow-lg shadow-drawlead/25 transition-colors hover:bg-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-drawlead disabled:opacity-60 motion-safe:animate-float"
           >
             {leaving ? 'Opening your Workspace…' : 'Explore your Workspace in the big screen'}
-            {!leaving && <Countdown />}
           </button>
+          {!leaving && <Countdown />}
         </section>
       </div>
     </dialog>
   );
 }
 
-const COUNT_FROM = 9;
+const COUNT_FROM = 5;
 
-/** Counts 9s to 1s, then starts again. */
+/** Counts 5s to 1s below the button, then starts again. */
 function Countdown() {
   const [left, setLeft] = useState(COUNT_FROM);
 
@@ -86,9 +86,9 @@ function Countdown() {
   }, []);
 
   return (
-    <span aria-hidden className="shrink-0 tabular-nums">
+    <p aria-hidden className="mt-4 text-base font-medium tabular-nums text-slate-500">
       {left}s
-    </span>
+    </p>
   );
 }
 
@@ -133,18 +133,12 @@ const BALLOONS = [
   'bottom-3 right-[3%] text-drawlead-light lg:bottom-auto lg:right-[5%] lg:top-[52%]',
 ];
 
-/** Five balloons that stay, swaying gently. */
+/** Five balloons that stay still. */
 function Balloons() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 mx-auto max-w-7xl">
-      {BALLOONS.map((place, i) => (
-        <svg
-          key={place}
-          viewBox="0 0 48 92"
-          fill="none"
-          className={cn('absolute w-8 motion-safe:animate-float lg:w-12', place)}
-          style={{ animationDelay: `${i * -0.6}s` }}
-        >
+      {BALLOONS.map((place) => (
+        <svg key={place} viewBox="0 0 48 92" fill="none" className={cn('absolute w-8 lg:w-12', place)}>
           <path d="M24 60c-5 8 5 13 0 20-2 4-1 7 0 10" className="stroke-slate-300" strokeWidth="1.5" strokeLinecap="round" />
           <path d="M24 52l-5 8h10z" fill="currentColor" />
           <ellipse cx="24" cy="28" rx="21" ry="26" fill="currentColor" />
@@ -168,7 +162,7 @@ function MiniStars() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 mx-auto max-w-7xl">
       {MINI_STARS.map((place) => (
-        <Star key={place} fill="currentColor" className={cn('absolute h-4 w-4 motion-safe:animate-pulse', place)} />
+        <Star key={place} fill="currentColor" className={cn('absolute h-4 w-4', place)} />
       ))}
     </div>
   );
