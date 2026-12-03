@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { manrope } from '@/lib/fonts';
 import { VisitTracker } from './visit-tracker';
 import { Glows, Underlined } from './page-decor';
 import { StartToBuild } from './start-to-build';
@@ -128,7 +129,7 @@ export function MainPage({ event }: { event?: typeof BOSS_EVENT.key } = {}) {
   }
 
   return (
-    <div id="landing" className="bg-[#F7F9F8]">
+    <div id="landing" className={cn(manrope.className, 'bg-[#F7F9F8]')}>
       <VisitTracker />
       <LandingHeader />
       <main>
