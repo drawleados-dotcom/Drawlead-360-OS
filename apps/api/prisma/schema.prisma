@@ -255,6 +255,11 @@ model EventState {
   activeRegistrationId String?  @unique @db.Uuid
   // Custom tablet URL: /event/{registrationSlug}. Null = only the default /event/{eventKey}.
   registrationSlug     String?  @unique
+  // Lead sync: each registration is pushed to Drawlead OS (BNI Outreach > Campaigns > Boss2026 leads).
+  leadSyncUrl          String?
+  leadSyncKey          String? // sealed with INTEGRATION_SECRETS_KEY (sealSecret)
+  leadSyncKeyHint      String? // last 4 characters, for display
+  leadSyncUpdatedAt    DateTime?
   updatedAt            DateTime @updatedAt
 
   @@map("event_states")
@@ -303,6 +308,9 @@ model EventRegistration {
   waAttempts       Int                 @default(0)
   waLastError      String?
   waMessageId      String?
+  leadSyncStatus   String? // null = not sent yet, SENT, FAILED (Drawlead OS lead sync)
+  leadSyncedAt     DateTime?
+  leadSyncError    String?
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 

@@ -210,3 +210,14 @@ export function formatSeconds(s: number | null | undefined): string {
   if (s < 60) return `${s}s`;
   return `${Math.floor(s / 60)}m ${s % 60}s`;
 }
+
+/** Config tab: where Boss2026 leads are sent in Drawlead OS. */
+export interface LeadSyncConfig {
+  url: string;
+  defaultUrl: string;
+  keySet: boolean;
+  keyHint: string | null;
+  updatedAt: string | null;
+  counts: { total: number; sent: number; failed: number; unsent: number };
+  lastError: { code: string; error: string | null } | null;
+}

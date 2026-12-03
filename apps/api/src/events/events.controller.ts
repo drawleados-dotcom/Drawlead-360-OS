@@ -6,9 +6,11 @@ import { AdminListQuery } from '../admin/admin.dto';
 import { SuperAdminGuard } from '../admin/super-admin.guard';
 import { PlatformCan } from '../admin/platform-access';
 import { EventsService } from './events.service';
+import { EventLeadSyncService } from './event-lead-sync.service';
 import {
   DeviceDto,
   EventRegistrationDto,
+  LeadSyncConfigDto,
   OpenPreviewDto,
   PreviewFailedDto,
   PreviewSessionDto,
@@ -65,7 +67,10 @@ export class EventPagesController {
 @UseGuards(SuperAdminGuard)
 @PlatformCan('customers')
 export class EventsStaffController {
-  constructor(private readonly events: EventsService) {}
+  constructor(
+    private readonly events: EventsService,
+    private readonly leadSync: EventLeadSyncService,
+  ) {}
 
   // ── Main display ──
   @Post('display/sync')
@@ -133,6 +138,38 @@ export class EventsStaffController {
     @Req() req: RequestWithUser,
   ) {
     return this.events.setRegistrationSlug(eventKey, dto.slug, user.id, requestMeta(req));
+  }
+
+  // ── Super Admin: Config (lead sync to Drawlead OS) ──
+  @Get('lead-sync')
+  @PlatformCan('view')
+  leadSyncConfig(@Param('eventKey') eventKey: string) {
+    return this.leadSync.config(eventKey);
+  }
+
+  @Put('lead-sync')
+  @PlatformCan('catalog')
+  setLeadSync(
+    @Param('eventKey') eventKey: string,
+    @Body() dto: LeadSyncConfigDto,
+    @CurrentUser() user: AuthUser,
+    @Req() req: RequestWithUser,
+  ) {
+    return this.leadSync.setConfig(eventKey, dto, user.id, requestMeta(req));
+  }
+
+  @Post('lead-sync/test')
+  @HttpCode(200)
+  @PlatformCan('catalog')
+  testLeadSync(@Param('eventKey') eventKey: string) {
+    return this.leadSync.test(eventKey);
+  }
+
+  @Post('lead-sync/push')
+  @HttpCode(200)
+  @PlatformCan('catalog')
+  pushLeads(@Param('eventKey') eventKey: string) {
+    return this.leadSync.pushUnsent(eventKey);
   }
 
   // ── Super Admin: registrations, queue, analytics ──

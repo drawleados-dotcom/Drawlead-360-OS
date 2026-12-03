@@ -37,6 +37,7 @@ import {
   sourceName,
 } from './event-config';
 import { EventWhatsappService } from './event-whatsapp.service';
+import { EventLeadSyncService } from './event-lead-sync.service';
 import { EventRegistrationDto, OpenPreviewDto, PreviewSessionDto, ReleaseDto } from './events.dto';
 
 type Db = Prisma.TransactionClient | PrismaService;
@@ -60,6 +61,7 @@ export class EventsService {
     private readonly auth: AuthService,
     private readonly whatsapp: EventWhatsappService,
     private readonly audit: AuditService,
+    private readonly leadSync: EventLeadSyncService,
   ) {}
 
   // ── Tablet registration ────────────────────────────────────────────────────
@@ -82,8 +84,9 @@ export class EventsService {
     });
     const osCompletedAt = new Date();
 
+    let created: { id: string; code: string; uniqueId: string; customerName: string; businessName: string; industry: string };
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      created = await this.prisma.$transaction(async (tx) => {
         // Atomic next number; the row lock is held until commit, so concurrent
         // registrations are numbered one after another with no gaps.
         const [{ lastSeq }] = await tx.$queryRaw<{ lastSeq: number }[]>`
@@ -142,12 +145,16 @@ export class EventsService {
         ];
         await tx.eventActivity.createMany({ data: acts });
 
-        return { code, uniqueId, customerName: reg.customerName, businessName: reg.businessName, industry: reg.industryLabel };
+        return { id: reg.id, code, uniqueId, customerName: reg.customerName, businessName: reg.businessName, industry: reg.industryLabel };
       });
     } catch (e) {
       this.logger.error(`${event.key}: workspace ${business.id} was created but its registration was not saved`, e as Error);
       throw e;
     }
+    // The lead goes to Drawlead OS (Boss2026 leads) in the background; the tablet never waits for it.
+    void this.leadSync.pushOne(created.id);
+    const { id: _id, ...result } = created;
+    return result;
   }
 
   // ── Preview link (public, needs the link's secret key) ─────────────────────

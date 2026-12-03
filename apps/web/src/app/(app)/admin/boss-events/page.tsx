@@ -9,6 +9,7 @@ import { UsersTable } from '../users/users-table';
 import { RegistrationPageTab } from './registration-page-tab';
 import { RegistrationsTab } from './registrations-tab';
 import { AutoQueueTab, ManualUrlTab } from './url-tabs';
+import { ConfigTab } from './config-tab';
 
 const TABS = [
   { key: 'registrations', label: 'Registrations' },
@@ -17,6 +18,7 @@ const TABS = [
   { key: 'page', label: 'Registration Page' },
   { key: 'users', label: 'Users' },
   { key: 'demo-users', label: "Demo User's" },
+  { key: 'config', label: 'Config' },
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
@@ -74,6 +76,7 @@ export default function BossEventPage() {
       {tab === 'page' && <RegistrationPageTab page={page} onSaved={setPage} />}
       {tab === 'users' && <UsersTable />}
       {tab === 'demo-users' && <div className="min-h-[200px] rounded-xl border border-slate-200 bg-white" />}
+      {tab === 'config' && <ConfigTab />}
     </div>
   );
 }

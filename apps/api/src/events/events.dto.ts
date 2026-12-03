@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
 import { QuickWorkspaceDto } from '../auth/auth.dto';
 import { EVENT_SOURCE_CODES } from './event-config';
 
@@ -62,4 +62,21 @@ export class RegistrationPageDto {
   @IsString()
   @MaxLength(60)
   slug?: string | null;
+}
+
+/** Config tab: where Boss2026 leads go in Drawlead OS. An empty apiKey keeps the saved one. */
+export class LeadSyncConfigDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  url?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  apiKey?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  clearKey?: boolean;
 }
