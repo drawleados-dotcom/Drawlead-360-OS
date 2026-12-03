@@ -281,6 +281,9 @@ export interface AdminSignup {
     name: string;
     status: string;
     createdAt: string;
+    /** Registration number and URL ("…/Boss/001/name"); null for older workspaces. */
+    workspaceNo: number | null;
+    workspaceUrl: string | null;
     businesses: {
       id: string;
       name: string;
@@ -367,6 +370,7 @@ export interface AdminBusiness {
     id: string;
     name: string;
     status: string;
+    workspaceUrl: string | null;
     owner: { firstName: string; lastName: string; email: string };
   };
   _count: { branches: number; memberships: number };
@@ -392,6 +396,7 @@ export interface AdminBusinessDetail {
     id: string;
     name: string;
     status: string;
+    workspaceUrl: string | null;
     owner: { firstName: string; lastName: string; email: string; phone: string | null };
   };
   branches: { id: string; name: string; code: string; city: string | null; status: string; isPrimary: boolean }[];

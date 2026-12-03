@@ -176,7 +176,7 @@ export class AdminDirectoryService {
           renewsAt: true,
           plan: { select: { id: true, key: true, name: true, priceMonthly: true, priceYearly: true, currency: true } },
           account: {
-            select: { id: true, name: true, status: true, owner: { select: { firstName: true, lastName: true, email: true } } },
+            select: { id: true, name: true, status: true, workspaceUrl: true, owner: { select: { firstName: true, lastName: true, email: true } } },
           },
           _count: { select: { branches: true, memberships: true } },
         },
@@ -215,7 +215,7 @@ export class AdminDirectoryService {
         renewsAt: true,
         planId: true,
         account: {
-          select: { id: true, name: true, status: true, owner: { select: { firstName: true, lastName: true, email: true, phone: true } } },
+          select: { id: true, name: true, status: true, workspaceUrl: true, owner: { select: { firstName: true, lastName: true, email: true, phone: true } } },
         },
         branches: { orderBy: { createdAt: 'asc' }, select: { id: true, name: true, code: true, city: true, status: true, isPrimary: true } },
         _count: { select: { memberships: true, customers: true, leads: true, projects: true, employees: true } },

@@ -6,6 +6,7 @@ import { apiGlobal } from '@/lib/api';
 import { AdminBoard, AdminBusiness, AdminBusinessDetail, displayEmail } from '@/lib/types';
 import { ModuleEditor, SubscriptionEditor, SUBSCRIPTION_OPTIONS, formatMoney, usePlatformMe } from '../portal-kit';
 import { Button, Card, Modal } from '@/components/ui';
+import { CopyUrl } from '../boss-events/copy-url';
 import {
   ActivityFeed,
   AdminTable,
@@ -144,6 +145,7 @@ export default function AdminBusinessesPage() {
                     {b.name}
                   </button>
                   <div className="text-xs text-slate-400">{b.account.name}</div>
+                  {b.account.workspaceUrl && <CopyUrl url={b.account.workspaceUrl} />}
                 </td>
                 <td className={cellClass}>
                   <div className="text-slate-700">
@@ -228,6 +230,7 @@ export default function AdminBusinessesPage() {
                 ['Status', <StatusChip key="s" status={d.status} />],
                 ['Industry', d.industry ?? '—'],
                 ['Workspace', `${d.account.name} (${d.account.status.toLowerCase()})`],
+                ['Workspace URL', d.account.workspaceUrl ? <CopyUrl key="u" url={d.account.workspaceUrl} /> : '—'],
                 ['Owner', `${d.account.owner.firstName} ${d.account.owner.lastName}`],
                 ['Owner contact', `${displayEmail(d.account.owner.email)}${d.account.owner.phone ? ` · ${d.account.owner.phone}` : ''}`],
                 ['Legal name', d.legalName ?? '—'],

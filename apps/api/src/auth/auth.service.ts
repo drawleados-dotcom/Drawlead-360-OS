@@ -14,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ProvisioningService } from '../rbac/provisioning.service';
 import { AuditService } from '../audit/audit.service';
 import { slugify } from '../common/slug';
+import { nextWorkspaceUrl } from '../common/workspace-url';
 import { AuthUser, RequestMeta } from '../common/types';
 import { AccessService } from '../rbac/access.service';
 import { ADVERTISING_KEYS, PROPERTY_SERVICES_KEYS, REAL_ESTATE_KEYS } from '../common/products';
@@ -139,6 +140,7 @@ export class AuthService {
           data: {
             name: dto.accountName,
             slug: accountSlug,
+            ...(await nextWorkspaceUrl(tx, dto.businessName ?? dto.accountName)),
             ownerUserId: user.id,
             status: 'TRIAL',
           },

@@ -257,6 +257,8 @@ export class AdminService {
               name: true,
               status: true,
               createdAt: true,
+              workspaceNo: true,
+              workspaceUrl: true,
               businesses: {
                 orderBy: { createdAt: 'asc' },
                 select: { id: true, name: true, industryKey: true, createdAt: true },

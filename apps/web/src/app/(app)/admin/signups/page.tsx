@@ -7,6 +7,7 @@ import { AdminSignup, SignupReview, displayEmail, formatBuildTime } from '@/lib/
 import { cn } from '@/lib/cn';
 import { Button, Card, Input, Modal } from '@/components/ui';
 import { ConfirmAction, StatusChip, formatDateTime } from '../admin-kit';
+import { CopyUrl } from '../boss-events/copy-url';
 
 const REVIEW_TABS: { value: SignupReview | ''; label: string }[] = [
   { value: '', label: 'All' },
@@ -23,6 +24,7 @@ function flatten(s: AdminSignup) {
     email: displayEmail(s.email),
     phone: s.phone ?? '',
     workspace: s.accounts.map((a) => a.name).join('; '),
+    workspaceUrl: s.accounts.map((a) => a.workspaceUrl ?? '').filter(Boolean).join('; '),
     business: businesses.map((b) => b.name).join('; '),
     industry: businesses.map((b) => b.industryLabel ?? '').filter(Boolean).join('; '),
     createdAt: s.createdAt,
@@ -33,12 +35,12 @@ function flatten(s: AdminSignup) {
 }
 
 function downloadCsv(rows: AdminSignup[]) {
-  const header = ['Name', 'Email', 'Phone', 'Workspace', 'Business', 'Industry', 'Created at', 'Build time', 'Last login', 'Review'];
+  const header = ['Name', 'Email', 'Phone', 'Workspace', 'Workspace URL', 'Business', 'Industry', 'Created at', 'Build time', 'Last login', 'Review'];
   // Quote every cell; a leading ' stops spreadsheets running =/+/-/@ as formulas.
   const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
   const lines = rows.map((s) => {
     const f = flatten(s);
-    return [f.name, f.email, f.phone, f.workspace, f.business, f.industry, f.createdAt, f.buildTime, f.lastLoginAt, f.review]
+    return [f.name, f.email, f.phone, f.workspace, f.workspaceUrl, f.business, f.industry, f.createdAt, f.buildTime, f.lastLoginAt, f.review]
       .map(cell)
       .join(',');
   });
@@ -230,8 +232,15 @@ export default function AdminSignupsPage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-5 py-3 text-slate-700">
-                        {s.accounts.map((a) => a.name).join(', ') || '—'}
+                      <td className="max-w-[320px] px-5 py-3 text-slate-700">
+                        {s.accounts.length === 0
+                          ? '—'
+                          : s.accounts.map((a) => (
+                              <div key={a.id}>
+                                <div>{a.name}</div>
+                                {a.workspaceUrl && <CopyUrl url={a.workspaceUrl} />}
+                              </div>
+                            ))}
                       </td>
                       <td className="px-5 py-3">
                         {businesses.length === 0
