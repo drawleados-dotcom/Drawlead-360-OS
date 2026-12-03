@@ -6,6 +6,7 @@ import { ExternalLink } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { BOSS_EVENT, EVENT_API, RegistrationPage } from '@/lib/events';
 import { UsersTable } from '../users/users-table';
+import { DemoUsersTab } from './demo-users-tab';
 import { RegistrationPageTab } from './registration-page-tab';
 import { RegistrationsTab } from './registrations-tab';
 import { AutoQueueTab, ManualUrlTab } from './url-tabs';
@@ -75,7 +76,7 @@ export default function BossEventPage() {
       {tab === 'queue' && <AutoQueueTab />}
       {tab === 'page' && <RegistrationPageTab page={page} onSaved={setPage} />}
       {tab === 'users' && <UsersTable />}
-      {tab === 'demo-users' && <div className="min-h-[200px] rounded-xl border border-slate-200 bg-white" />}
+      {tab === 'demo-users' && <DemoUsersTab />}
       {tab === 'config' && <ConfigTab />}
     </div>
   );

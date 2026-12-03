@@ -15,8 +15,8 @@ import {
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { AuthService } from '../auth/auth.service';
-import { AdminListQuery } from '../admin/admin.dto';
+import { AuthService, NO_LOGIN_DOMAIN } from '../auth/auth.service';
+import { AdminService } from '../admin/admin.service';
 import { RequestMeta } from '../common/types';
 import { slugify } from '../common/slug';
 import {
@@ -26,9 +26,11 @@ import {
   UNIQUE_ID,
   appBaseUrl,
   eventByKey,
+  eventCode,
   formatCode,
   formatWhatsapp,
   industrySlug,
+  isDemoMode,
   normalizeCode,
   normalizeWhatsapp,
   previewPath,
@@ -38,7 +40,7 @@ import {
 } from './event-config';
 import { EventWhatsappService } from './event-whatsapp.service';
 import { EventLeadSyncService } from './event-lead-sync.service';
-import { EventRegistrationDto, OpenPreviewDto, PreviewSessionDto, ReleaseDto } from './events.dto';
+import { EventListQuery, EventRegistrationDto, OpenPreviewDto, PreviewSessionDto, ReleaseDto } from './events.dto';
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -62,6 +64,7 @@ export class EventsService {
     private readonly whatsapp: EventWhatsappService,
     private readonly audit: AuditService,
     private readonly leadSync: EventLeadSyncService,
+    private readonly admin: AdminService,
   ) {}
 
   // ── Tablet registration ────────────────────────────────────────────────────
@@ -87,23 +90,30 @@ export class EventsService {
     let created: { id: string; code: string; uniqueId: string; customerName: string; businessName: string; industry: string };
     try {
       created = await this.prisma.$transaction(async (tx) => {
+        // Before the scheduled go-live a registration is a demo, numbered on its own.
         // Atomic next number; the row lock is held until commit, so concurrent
         // registrations are numbered one after another with no gaps.
-        const [{ lastSeq }] = await tx.$queryRaw<{ lastSeq: number }[]>`
-          INSERT INTO "event_states" ("eventKey", "lastSeq", "updatedAt") VALUES (${event.key}, 1, NOW())
-          ON CONFLICT ("eventKey") DO UPDATE SET "lastSeq" = "event_states"."lastSeq" + 1, "updatedAt" = NOW()
-          RETURNING "lastSeq"`;
-        const code = formatCode(event.codePrefix, lastSeq);
+        const { goLiveAt } = await this.lock(tx, event.key);
+        const isDemo = isDemoMode(goLiveAt, submittedAt);
+        const [{ seq }] = isDemo
+          ? await tx.$queryRaw<{ seq: number }[]>`
+              UPDATE "event_states" SET "lastDemoSeq" = "lastDemoSeq" + 1, "updatedAt" = NOW()
+              WHERE "eventKey" = ${event.key} RETURNING "lastDemoSeq" AS "seq"`
+          : await tx.$queryRaw<{ seq: number }[]>`
+              UPDATE "event_states" SET "lastSeq" = "lastSeq" + 1, "updatedAt" = NOW()
+              WHERE "eventKey" = ${event.key} RETURNING "lastSeq" AS "seq"`;
+        const code = formatCode(isDemo ? event.demoCodePrefix : event.codePrefix, seq);
         const uniqueId = await this.newUniqueId(tx, event);
         const path = previewPath(uniqueId);
         const urlGeneratedAt = new Date();
-        const waitingAhead = await tx.eventRegistration.count({ where: { eventKey: event.key, queueStatus: 'WAITING' } });
+        const waitingAhead = await tx.eventRegistration.count({ where: { eventKey: event.key, isDemo, queueStatus: 'WAITING' } });
         const queuedAt = new Date();
 
         const reg = await tx.eventRegistration.create({
           data: {
             eventKey: event.key,
-            seq: lastSeq,
+            seq,
+            isDemo,
             code,
             uniqueId,
             userId: user.id,
@@ -163,7 +173,7 @@ export class EventsService {
     const event = eventByKey(eventKey);
     // The link carries the unique id (/event/boss26-4821); older links carry the registration number.
     const ref = dto.code.trim().toLowerCase();
-    const code = UNIQUE_ID.test(ref) ? null : normalizeCode(event.codePrefix, dto.code, event.legacyCodePrefixes);
+    const code = UNIQUE_ID.test(ref) ? null : eventCode(event, dto.code);
     const reg = UNIQUE_ID.test(ref)
       ? await this.prisma.eventRegistration.findFirst({ where: { eventKey: event.key, uniqueId: ref } })
       : code
@@ -185,15 +195,26 @@ export class EventsService {
    */
   async sync(eventKey: string, deviceId: string) {
     const event = eventByKey(eventKey);
+    let isDemo = false;
     const current = await this.prisma.$transaction(async (tx) => {
       const state = await this.lock(tx, event.key);
+      isDemo = isDemoMode(state.goLiveAt);
       let reg = state.activeRegistrationId
         ? await tx.eventRegistration.findUnique({ where: { id: state.activeRegistrationId } })
         : null;
       if (reg?.queueStatus !== 'ACTIVE') reg = null;
 
+      // Go-live came (or was rescheduled) while the other kind was on screen: it goes back to waiting.
+      if (reg && reg.isDemo !== isDemo) {
+        const now = new Date();
+        await this.endPreviews(tx, { registrationId: reg.id, mode: 'AUTO' }, now);
+        await tx.eventRegistration.update({ where: { id: reg.id }, data: { queueStatus: 'WAITING', activeAt: null, activeDeviceId: null } });
+        await this.log(tx, reg.id, 'RETURNED_TO_QUEUE', { at: now, data: { reason: isDemo ? 'Demo mode started' : 'Went live' } });
+        reg = null;
+      }
+
       if (!reg) {
-        reg = await this.claimNext(tx, event, deviceId);
+        reg = await this.claimNext(tx, event, deviceId, isDemo);
         if (!reg) {
           if (state.activeRegistrationId) await this.setActive(tx, event.key, null);
           return null;
@@ -209,9 +230,9 @@ export class EventsService {
     });
 
     const [waitingCount, upNext] = await Promise.all([
-      this.prisma.eventRegistration.count({ where: { eventKey: event.key, queueStatus: 'WAITING' } }),
+      this.prisma.eventRegistration.count({ where: { eventKey: event.key, isDemo, queueStatus: 'WAITING' } }),
       this.prisma.eventRegistration.findMany({
-        where: { eventKey: event.key, queueStatus: 'WAITING' },
+        where: { eventKey: event.key, isDemo, queueStatus: 'WAITING' },
         orderBy: { seq: 'asc' },
         take: 5,
         select: { code: true },
@@ -286,7 +307,7 @@ export class EventsService {
   /** Manual-preview laptop (MANUAL) or Super Admin (ADMIN): finds a registration by number and opens a preview record. */
   async openPreview(eventKey: string, dto: OpenPreviewDto, mode: Exclude<EventPreviewMode, 'AUTO'>, adminId?: string) {
     const event = eventByKey(eventKey);
-    const code = normalizeCode(event.codePrefix, dto.code, event.legacyCodePrefixes);
+    const code = eventCode(event, dto.code);
     if (!code) throw new BadRequestException(`Enter a registration number like ${formatCode(event.codePrefix, 2)}`);
     const reg = await this.prisma.eventRegistration.findUnique({ where: { eventKey_code: { eventKey: event.key, code } } });
     if (!reg) throw new NotFoundException(`No registration found for ${code}`);
@@ -365,17 +386,22 @@ export class EventsService {
 
   // ── Super Admin ────────────────────────────────────────────────────────────
 
-  async list(eventKey: string, q: AdminListQuery) {
+  /** Real registrations, or with `demo: 'true'` the demo ones (Demo User's). */
+  async list(eventKey: string, q: EventListQuery) {
     const event = eventByKey(eventKey);
     const page = q.page ?? 1;
     const pageSize = q.pageSize ?? 20;
     const term = q.q?.trim();
+    const isDemo = q.demo === 'true';
+    // A bare number ("2") means this list's own numbering.
+    const code = term && (isDemo ? normalizeCode(event.demoCodePrefix, term) : eventCode(event, term));
     const where: Prisma.EventRegistrationWhereInput = {
       eventKey: event.key,
+      isDemo,
       ...(QUEUE_STATUSES.includes(q.status as EventQueueStatus) && { queueStatus: q.status as EventQueueStatus }),
       ...(term && {
         OR: [
-          { code: { contains: normalizeCode(event.codePrefix, term, event.legacyCodePrefixes) ?? term, mode: 'insensitive' } },
+          { code: { contains: code ?? term, mode: 'insensitive' } },
           { uniqueId: { contains: term, mode: 'insensitive' } },
           { customerName: { contains: term, mode: 'insensitive' } },
           { source: { contains: term, mode: 'insensitive' } },
@@ -399,7 +425,7 @@ export class EventsService {
     const position =
       reg.queueStatus === 'WAITING'
         ? (await this.prisma.eventRegistration.count({
-            where: { eventKey: reg.eventKey, queueStatus: 'WAITING', seq: { lt: reg.seq } },
+            where: { eventKey: reg.eventKey, isDemo: reg.isDemo, queueStatus: 'WAITING', seq: { lt: reg.seq } },
           })) + 1
         : null;
     return {
@@ -410,9 +436,12 @@ export class EventsService {
     };
   }
 
+  /** The queue the main display is working through: the demo one until go-live, then the real one. */
   async queue(eventKey: string) {
     const event = eventByKey(eventKey);
-    const base = { eventKey: event.key };
+    const state = await this.prisma.eventState.findUnique({ where: { eventKey: event.key }, select: { goLiveAt: true } });
+    const demoMode = isDemoMode(state?.goLiveAt);
+    const base = { eventKey: event.key, isDemo: demoMode };
     const [active, waiting, completed, manual, skipped, grouped] = await Promise.all([
       this.prisma.eventRegistration.findFirst({
         where: { ...base, queueStatus: 'ACTIVE' },
@@ -432,6 +461,7 @@ export class EventsService {
     for (const g of grouped) counts[g.queueStatus] = g._count._all;
     return {
       event: { key: event.key, name: event.name },
+      demoMode,
       counts,
       active: active && { ...this.adminView(active), preview: active.previews[0] ?? null },
       next: waiting[0] ? this.adminView(waiting[0]) : null,
@@ -473,6 +503,60 @@ export class EventsService {
     await this.log(this.prisma, reg.id, 'WHATSAPP_RETRY_REQUESTED', { data: { adminId } });
     const waStatus = await this.whatsapp.deliver(reg.id);
     return { waStatus };
+  }
+
+  // ── Go-live schedule and demo registrations ──────────────────────────────────
+
+  async schedule(eventKey: string) {
+    const event = eventByKey(eventKey);
+    const state = await this.prisma.eventState.findUnique({ where: { eventKey: event.key }, select: { goLiveAt: true } });
+    return this.scheduleView(state?.goLiveAt ?? null);
+  }
+
+  /** Sets (or with null clears) the go-live time; registrations before it are demo. */
+  async setSchedule(eventKey: string, raw: string | null | undefined, adminId: string, meta: RequestMeta) {
+    const event = eventByKey(eventKey);
+    const goLiveAt = raw ? new Date(raw) : null;
+    if (goLiveAt && Number.isNaN(goLiveAt.getTime())) throw new BadRequestException('Choose a valid date and time');
+    if (goLiveAt && goLiveAt.getTime() <= Date.now()) throw new BadRequestException('Choose a time in the future');
+
+    const before = await this.prisma.$transaction(async (tx) => {
+      const state = await this.lock(tx, event.key);
+      await tx.eventState.update({ where: { eventKey: event.key }, data: { goLiveAt } });
+      return state.goLiveAt;
+    });
+    await this.audit.log({
+      action: 'platform.event.go_live_scheduled',
+      entityType: 'Event',
+      actorUserId: adminId,
+      metadata: { event: event.key, from: before?.toISOString() ?? null, to: goLiveAt?.toISOString() ?? null },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return this.scheduleView(goLiveAt);
+  }
+
+  /** Deletes a demo registration and the test workspace it created. Real registrations can't be deleted. */
+  async deleteDemo(eventKey: string, rawCode: string, adminId: string) {
+    const event = eventByKey(eventKey);
+    const reg = await this.findByCode(eventKey, rawCode, { user: { select: { email: true } } });
+    if (!reg.isDemo) throw new BadRequestException(`${reg.code} is a real registration and can't be deleted`);
+    // Workspace first, so a failure leaves the demo listed and the delete can be repeated.
+    // Only the throwaway login the tablet made (placeholder email), never a real person's.
+    if (reg.userId && reg.user?.email.endsWith(NO_LOGIN_DOMAIN)) {
+      await this.admin.deleteUser(adminId, reg.userId);
+    }
+    await this.prisma.$transaction(async (tx) => {
+      const state = await this.lock(tx, event.key);
+      if (state.activeRegistrationId === reg.id) await this.setActive(tx, event.key, null);
+      await tx.eventRegistration.delete({ where: { id: reg.id } });
+    });
+    return { ok: true };
+  }
+
+  private scheduleView(goLiveAt: Date | null) {
+    const now = new Date();
+    return { goLiveAt, demoMode: isDemoMode(goLiveAt, now), now };
   }
 
   // ── Registration page URL ───────────────────────────────────────────────────
@@ -575,8 +659,9 @@ export class EventsService {
     await tx.$executeRaw`
       INSERT INTO "event_states" ("eventKey", "lastSeq", "updatedAt") VALUES (${eventKey}, 0, NOW())
       ON CONFLICT ("eventKey") DO NOTHING`;
-    const [state] = await tx.$queryRaw<{ activeRegistrationId: string | null }[]>`
-      SELECT "activeRegistrationId"::text AS "activeRegistrationId" FROM "event_states" WHERE "eventKey" = ${eventKey} FOR UPDATE`;
+    const [state] = await tx.$queryRaw<{ activeRegistrationId: string | null; goLiveAt: Date | null }[]>`
+      SELECT "activeRegistrationId"::text AS "activeRegistrationId", "goLiveAt"
+      FROM "event_states" WHERE "eventKey" = ${eventKey} FOR UPDATE`;
     return state;
   }
 
@@ -585,13 +670,13 @@ export class EventsService {
   }
 
   /** Next WAITING registration by number becomes ACTIVE. Caller holds the lock. */
-  private async claimNext(tx: Prisma.TransactionClient, event: EventConfig, deviceId: string) {
+  private async claimNext(tx: Prisma.TransactionClient, event: EventConfig, deviceId: string, isDemo: boolean) {
     const now = new Date();
     let next: EventRegistration | null;
     // A registration whose workspace was deleted can never be shown: skip it rather than stall the display.
     for (;;) {
       next = await tx.eventRegistration.findFirst({
-        where: { eventKey: event.key, queueStatus: 'WAITING' },
+        where: { eventKey: event.key, isDemo, queueStatus: 'WAITING' },
         orderBy: { seq: 'asc' },
       });
       if (!next || (next.userId && next.businessId)) break;
@@ -602,7 +687,7 @@ export class EventsService {
 
     // Earlier registrations already served on the manual laptop are passed over: note it once on their timeline.
     const passed = await tx.eventRegistration.findMany({
-      where: { eventKey: event.key, queueStatus: 'MANUALLY_SERVED', autoSkippedAt: null, seq: { lt: next.seq } },
+      where: { eventKey: event.key, isDemo, queueStatus: 'MANUALLY_SERVED', autoSkippedAt: null, seq: { lt: next.seq } },
       select: { id: true },
     });
     if (passed.length) {
@@ -692,7 +777,7 @@ export class EventsService {
     db: Db = this.prisma,
   ) {
     const event = eventByKey(eventKey);
-    const code = normalizeCode(event.codePrefix, rawCode, event.legacyCodePrefixes);
+    const code = eventCode(event, rawCode);
     const reg = code
       ? await db.eventRegistration.findUnique({ where: { eventKey_code: { eventKey: event.key, code } }, include })
       : null;

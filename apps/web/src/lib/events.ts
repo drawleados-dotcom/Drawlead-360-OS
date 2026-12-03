@@ -65,6 +65,8 @@ export interface EventRegistration {
   id: string;
   eventKey: string;
   seq: number;
+  /** Made before the scheduled go-live: "DEMO-001", listed in Demo User's. */
+  isDemo: boolean;
   code: string;
   uniqueId: string;
   customerName: string;
@@ -144,6 +146,14 @@ export interface EventQueue {
 }
 
 /** The tablet registration page's URL: a custom /event/{slug}, and the default that always works. */
+/** Go-live schedule: before goLiveAt every new registration is a demo. */
+export interface EventSchedule {
+  goLiveAt: string | null;
+  demoMode: boolean;
+  /** Server time when this was read. */
+  now: string;
+}
+
 export interface RegistrationPage {
   eventKey: string;
   name: string;

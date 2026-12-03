@@ -533,7 +533,7 @@ export class AuthService {
 }
 
 /** Placeholder addresses of users without a login; the web topbar shows their phone instead. */
-const NO_LOGIN_DOMAIN = '@nologin.drawlead.invalid';
+export const NO_LOGIN_DOMAIN = '@nologin.drawlead.invalid';
 const DEMO_EMAIL = 'demo@drawlead.os';
 /** Every demo login (/demoac, seeded industry demos and their staff) uses this domain. */
 const DEMO_DOMAIN = '@drawlead.os';

@@ -10,6 +10,8 @@ export interface EventConfig {
   codePrefix: string;
   /** Older prefixes still read back (links already sent as "BOS-0001"). */
   legacyCodePrefixes?: string[];
+  /** Demo registrations (before the scheduled go-live): DEMO-001, DEMO-002… */
+  demoCodePrefix: string;
   /** Unique ids and preview links: "boss26-4821" → /event/boss26-4821. */
   uniquePrefix: string;
 }
@@ -19,6 +21,7 @@ export const BOSS_2026: EventConfig = {
   name: 'BNI BOSS 2026',
   codePrefix: 'BOSS',
   legacyCodePrefixes: ['BOS'],
+  demoCodePrefix: 'DEMO',
   uniquePrefix: 'boss26',
 };
 
@@ -91,6 +94,18 @@ export function normalizeCode(prefix: string, input: string, legacy: string[] = 
   const m = text.match(new RegExp(`^(?:(?:${[prefix, ...legacy].join('|')})-?)?0*(\\d{1,7})$`));
   const n = m ? Number(m[1]) : 0;
   return n > 0 ? formatCode(prefix, n) : null;
+}
+
+/** A typed real ("BOSS-2", "2") or demo ("DEMO-2", "demo2") number as the stored code, or null. */
+export function eventCode(event: EventConfig, input: string): string | null {
+  return input.trim().toUpperCase().startsWith(event.demoCodePrefix)
+    ? normalizeCode(event.demoCodePrefix, input)
+    : normalizeCode(event.codePrefix, input, event.legacyCodePrefixes);
+}
+
+/** Demo while a go-live is scheduled and has not yet come. */
+export function isDemoMode(goLiveAt: Date | null | undefined, now = new Date()): boolean {
+  return !!goLiveAt && now < goLiveAt;
 }
 
 /** URL segment for the industry: the directory category ("construction.builders" → "construction"), else the typed name. */

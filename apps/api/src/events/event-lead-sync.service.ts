@@ -41,13 +41,13 @@ export class EventLeadSyncService {
         where: { eventKey: event.key },
         select: { leadSyncUrl: true, leadSyncKey: true, leadSyncKeyHint: true, leadSyncUpdatedAt: true },
       }),
-      this.prisma.eventRegistration.count({ where: { eventKey: event.key, leadSyncStatus: 'SENT' } }),
-      this.prisma.eventRegistration.count({ where: { eventKey: event.key, leadSyncStatus: 'FAILED' } }),
-      this.prisma.eventRegistration.count({ where: { eventKey: event.key } }),
+      this.prisma.eventRegistration.count({ where: { eventKey: event.key, isDemo: false, leadSyncStatus: 'SENT' } }),
+      this.prisma.eventRegistration.count({ where: { eventKey: event.key, isDemo: false, leadSyncStatus: 'FAILED' } }),
+      this.prisma.eventRegistration.count({ where: { eventKey: event.key, isDemo: false } }),
     ]);
     const lastError = failed
       ? await this.prisma.eventRegistration.findFirst({
-          where: { eventKey: event.key, leadSyncStatus: 'FAILED' },
+          where: { eventKey: event.key, isDemo: false, leadSyncStatus: 'FAILED' },
           orderBy: { updatedAt: 'desc' },
           select: { code: true, leadSyncError: true },
         })
@@ -124,7 +124,7 @@ export class EventLeadSyncService {
     const target = await this.target(event.key);
     if (!target) throw new BadRequestException('Save the API key first');
     const regs = await this.prisma.eventRegistration.findMany({
-      where: { eventKey: event.key, OR: [{ leadSyncStatus: null }, { leadSyncStatus: { not: 'SENT' } }] },
+      where: { eventKey: event.key, isDemo: false, OR: [{ leadSyncStatus: null }, { leadSyncStatus: { not: 'SENT' } }] },
       orderBy: { seq: 'asc' },
     });
     let sent = 0;
@@ -162,7 +162,7 @@ export class EventLeadSyncService {
   async pushOne(registrationId: string, attempt = 1): Promise<void> {
     try {
       const reg = await this.prisma.eventRegistration.findUnique({ where: { id: registrationId } });
-      if (!reg || reg.leadSyncStatus === 'SENT') return;
+      if (!reg || reg.isDemo || reg.leadSyncStatus === 'SENT') return; // test registrations are never leads
       const target = await this.target(reg.eventKey);
       if (!target) return; // not configured: stays unsent, "Send unsent" catches it up later
       const res = await this.post(target, this.lead(reg));

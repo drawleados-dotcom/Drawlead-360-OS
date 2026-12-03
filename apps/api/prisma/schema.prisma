@@ -252,6 +252,10 @@ enum EventWhatsappStatus {
 model EventState {
   eventKey             String   @id
   lastSeq              Int      @default(0)
+  // Demo registrations (DEMO-001…) are numbered on their own.
+  lastDemoSeq          Int      @default(0)
+  // Scheduled go-live: registrations before it are demo, from it on real. Null = always real.
+  goLiveAt             DateTime?
   activeRegistrationId String?  @unique @db.Uuid
   // Custom tablet URL: /event/{registrationSlug}. Null = only the default /event/{eventKey}.
   registrationSlug     String?  @unique
@@ -269,6 +273,8 @@ model EventRegistration {
   id               String              @id @default(uuid()) @db.Uuid
   eventKey         String
   seq              Int
+  // Made before the scheduled go-live (testing): code "DEMO-001", listed in Demo User's.
+  isDemo           Boolean             @default(false)
   code             String // "BOSS-001"
   uniqueId         String              @unique // "boss26-4821": preview link /event/{uniqueId}
   userId           String?             @db.Uuid
@@ -318,7 +324,7 @@ model EventRegistration {
   previews   EventPreview[]
   activities EventActivity[]
 
-  @@unique([eventKey, seq])
+  @@unique([eventKey, isDemo, seq])
   @@unique([eventKey, code])
   @@index([eventKey, queueStatus, seq])
   @@index([userId])

@@ -1,5 +1,8 @@
 import {
+  BOSS_2026,
   REGISTRATION_SLUG,
+  eventCode,
+  isDemoMode,
   UNIQUE_ID,
   formatCode,
   industrySlug,
@@ -16,6 +19,19 @@ describe('event-config', () => {
     expect(formatCode('BOSS', 1)).toBe('BOSS-001');
     expect(formatCode('BOSS', 42)).toBe('BOSS-042');
     expect(formatCode('BOSS', 1234)).toBe('BOSS-1234');
+  });
+
+  it('reads real and demo registration numbers', () => {
+    for (const typed of ['BOSS-002', '2', 'BOS-0002']) expect(eventCode(BOSS_2026, typed)).toBe('BOSS-002');
+    for (const typed of ['DEMO-002', 'demo2', ' demo 002 ']) expect(eventCode(BOSS_2026, typed)).toBe('DEMO-002');
+    expect(eventCode(BOSS_2026, 'DEMO-')).toBeNull();
+  });
+
+  it('is in demo mode only before a scheduled go-live', () => {
+    const now = new Date('2026-12-04T09:59:00+05:30');
+    expect(isDemoMode(null, now)).toBe(false);
+    expect(isDemoMode(new Date('2026-12-04T10:00:00+05:30'), now)).toBe(true);
+    expect(isDemoMode(new Date('2026-12-04T09:00:00+05:30'), now)).toBe(false);
   });
 
   it('reads what staff type as a registration number', () => {

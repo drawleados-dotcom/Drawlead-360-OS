@@ -49,6 +49,7 @@ const ACTIVITY: Record<string, string> = {
   SKIPPED_BY_AUTO_QUEUE: 'Passed over by the automatic queue',
   SKIPPED_BY_ADMIN: 'Skipped by Super Admin',
   REQUEUED_BY_ADMIN: 'Returned to the queue by Super Admin',
+  RETURNED_TO_QUEUE: 'Taken off the display at the go-live switch',
   RELEASED_BY_ADMIN: 'Released from the main display by Super Admin',
   WHATSAPP_CLICKED: 'WhatsApp button clicked',
   WHATSAPP_NUMBER_CONFIRMED: 'WhatsApp number confirmed',

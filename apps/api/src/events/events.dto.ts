@@ -1,4 +1,5 @@
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsDateString, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { AdminListQuery } from '../admin/admin.dto';
 import { QuickWorkspaceDto } from '../auth/auth.dto';
 import { EVENT_SOURCE_CODES } from './event-config';
 
@@ -79,4 +80,18 @@ export class LeadSyncConfigDto {
   @IsOptional()
   @IsBoolean()
   clearKey?: boolean;
+}
+
+/** Registrations list: `demo=true` lists the demo registrations (Demo User's). */
+export class EventListQuery extends AdminListQuery {
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  demo?: 'true' | 'false';
+}
+
+export class ScheduleDto {
+  /** Go-live time (ISO); null clears the schedule, so every registration is real. */
+  @IsOptional()
+  @IsDateString()
+  goLiveAt?: string | null;
 }
