@@ -71,7 +71,7 @@ export class QuickWorkspaceDto extends BuildTimed {
   @MaxLength(120)
   name!: string;
 
-  @Matches(/^[0-9]{10}$/, { message: 'Phone must be exactly 10 digits' })
+  @Matches(/^[0-9]{10}$/, { message: 'WhatsApp number must be exactly 10 digits' })
   phone!: string;
 
   @Transform(trim)

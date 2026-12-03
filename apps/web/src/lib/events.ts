@@ -1,7 +1,30 @@
 // Exhibition events (BNI BOSS 2026): shared types and helpers for the tablet,
 // the event screens and Super Admin. Queue state always comes from the API.
 
-export const BOSS_EVENT = { key: 'boss-2026', name: 'BNI BOSS 2026', codePrefix: 'BOS' } as const;
+export const BOSS_EVENT = { key: 'boss-2026', name: 'BNI BOSS 2026', codePrefix: 'BOSS' } as const;
+
+/** Same rule as the API: a registration's unique id, "boss26-4821" (its preview link is /event/{id}). */
+export const UNIQUE_ID = /^[a-z]+\d{2}-[1-9]\d{3}$/;
+
+/** Who brought the visitor in. The tablet shows only the number; the API saves the name. */
+export const EVENT_SOURCES = [
+  { code: '01', name: 'Anbarasan' },
+  { code: '02', name: 'Harini' },
+  { code: '03', name: 'Praveen' },
+  { code: '04', name: 'Nirmal' },
+  { code: '05', name: 'Harish' },
+  { code: '06', name: 'Bala Mani' },
+  { code: '07', name: 'Vinoth Kumar' },
+  { code: '08', name: 'Swathi' },
+  { code: '09', name: 'Santhosh' },
+] as const;
+
+/** Saved source name → "05 - Harish"; registrations from before sources show "Event tablet". */
+export function sourceLabel(source: string): string {
+  const s = EVENT_SOURCES.find((x) => x.name === source);
+  if (s) return `${s.code} - ${s.name}`;
+  return source === 'tablet' ? 'Event tablet' : source;
+}
 export const EVENT_API = `/events/${BOSS_EVENT.key}`;
 
 export type QueueStatus = 'WAITING' | 'ACTIVE' | 'COMPLETED' | 'MANUALLY_SERVED' | 'SKIPPED';
@@ -11,6 +34,7 @@ export type WhatsappStatus = 'NONE' | 'PENDING' | 'SENDING' | 'SENT' | 'FAILED' 
 
 export interface EventRegistered {
   code: string;
+  uniqueId: string;
   customerName: string;
   businessName: string;
   industry: string;
@@ -42,6 +66,7 @@ export interface EventRegistration {
   eventKey: string;
   seq: number;
   code: string;
+  uniqueId: string;
   customerName: string;
   phone: string;
   email: string | null;
@@ -53,6 +78,8 @@ export interface EventRegistration {
   previewPath: string;
   previewUrl: string;
   previewLink: string;
+  /** The full keyed link the customer gets on WhatsApp. */
+  shareUrl: string;
   urlStatus: string;
   startedAt: string | null;
   submittedAt: string;
