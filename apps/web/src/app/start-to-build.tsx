@@ -14,6 +14,9 @@ const FIELD =
 
 type EventKey = typeof BOSS_EVENT.key;
 
+/** Window event that opens the Start to Build popup from anywhere on the main page. */
+export const OPEN_START_TO_BUILD = 'drawlead:start-to-build';
+
 /**
  * Main-page button. Opening the popup starts the countdown; creating the workspace shows the greeting.
  * With `event` (the exhibition tablet) the visitor is registered for the event instead: the tablet
@@ -27,6 +30,14 @@ export function StartToBuild({ event }: { event?: EventKey }) {
   // A refresh brings the greeting back until the visitor goes on to the dashboard.
   useEffect(() => {
     if (!event) setCreated(savedGreeting.get());
+  }, [event]);
+
+  // The landing page's other CTAs (header, final section) open this same popup.
+  useEffect(() => {
+    if (event) return;
+    const openDialog = () => setOpen(true);
+    window.addEventListener(OPEN_START_TO_BUILD, openDialog);
+    return () => window.removeEventListener(OPEN_START_TO_BUILD, openDialog);
   }, [event]);
 
   function onCreated(c: Created) {

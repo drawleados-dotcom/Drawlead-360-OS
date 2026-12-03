@@ -12,6 +12,8 @@ import { cn } from '@/lib/cn';
 import { VisitTracker } from './visit-tracker';
 import { Glows, Underlined } from './page-decor';
 import { StartToBuild } from './start-to-build';
+import { LandingHeader } from './landing-header';
+import { LandingSections } from './landing-sections';
 import type { BOSS_EVENT } from '@/lib/events';
 
 /** Small green tick pinned to a card's corner. */
@@ -116,9 +118,43 @@ const MOBILE_BOTTOM: Card[] = [
  * `event` is set (registrations then join that event's preview queue).
  */
 export function MainPage({ event }: { event?: typeof BOSS_EVENT.key } = {}) {
+  // The exhibition tablet shows only the registration screen.
+  if (event) {
+    return (
+      <main className="relative flex min-h-dvh flex-col items-center justify-center gap-5 overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4 py-5 lg:py-16">
+        <Hero event={event} />
+      </main>
+    );
+  }
+
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-5 overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4 py-5 lg:py-16">
-      {!event && <VisitTracker />}
+    <div id="landing" className="bg-[#F7F9F8]">
+      <VisitTracker />
+      <LandingHeader />
+      <main>
+        {/* 1. Home */}
+        <section
+          id="home"
+          aria-label="Home"
+          className="relative flex min-h-[min(calc(100dvh-4rem),960px)] scroll-mt-16 flex-col items-center justify-center gap-5 overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-[#F7F9F8] px-4 py-5 lg:py-16"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] opacity-40 [background-size:22px_22px]"
+          />
+          <Hero />
+        </section>
+        {/* 2-7 */}
+        <LandingSections />
+      </main>
+    </div>
+  );
+}
+
+/** The registration hero: floating industry cards around the headline and Start to Build. */
+function Hero({ event }: { event?: typeof BOSS_EVENT.key }) {
+  return (
+    <>
       <Glows />
 
       {/* Floating cards: decorative, desktop only */}
@@ -182,7 +218,7 @@ export function MainPage({ event }: { event?: typeof BOSS_EVENT.key } = {}) {
       <MobileCards cards={MOBILE_TOP} />
 
       {/* Centre content */}
-      <section className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
+      <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
         <h1 className="text-balance text-[32px] font-semibold leading-tight tracking-tight text-drawlead-dark sm:text-5xl">
           Build Your{' '}
           <Underlined>Business Overview</Underlined>
@@ -193,9 +229,9 @@ export function MainPage({ event }: { event?: typeof BOSS_EVENT.key } = {}) {
         </p>
 
         <StartToBuild event={event} />
-      </section>
+      </div>
 
       <MobileCards cards={MOBILE_BOTTOM} />
-    </main>
+    </>
   );
 }

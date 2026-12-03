@@ -82,3 +82,10 @@ body {
   background-color: rgb(203 213 225);
   border-radius: 9999px;
 }
+
+/* Smooth in-page scrolling on the main landing page only (not the app shell). */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#landing) {
+    scroll-behavior: smooth;
+  }
+}
