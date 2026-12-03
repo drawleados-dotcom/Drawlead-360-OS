@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import {
@@ -84,12 +84,21 @@ function since(from: string | null, to: string | null) {
   return formatSeconds(Math.round((new Date(to).getTime() - new Date(from).getTime()) / 1000));
 }
 
+const DETAIL_TABS = ['Registration', 'URL generation', 'Preview activity', 'WhatsApp', 'Activity timeline'] as const;
+type DetailTab = (typeof DETAIL_TABS)[number];
+
 /** Everything recorded for one registration, with its activity timeline. */
 export function RegistrationModal({ code, onClose, onChanged }: { code: string | null; onClose: () => void; onChanged?: () => void }) {
   const { data: r, error, reload } = useRecord<EventRegistrationDetail>(code ? `${EVENT_API}/registrations/${code}` : null);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
+  const [tab, setTab] = useState<DetailTab>('Registration');
+
+  useEffect(() => {
+    setTab('Registration');
+    setActionError(null);
+  }, [code]);
 
   async function act(path: string) {
     if (!r) return;
@@ -146,10 +155,39 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
         {error && <p className="text-sm text-red-600">{error}</p>}
         {!r && !error && <p className="py-6 text-center text-sm text-slate-400">Loading…</p>}
         {r && (
-          <div className="space-y-6">
+          <div className="space-y-4">
             {actionError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</p>}
 
-            <Section title="Registration">
+            <div role="tablist" aria-label="Registration details" className="flex gap-1 overflow-x-auto border-b border-slate-200">
+              {DETAIL_TABS.map((label, index) => (
+                <button
+                  key={label}
+                  type="button"
+                  role="tab"
+                  id={`registration-tab-${index}`}
+                  aria-controls={`registration-panel-${index}`}
+                  aria-selected={tab === label}
+                  tabIndex={tab === label ? 0 : -1}
+                  onClick={() => setTab(label)}
+                  onKeyDown={(event) => {
+                    let next = index;
+                    if (event.key === 'ArrowRight') next = (index + 1) % DETAIL_TABS.length;
+                    else if (event.key === 'ArrowLeft') next = (index + DETAIL_TABS.length - 1) % DETAIL_TABS.length;
+                    else if (event.key === 'Home') next = 0;
+                    else if (event.key === 'End') next = DETAIL_TABS.length - 1;
+                    else return;
+                    event.preventDefault();
+                    setTab(DETAIL_TABS[next]);
+                    document.getElementById(`registration-tab-${next}`)?.focus();
+                  }}
+                  className={`shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 ${tab === label ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-900'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <Section title="Registration" active={tab === 'Registration'}>
               <Facts
                 items={[
                   ['Registration ID', r.code],
@@ -172,7 +210,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
               />
             </Section>
 
-            <Section title="URL generation">
+            <Section title="URL generation" active={tab === 'URL generation'}>
               <Facts
                 items={[
                   ['Customer URL', <CopyUrl key="u" url={r.previewUrl} />],
@@ -185,7 +223,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
               />
             </Section>
 
-            <Section title="Preview activity">
+            <Section title="Preview activity" active={tab === 'Preview activity'}>
               <Facts
                 items={[
                   ['Queue entry', formatClock(r.queuedAt)],
@@ -223,7 +261,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
               )}
             </Section>
 
-            <Section title="WhatsApp">
+            <Section title="WhatsApp" active={tab === 'WhatsApp'}>
               <Facts
                 items={[
                   ['Delivery status', <StatusChip key="w" status={r.waStatus === 'SENT' ? 'ACTIVE' : r.waStatus === 'FAILED' ? 'REJECTED' : 'PENDING'} label={WHATSAPP_LABEL[r.waStatus]} />],
@@ -238,7 +276,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
               />
             </Section>
 
-            <Section title="Activity timeline">
+            <Section title="Activity timeline" active={tab === 'Activity timeline'}>
               <ol className="relative space-y-3 border-l border-slate-200 pl-4">
                 {r.activities.map((a) => {
                   const d = detail(a);
@@ -270,9 +308,16 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, active, children }: { title: DetailTab; active: boolean; children: React.ReactNode }) {
   return (
-    <section>
+    <section
+      role="tabpanel"
+      id={`registration-panel-${DETAIL_TABS.indexOf(title)}`}
+      aria-labelledby={`registration-tab-${DETAIL_TABS.indexOf(title)}`}
+      hidden={!active}
+      tabIndex={0}
+      className="max-h-[50dvh] overflow-y-auto overscroll-contain pr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+    >
       <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">{title}</h4>
       {children}
     </section>
