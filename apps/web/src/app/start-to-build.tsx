@@ -63,7 +63,14 @@ export function StartToBuild({ event }: { event?: EventKey }) {
           }}
         />
       )}
-      {registered && <EventReady code={registered.code} businessName={registered.businessName} onDone={() => setRegistered(null)} />}
+      {registered && (
+        <EventReady
+          code={registered.code}
+          businessName={registered.businessName}
+          dashboardLink={registered.previewLink}
+          onDone={() => setRegistered(null)}
+        />
+      )}
     </>
   );
 }

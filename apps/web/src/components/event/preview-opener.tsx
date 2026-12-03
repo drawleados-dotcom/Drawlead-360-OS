@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import { apiGlobal, activeBusiness, tokens } from '@/lib/api';
+import { apiGlobal, activeBusiness, keepSessionInThisTab, tokens } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
 import { BOSS_EVENT, EVENT_API, PreviewMessage } from '@/lib/events';
 
@@ -24,7 +24,10 @@ export function PreviewOpener({ code }: { code: string }) {
 
 function OpenPreview({ code }: { code: string }) {
   const router = useRouter();
-  const key = useSearchParams().get('k');
+  const params = useSearchParams();
+  const key = params.get('k');
+  // Opened from the event tablet's "Open Dashboard" button (?tab=1).
+  const tabOnly = params.get('tab') === '1';
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -46,6 +49,7 @@ function OpenPreview({ code }: { code: string }) {
       auth: false,
     })
       .then((res) => {
+        if (tabOnly) keepSessionInThisTab();
         tokens.set(res.accessToken, res.refreshToken);
         if (res.defaultBusinessId) activeBusiness.set(res.defaultBusinessId);
         tell({ type: 'dl-event-preview', ok: true });
@@ -56,7 +60,7 @@ function OpenPreview({ code }: { code: string }) {
         setError(msg);
         tell({ type: 'dl-event-preview', ok: false, error: msg });
       });
-  }, [code, key, router]);
+  }, [code, key, tabOnly, router]);
 
   return error ? (
     <Shell>

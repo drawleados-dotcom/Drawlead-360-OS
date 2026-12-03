@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Star } from 'lucide-react';
+import { Check, ExternalLink, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Glows, Underlined } from './page-decor';
 
@@ -87,7 +87,18 @@ const EVENT_RESET_SECONDS = 5;
  * registration number, then back to the registration page by itself. It
  * never opens the visitor's Business OS here: that is on the big screen.
  */
-export function EventReady({ code, businessName, onDone }: { code: string; businessName: string; onDone: () => void }) {
+export function EventReady({
+  code,
+  businessName,
+  dashboardLink,
+  onDone,
+}: {
+  code: string;
+  businessName: string;
+  /** The visitor's keyed link; opens their dashboard in a new tab with a session of its own. */
+  dashboardLink: string;
+  onDone: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [left, setLeft] = useState(EVENT_RESET_SECONDS);
   const done = useRef(onDone);
@@ -139,6 +150,15 @@ export function EventReady({ code, businessName, onDone }: { code: string; busin
             <Detail label="Business Name" value={businessName} />
             <Detail label="Registration Number" value={code} />
           </dl>
+          <a
+            href={`${dashboardLink}&tab=1`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-10 inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-drawlead px-8 text-base font-semibold text-white shadow-lg shadow-drawlead/25 hover:bg-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-drawlead"
+          >
+            Open Dashboard
+            <ExternalLink className="h-4 w-4" />
+          </a>
           <p aria-live="polite" className="mt-10 text-base font-medium tabular-nums text-slate-500">
             Next registration in {left}s
           </p>

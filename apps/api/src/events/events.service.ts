@@ -145,7 +145,16 @@ export class EventsService {
         ];
         await tx.eventActivity.createMany({ data: acts });
 
-        return { id: reg.id, code, uniqueId, customerName: reg.customerName, businessName: reg.businessName, industry: reg.industryLabel };
+        return {
+          id: reg.id,
+          code,
+          uniqueId,
+          customerName: reg.customerName,
+          businessName: reg.businessName,
+          industry: reg.industryLabel,
+          // The visitor's own keyed link, for the tablet's "Open Dashboard" button.
+          previewLink: `${reg.previewPath}?k=${reg.accessKey}`,
+        };
       });
     } catch (e) {
       this.logger.error(`${event.key}: workspace ${business.id} was created but its registration was not saved`, e as Error);

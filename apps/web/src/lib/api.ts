@@ -6,6 +6,8 @@ const BASE =
 const ACCESS_KEY = 'dl_access';
 const REFRESH_KEY = 'dl_refresh';
 const BUSINESS_KEY = 'dl_business';
+/** Marks a tab whose session is its own (see keepSessionInThisTab). */
+const TAB_ONLY_KEY = 'dl_tab_session';
 
 // ── Token / active-business storage (client only) ────────────────────────────
 /**
@@ -16,7 +18,8 @@ const BUSINESS_KEY = 'dl_business';
 function store(): Storage | null {
   if (typeof window === 'undefined') return null;
   try {
-    return window.self !== window.top ? window.sessionStorage : window.localStorage;
+    if (window.self !== window.top || window.sessionStorage.getItem(TAB_ONLY_KEY)) return window.sessionStorage;
+    return window.localStorage;
   } catch {
     return window.sessionStorage; // a cross-origin parent: treat as framed
   }
@@ -34,6 +37,19 @@ export const tokens = {
     store()?.removeItem(REFRESH_KEY);
   },
 };
+
+/**
+ * From now on this tab keeps its session to itself (sessionStorage): a
+ * visitor's dashboard opened from the shared event tablet never signs the
+ * tablet's other tabs in, and ends when that tab closes.
+ */
+export function keepSessionInThisTab() {
+  try {
+    window.sessionStorage.setItem(TAB_ONLY_KEY, '1');
+  } catch {
+    /* no storage: nothing is kept anyway */
+  }
+}
 
 /** Event screens: forget the customer session their preview iframe kept in this tab (see store()). */
 export function clearFramedSession() {

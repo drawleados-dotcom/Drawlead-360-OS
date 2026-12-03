@@ -38,6 +38,8 @@ export interface EventRegistered {
   customerName: string;
   businessName: string;
   industry: string;
+  /** "/event/boss26-4821?k=…": opens the visitor's own dashboard. */
+  previewLink: string;
 }
 
 /** A registration as an event screen sees it (no contact details). */
