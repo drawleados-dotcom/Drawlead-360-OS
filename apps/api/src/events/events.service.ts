@@ -17,6 +17,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthService, NO_LOGIN_DOMAIN } from '../auth/auth.service';
 import { AdminService } from '../admin/admin.service';
+import { industryLabels } from '../admin/admin.helpers';
 import { RequestMeta } from '../common/types';
 import { slugify } from '../common/slug';
 import {
@@ -386,7 +387,10 @@ export class EventsService {
 
   // ── Super Admin ────────────────────────────────────────────────────────────
 
-  /** Registrations from go-live on, or with `demo: 'true'` all those made before it (Demo User's). */
+  /**
+   * Registrations from go-live on, or with `demo: 'true'` all those made before
+   * it (Demo User's), including people who used Start to Build on the website.
+   */
   async list(eventKey: string, q: EventListQuery) {
     const event = eventByKey(eventKey);
     const page = q.page ?? 1;
@@ -394,11 +398,14 @@ export class EventsService {
     const term = q.q?.trim();
     // A bare number ("2") finds both BOSS-0002 and DEMO-0002.
     const codes = term ? [eventCode(event, term), normalizeCode(event.demoCodePrefix, term)].filter((c) => c !== null) : [];
-    const beforeGoLive = await this.beforeGoLive(event.key);
+    const state = await this.prisma.eventState.findUnique({ where: { eventKey: event.key }, select: { goLiveAt: true } });
+    const goLiveAt = state?.goLiveAt ?? null;
+    const beforeGoLive = this.beforeGoLive(goLiveAt);
+    const status = QUEUE_STATUSES.find((s) => s === q.status);
     const where: Prisma.EventRegistrationWhereInput = {
       eventKey: event.key,
       ...(q.demo === 'true' ? { AND: beforeGoLive } : { NOT: beforeGoLive }),
-      ...(QUEUE_STATUSES.includes(q.status as EventQueueStatus) && { queueStatus: q.status as EventQueueStatus }),
+      ...(status && { queueStatus: status }),
       ...(term && {
         OR: [
           ...(codes.length ? [{ code: { in: codes } }] : [{ code: { contains: term, mode: 'insensitive' as const } }]),
@@ -410,23 +417,92 @@ export class EventsService {
         ],
       }),
     };
-    const [total, rows] = await Promise.all([
+    const skip = (page - 1) * pageSize;
+    // Website sign-ups are never queued, so a queue status leaves them out.
+    const withWebsite = q.demo === 'true' && goLiveAt && !status;
+    const [total, rows, website] = await Promise.all([
       this.prisma.eventRegistration.count({ where }),
       this.prisma.eventRegistration.findMany({
         where,
         // Demo and real numbers overlap, so newest first goes by time.
         orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        // Merged with the website sign-ups below, so the page is cut after that.
+        ...(withWebsite ? { take: skip + pageSize } : { skip, take: pageSize }),
       }),
+      withWebsite ? this.websiteSignups(event.key, goLiveAt, term, skip + pageSize) : null,
     ]);
-    return { total, page, pageSize, rows: rows.map((r) => this.adminView(r)) };
+    const regs = rows.map((r) => this.adminView(r));
+    if (!website) return { total, page, pageSize, rows: regs };
+    const merged = [...regs, ...website.rows].sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime());
+    return { total: total + website.total, page, pageSize, rows: merged.slice(skip, skip + pageSize) };
+  }
+
+  /** The newest people who created a workspace with Start to Build on the website before go-live. */
+  private async websiteSignups(eventKey: string, before: Date, term: string | undefined, take: number) {
+    const contains = (text: string) => ({ contains: text, mode: 'insensitive' as const });
+    const where: Prisma.UserWhereInput = {
+      isSuperAdmin: false,
+      email: { endsWith: NO_LOGIN_DOMAIN },
+      createdAt: { lt: before },
+      eventRegistrations: { none: {} },
+      // The workspace of a deleted tablet registration is kept, but it is not a website sign-up.
+      auditLogs: { none: { action: 'account.registered', metadata: { path: ['source'], equals: eventKey } } },
+      // Every word, so "first last" finds a full name.
+      ...(term && {
+        AND: term.split(/\s+/).map((word) => ({
+          OR: [
+            { firstName: contains(word) },
+            { lastName: contains(word) },
+            { phone: { contains: word } },
+            { ownedAccounts: { some: { name: contains(word) } } },
+          ],
+        })),
+      }),
+    };
+    const [total, users, label] = await Promise.all([
+      this.prisma.user.count({ where }),
+      this.prisma.user.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take,
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          phone: true,
+          createdAt: true,
+          ownedAccounts: {
+            orderBy: { createdAt: 'asc' },
+            take: 1,
+            select: {
+              name: true,
+              businesses: { orderBy: { createdAt: 'asc' }, take: 1, select: { industryKey: true, settings: true } },
+            },
+          },
+        },
+      }),
+      industryLabels(this.prisma),
+    ]);
+    const rows = users.map((u) => {
+      const account = u.ownedAccounts[0];
+      const business = account?.businesses[0];
+      const ownIndustry = (business?.settings as { customIndustry?: string } | null | undefined)?.customIndustry;
+      return {
+        id: u.id,
+        website: true as const,
+        customerName: `${u.firstName} ${u.lastName}`.trim(),
+        phone: u.phone,
+        businessName: account?.name ?? '',
+        industryLabel: ownIndustry ?? label(business?.industryKey) ?? 'Business',
+        submittedAt: u.createdAt,
+      };
+    });
+    return { total, rows };
   }
 
   /** Demo registrations, plus any made before go-live while no schedule was set yet (numbered BOSS-…). */
-  private async beforeGoLive(eventKey: string): Promise<Prisma.EventRegistrationWhereInput> {
-    const state = await this.prisma.eventState.findUnique({ where: { eventKey }, select: { goLiveAt: true } });
-    return { OR: [{ isDemo: true }, ...(state?.goLiveAt ? [{ submittedAt: { lt: state.goLiveAt } }] : [])] };
+  private beforeGoLive(goLiveAt: Date | null): Prisma.EventRegistrationWhereInput {
+    return { OR: [{ isDemo: true }, ...(goLiveAt ? [{ submittedAt: { lt: goLiveAt } }] : [])] };
   }
 
   async detail(eventKey: string, rawCode: string) {

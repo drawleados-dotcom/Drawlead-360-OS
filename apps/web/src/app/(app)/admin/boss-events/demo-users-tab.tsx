@@ -51,7 +51,7 @@ export function DemoUsersTab({
           {schedule && (
             <p className="mt-0.5 text-xs text-slate-500">
               {demoMode
-                ? 'All registrations before this time show here. From this time on, they show in Registrations.'
+                ? 'Everyone who registers before this time shows here, on the tablet or the website. From this time on, tablet registrations show in Registrations.'
                 : 'New registrations go to Registrations. Schedule a go-live time to test with demo users first.'}
             </p>
           )}

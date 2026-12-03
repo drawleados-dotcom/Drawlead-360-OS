@@ -109,6 +109,17 @@ export interface EventRegistration {
   queuePosition?: number | null;
 }
 
+/** Someone who used Start to Build on the website before go-live; listed in Demo User's, with no event number. */
+export interface WebsiteSignup {
+  id: string;
+  website: true;
+  customerName: string;
+  phone: string | null;
+  businessName: string;
+  industryLabel: string;
+  submittedAt: string;
+}
+
 export interface EventPreviewRecord {
   id: string;
   mode: PreviewMode;

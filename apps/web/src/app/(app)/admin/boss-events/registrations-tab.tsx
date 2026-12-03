@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { RefreshCw, Trash2 } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
-import { EVENT_API, EventRegistration, QUEUE_LABEL, sourceLabel } from '@/lib/events';
+import { EVENT_API, EventRegistration, QUEUE_LABEL, WebsiteSignup, sourceLabel } from '@/lib/events';
 import { Button, Card, Modal } from '@/components/ui';
 import { AdminTable, FilterSelect, ListState, Pager, SearchBox, cellClass, formatDay, rowClass, usePagedList } from '../admin-kit';
 import { RegistrationModal } from './registration-modal';
@@ -16,20 +16,22 @@ const STATUS_OPTIONS = [
 
 /**
  * Visitors registered from go-live on; a row opens its full activity history.
- * With `demo`, all the registrations made before the scheduled go-live.
+ * With `demo`, all those made before the scheduled go-live, including website
+ * sign-ups (view only: they can be real customers, so they are managed in Users).
  */
 export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; emptyText?: string }) {
   const [status, setStatus] = useState('');
-  const list = usePagedList<EventRegistration>(`${EVENT_API}/registrations`, { status, demo: demo ? 'true' : '' });
+  const list = usePagedList<EventRegistration | WebsiteSignup>(`${EVENT_API}/registrations`, { status, demo: demo ? 'true' : '' });
   const [open, setOpen] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<EventRegistration[]>([]);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const rows = list.data?.rows ?? [];
+  const regs = rows.filter((r) => !('website' in r)) as EventRegistration[];
   const [selected, setSelected] = useState<Set<string>>(new Set());
   useEffect(() => { setSelected(new Set()); }, [list.page, list.q, status, demo]);
-  const selectedRows = rows.filter((r) => selected.has(r.id));
-  const allSelected = rows.length > 0 && selectedRows.length === rows.length;
+  const selectedRows = regs.filter((r) => selected.has(r.id));
+  const allSelected = regs.length > 0 && selectedRows.length === regs.length;
   const noun = demo ? 'demo users' : 'registrations';
 
   function closeDelete() {
@@ -63,8 +65,8 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
         <SearchBox value={list.q} onChange={list.setQ} placeholder="Search registration ID, unique ID, name, business or source…" />
         <FilterSelect label="Status" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
         <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input type="checkbox" checked={allSelected} disabled={!rows.length || deleting}
-            onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))} />
+          <input type="checkbox" checked={allSelected} disabled={!regs.length || deleting}
+            onChange={() => setSelected(allSelected ? new Set() : new Set(regs.map((r) => r.id)))} />
           Select all on this page
         </label>
         <button type="button" title="Permanently delete selected registrations" aria-label="Permanently delete selected registrations"
@@ -72,6 +74,11 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
           className="rounded-md p-2 text-red-600 hover:bg-red-50 disabled:opacity-40">
           <Trash2 className="h-4 w-4" />
         </button>
+        {demo && (
+          <Button variant="secondary" className="ml-auto" onClick={list.reload} disabled={list.loading || deleting}>
+            <RefreshCw className={`h-4 w-4 ${list.loading ? 'animate-spin' : ''}`} /> Refresh
+          </Button>
+        )}
       </div>
       <Card>
         <ListState
@@ -96,7 +103,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
               '',
             ]}
           >
-            {rows.map((r) => (
+            {rows.map((r) => 'website' in r ? <WebsiteRow key={r.id} user={r} /> : (
               <tr
                 key={r.id}
                 onClick={() => setOpen(r.code)}
@@ -112,12 +119,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
                 <td className={`${cellClass} text-slate-700`}>{r.businessName}</td>
                 <td className={`${cellClass} text-slate-700`}>{r.industryLabel}</td>
                 <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{sourceLabel(r.source)}</td>
-                <td className={`${cellClass} whitespace-nowrap text-slate-500`}>
-                  <div>{formatDay(r.submittedAt)}</div>
-                  <div className="text-xs text-slate-400">
-                    {new Date(r.submittedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })}
-                  </div>
-                </td>
+                <RegisteredCell at={r.submittedAt} />
                 <td className={`${cellClass} max-w-[260px]`}>
                   <CopyUrl url={r.previewUrl} copy={r.shareUrl} />
                 </td>
@@ -170,6 +172,39 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
         )}
       </Modal>
     </div>
+  );
+}
+
+function RegisteredCell({ at }: { at: string }) {
+  return (
+    <td className={`${cellClass} whitespace-nowrap text-slate-500`}>
+      <div>{formatDay(at)}</div>
+      <div className="text-xs text-slate-400">
+        {new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })}
+      </div>
+    </td>
+  );
+}
+
+/** Same columns as a registration; there is no event number, preview link or history to open. */
+function WebsiteRow({ user }: { user: WebsiteSignup }) {
+  const none = <td className={`${cellClass} text-slate-400`}>—</td>;
+  return (
+    <tr className={rowClass}>
+      <td className={cellClass} />
+      {none}
+      {none}
+      <td className={`${cellClass} font-medium text-slate-800`}>
+        {user.customerName}
+        {user.phone && <div className="text-xs font-normal text-slate-500">{user.phone}</div>}
+      </td>
+      <td className={`${cellClass} text-slate-700`}>{user.businessName}</td>
+      <td className={`${cellClass} text-slate-700`}>{user.industryLabel}</td>
+      <td className={`${cellClass} whitespace-nowrap text-slate-700`}>Website</td>
+      <RegisteredCell at={user.submittedAt} />
+      {none}
+      <td className={cellClass} />
+    </tr>
   );
 }
 
