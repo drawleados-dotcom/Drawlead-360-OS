@@ -6,11 +6,11 @@ export interface EventConfig {
   /** URL and data key: /event/{key}, /{key}/{industry}/{customer}/{code}. */
   key: string;
   name: string;
-  /** Registration numbers: BOSS-001, BOSS-002… */
+  /** Registration numbers: BOSS-0001, BOSS-0002… */
   codePrefix: string;
   /** Older prefixes still read back (links already sent as "BOS-0001"). */
   legacyCodePrefixes?: string[];
-  /** Demo registrations (before the scheduled go-live): DEMO-001, DEMO-002… */
+  /** Demo registrations (before the scheduled go-live): DEMO-0001, DEMO-0002… */
   demoCodePrefix: string;
   /** Unique ids and preview links: "boss26-4821" → /event/boss26-4821. */
   uniquePrefix: string;
@@ -80,9 +80,9 @@ export function eventByKey(key: string): EventConfig {
   return event;
 }
 
-/** 1 → "BOSS-001"; past 999 it simply grows ("BOSS-1000"). */
+/** 1 → "BOSS-0001"; past 9999 it simply grows ("BOSS-10000"). */
 export function formatCode(prefix: string, seq: number): string {
-  return `${prefix}-${String(seq).padStart(3, '0')}`;
+  return `${prefix}-${String(seq).padStart(4, '0')}`;
 }
 
 /**

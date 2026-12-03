@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, KeyRound, Send, Wifi } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, KeyRound, Wifi } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { EVENT_API, LeadSyncConfig } from '@/lib/events';
 import { Button, Card } from '@/components/ui';
@@ -20,7 +20,7 @@ export function ConfigTab() {
   const [cfg, setCfg] = useState<LeadSyncConfig | null>(null);
   const [url, setUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
-  const [busy, setBusy] = useState<null | 'save' | 'test' | 'push' | 'clear'>(null);
+  const [busy, setBusy] = useState<null | 'save' | 'test' | 'clear'>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -33,6 +33,10 @@ export function ConfigTab() {
     apiGlobal<LeadSyncConfig>(`${EVENT_API}/lead-sync`)
       .then(apply)
       .catch((e) => setLoadError(e instanceof Error ? e.message : 'Could not load the config'));
+    const timer = setInterval(() => {
+      apiGlobal<LeadSyncConfig>(`${EVENT_API}/lead-sync`).then(setCfg).catch(() => {});
+    }, 10_000);
+    return () => clearInterval(timer);
   }, []);
 
   async function run<T>(kind: NonNullable<typeof busy>, fn: () => Promise<T>, done: (r: T) => Notice) {
@@ -67,22 +71,6 @@ export function ConfigTab() {
       'test',
       () => apiGlobal<{ ok: boolean; message: string }>(`${EVENT_API}/lead-sync/test`, { method: 'POST' }),
       (r) => ({ ok: r.ok, text: r.message }),
-    );
-
-  const push = () =>
-    run(
-      'push',
-      () =>
-        apiGlobal<{ sent: number; failed: number; error: string | null; config: LeadSyncConfig }>(`${EVENT_API}/lead-sync/push`, {
-          method: 'POST',
-        }),
-      (r) => {
-        apply(r.config);
-        if (!r.sent && !r.failed) return { ok: true, text: 'Nothing to send: every registration is already in Drawlead OS.' };
-        return r.failed
-          ? { ok: false, text: `Sent ${r.sent}, failed ${r.failed}. ${r.error ?? ''}` }
-          : { ok: true, text: `Sent ${r.sent} registration${r.sent === 1 ? '' : 's'} to Boss2026 leads.` };
-      },
     );
 
   if (loadError) return <Card className="p-8 text-center text-sm text-red-600">{loadError}</Card>;
@@ -189,12 +177,8 @@ export function ConfigTab() {
           </p>
         )}
         <div className="mt-4">
-          <Button type="button" disabled={!!busy || !cfg.keySet || cfg.counts.unsent === 0} onClick={() => void push()}>
-            <Send className="mr-1.5 h-4 w-4" />
-            {busy === 'push' ? 'Sending…' : `Send unsent registrations (${cfg.counts.unsent})`}
-          </Button>
           <p className="mt-2 text-xs text-slate-500">
-            New registrations are sent automatically. Use this for ones made before the key was saved, or after a failure.
+            Registrations are sent automatically. Pending and failed registrations are retried every minute once an API key is saved.
             Drawlead OS matches leads by phone, so sending again never duplicates a lead.
           </p>
         </div>

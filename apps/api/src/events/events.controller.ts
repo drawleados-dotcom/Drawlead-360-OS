@@ -202,8 +202,8 @@ export class EventsStaffController {
   @Delete('registrations/:code')
   @PlatformCan('customers.delete')
   @HttpCode(204)
-  async deleteDemo(@Param('eventKey') eventKey: string, @Param('code') code: string, @CurrentUser() user: AuthUser): Promise<void> {
-    await this.events.deleteDemo(eventKey, code, user.id);
+  async deleteRegistration(@Param('eventKey') eventKey: string, @Param('code') code: string, @CurrentUser() user: AuthUser): Promise<void> {
+    await this.events.deleteRegistration(eventKey, code, user.id);
   }
 
   @Get('registrations/:code')

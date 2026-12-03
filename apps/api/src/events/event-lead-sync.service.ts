@@ -1,10 +1,10 @@
-import { BadRequestException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { EventRegistration } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RequestMeta } from '../common/types';
 import { openSecret, sealSecret } from '../retail/whatsapp/secrets';
-import { appBaseUrl, eventByKey } from './event-config';
+import { appBaseUrl, eventByKey, EVENT_KEYS } from './event-config';
 
 /** Drawlead OS: BNI Outreach > Campaigns > Boss2026 > Boss2026 leads. */
 export const DEFAULT_LEAD_SYNC_URL = 'https://os.drawlead.com/api/bni/campaigns/boss2026/ingest';
@@ -24,7 +24,37 @@ type Outcome = { ok: true } | { ok: false; error: string; status?: number };
  * Sync status lives on the registration; it never touches the queue.
  */
 @Injectable()
-export class EventLeadSyncService {
+export class EventLeadSyncService implements OnModuleInit, OnModuleDestroy {
+  private timer?: ReturnType<typeof setInterval>;
+  private sweeping = false;
+
+  onModuleInit() {
+    this.timer = setInterval(() => void this.syncPending(), 60_000);
+    this.timer.unref();
+    void this.syncPending();
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /** Recover unsent registrations after restarts, key setup and transient failures. */
+  async syncPending() {
+    if (this.sweeping) return;
+    this.sweeping = true;
+    try {
+      for (const key of EVENT_KEYS) {
+        try {
+          if (await this.target(key)) await this.pushUnsent(key);
+        } catch (error) {
+          this.logger.error('Automatic lead sync failed', error as Error);
+        }
+      }
+    } finally {
+      this.sweeping = false;
+    }
+  }
+
   private readonly logger = new Logger(EventLeadSyncService.name);
 
   constructor(
@@ -101,6 +131,7 @@ export class EventLeadSyncService {
       ip: meta.ip,
       userAgent: meta.userAgent,
     });
+    void this.syncPending();
     return this.config(event.key);
   }
 
@@ -164,7 +195,7 @@ export class EventLeadSyncService {
       const reg = await this.prisma.eventRegistration.findUnique({ where: { id: registrationId } });
       if (!reg || reg.isDemo || reg.leadSyncStatus === 'SENT') return; // test registrations are never leads
       const target = await this.target(reg.eventKey);
-      if (!target) return; // not configured: stays unsent, "Send unsent" catches it up later
+      if (!target) return; // not configured: stays unsent, the automatic sweep catches it up later
       const res = await this.post(target, this.lead(reg));
       const outcome: Outcome = res.ok
         ? res.rejected.length

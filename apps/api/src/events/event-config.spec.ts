@@ -15,15 +15,16 @@ import {
 } from './event-config';
 
 describe('event-config', () => {
-  it('numbers registrations BOSS-001 upward', () => {
-    expect(formatCode('BOSS', 1)).toBe('BOSS-001');
-    expect(formatCode('BOSS', 42)).toBe('BOSS-042');
+  it('numbers registrations BOSS-0001 upward', () => {
+    expect(formatCode('BOSS', 1)).toBe('BOSS-0001');
+    expect(formatCode('BOSS', 42)).toBe('BOSS-0042');
     expect(formatCode('BOSS', 1234)).toBe('BOSS-1234');
+    expect(formatCode('BOSS', 12345)).toBe('BOSS-12345');
   });
 
   it('reads real and demo registration numbers', () => {
-    for (const typed of ['BOSS-002', '2', 'BOS-0002']) expect(eventCode(BOSS_2026, typed)).toBe('BOSS-002');
-    for (const typed of ['DEMO-002', 'demo2', ' demo 002 ']) expect(eventCode(BOSS_2026, typed)).toBe('DEMO-002');
+    for (const typed of ['BOSS-002', '2', 'BOS-0002']) expect(eventCode(BOSS_2026, typed)).toBe('BOSS-0002');
+    for (const typed of ['DEMO-002', 'demo2', ' demo 002 ']) expect(eventCode(BOSS_2026, typed)).toBe('DEMO-0002');
     expect(eventCode(BOSS_2026, 'DEMO-')).toBeNull();
   });
 
@@ -36,9 +37,9 @@ describe('event-config', () => {
 
   it('reads what staff type as a registration number', () => {
     for (const typed of ['BOSS-002', 'boss-002', 'BOSS2', '2', ' 002 ', 'boss 002']) {
-      expect(normalizeCode('BOSS', typed)).toBe('BOSS-002');
+      expect(normalizeCode('BOSS', typed)).toBe('BOSS-0002');
     }
-    expect(normalizeCode('BOSS', 'BOS-0002', ['BOS'])).toBe('BOSS-002');
+    expect(normalizeCode('BOSS', 'BOS-0002', ['BOS'])).toBe('BOSS-0002');
     for (const bad of ['', 'BOSS-', 'ABC-0002', '0', 'BOSS-000', '12a', 'BOS-0002']) {
       expect(normalizeCode('BOSS', bad)).toBeNull();
     }

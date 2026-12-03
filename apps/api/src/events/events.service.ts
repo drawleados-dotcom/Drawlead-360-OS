@@ -536,14 +536,13 @@ export class EventsService {
     return this.scheduleView(goLiveAt);
   }
 
-  /** Deletes a demo registration and the test workspace it created. Real registrations can't be deleted. */
-  async deleteDemo(eventKey: string, rawCode: string, adminId: string) {
+  /** Permanently deletes a registration; only demo registrations also remove their test workspace. */
+  async deleteRegistration(eventKey: string, rawCode: string, adminId: string) {
     const event = eventByKey(eventKey);
     const reg = await this.findByCode(eventKey, rawCode, { user: { select: { email: true } } });
-    if (!reg.isDemo) throw new BadRequestException(`${reg.code} is a real registration and can't be deleted`);
     // Workspace first, so a failure leaves the demo listed and the delete can be repeated.
     // Only the throwaway login the tablet made (placeholder email), never a real person's.
-    if (reg.userId && reg.user?.email.endsWith(NO_LOGIN_DOMAIN)) {
+    if (reg.isDemo && reg.userId && reg.user?.email.endsWith(NO_LOGIN_DOMAIN)) {
       await this.admin.deleteUser(adminId, reg.userId);
     }
     await this.prisma.$transaction(async (tx) => {

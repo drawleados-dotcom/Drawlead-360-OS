@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { EVENT_API, EventRegistration, QUEUE_LABEL, sourceLabel } from '@/lib/events';
@@ -22,30 +22,38 @@ export function RegistrationsTab({ demo = false }: { demo?: boolean }) {
   const [status, setStatus] = useState('');
   const list = usePagedList<EventRegistration>(`${EVENT_API}/registrations`, { status, demo: demo ? 'true' : '' });
   const [open, setOpen] = useState<string | null>(null);
-  const [toDelete, setToDelete] = useState<EventRegistration | null>(null);
+  const [toDelete, setToDelete] = useState<EventRegistration[]>([]);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const rows = list.data?.rows ?? [];
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  useEffect(() => { setSelected(new Set()); }, [list.page, list.q, status, demo]);
+  const selectedRows = rows.filter((r) => selected.has(r.id));
+  const allSelected = rows.length > 0 && selectedRows.length === rows.length;
   const noun = demo ? 'demo users' : 'registrations';
 
   function closeDelete() {
     if (deleting) return;
-    setToDelete(null);
+    setToDelete([]);
     setDeleteError(null);
   }
 
   async function confirmDelete() {
-    if (!toDelete) return;
+    if (!toDelete.length) return;
     setDeleting(true);
     setDeleteError(null);
     try {
-      await apiGlobal<void>(`${EVENT_API}/registrations/${encodeURIComponent(toDelete.code)}`, { method: 'DELETE' });
-      setToDelete(null);
-      list.reload();
+      for (const reg of toDelete) {
+        await apiGlobal<void>(`${EVENT_API}/registrations/${encodeURIComponent(reg.code)}`, { method: 'DELETE' });
+        setToDelete((remaining) => remaining.filter((r) => r.id !== reg.id));
+        setSelected((prev) => { const next = new Set(prev); next.delete(reg.id); return next; });
+      }
+      setToDelete([]);
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Could not delete this demo user.');
+      setDeleteError(err instanceof Error ? err.message : 'Could not delete the registration.');
     } finally {
       setDeleting(false);
+      list.reload();
     }
   }
 
@@ -54,6 +62,16 @@ export function RegistrationsTab({ demo = false }: { demo?: boolean }) {
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={list.q} onChange={list.setQ} placeholder="Search registration ID, unique ID, name, business or source…" />
         <FilterSelect label="Status" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          <input type="checkbox" checked={allSelected} disabled={!rows.length || deleting}
+            onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)))} />
+          Select all on this page
+        </label>
+        <button type="button" title="Permanently delete selected registrations" aria-label="Permanently delete selected registrations"
+          disabled={!selectedRows.length || deleting} onClick={() => setToDelete(selectedRows)}
+          className="rounded-md p-2 text-red-600 hover:bg-red-50 disabled:opacity-40">
+          <Trash2 className="h-4 w-4" />
+        </button>
       </div>
       <Card>
         <ListState
@@ -66,6 +84,7 @@ export function RegistrationsTab({ demo = false }: { demo?: boolean }) {
           <AdminTable
             minWidth={1100}
             head={[
+              'Select',
               'Registration ID',
               'Unique ID',
               'Name',
@@ -74,7 +93,7 @@ export function RegistrationsTab({ demo = false }: { demo?: boolean }) {
               'Source',
               'Registered',
               'Preview Link',
-              ...(demo ? [''] : []),
+              '',
             ]}
           >
             {rows.map((r) => (
@@ -83,6 +102,10 @@ export function RegistrationsTab({ demo = false }: { demo?: boolean }) {
                 onClick={() => setOpen(r.code)}
                 className={`${rowClass} cursor-pointer hover:bg-slate-50`}
               >
+                <td className={cellClass} onClick={(e) => e.stopPropagation()}>
+                  <input type="checkbox" aria-label={`Select ${r.code}`} checked={selected.has(r.id)} disabled={deleting}
+                    onChange={() => setSelected((prev) => { const next = new Set(prev); if (next.has(r.id)) next.delete(r.id); else next.add(r.id); return next; })} />
+                </td>
                 <td className={`${cellClass} whitespace-nowrap font-mono font-semibold text-slate-900`}>{r.code}</td>
                 <td className={`${cellClass} whitespace-nowrap font-mono text-slate-700`}>{r.uniqueId}</td>
                 <td className={`${cellClass} font-medium text-slate-800`}>{r.customerName}</td>
@@ -98,22 +121,21 @@ export function RegistrationsTab({ demo = false }: { demo?: boolean }) {
                 <td className={`${cellClass} max-w-[260px]`}>
                   <CopyUrl url={r.previewUrl} copy={r.shareUrl} />
                 </td>
-                {demo && (
-                  <td className={`${cellClass} text-right`}>
-                    <button
-                      type="button"
-                      title={`Delete ${r.code}`}
-                      aria-label={`Delete ${r.code}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setToDelete(r);
-                      }}
-                      className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </td>
-                )}
+                <td className={`${cellClass} text-right`}>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    title={`Permanently delete ${r.code}`}
+                    aria-label={`Delete ${r.code}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setToDelete([r]);
+                    }}
+                    className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </td>
               </tr>
             ))}
           </AdminTable>
@@ -123,9 +145,9 @@ export function RegistrationsTab({ demo = false }: { demo?: boolean }) {
       <RegistrationModal code={open} onClose={() => setOpen(null)} onChanged={list.reload} />
 
       <Modal
-        open={!!toDelete}
+        open={toDelete.length > 0}
         onClose={closeDelete}
-        title="Delete demo user?"
+        title="Permanently delete registrations?"
         footer={
           <>
             <Button variant="secondary" onClick={closeDelete} disabled={deleting}>
@@ -137,13 +159,12 @@ export function RegistrationsTab({ demo = false }: { demo?: boolean }) {
           </>
         }
       >
-        {toDelete && (
+        {toDelete.length > 0 && (
           <div className="space-y-3 text-sm text-slate-600">
             <p>
-              Delete <span className="font-mono font-semibold text-slate-900">{toDelete.code}</span> ({toDelete.customerName},{' '}
-              {toDelete.businessName})?
+              Permanently delete {toDelete.length} selected {toDelete.length === 1 ? 'registration' : 'registrations'}?
             </p>
-            <p>Its test Business OS workspace is deleted too. This can&apos;t be undone.</p>
+            <p>This cannot be undone. {demo ? 'Their test Business OS workspaces are deleted too.' : 'Existing Business OS workspaces and previously synced leads are retained.'}</p>
             {deleteError && <p className="text-red-600">{deleteError}</p>}
           </div>
         )}
