@@ -102,16 +102,15 @@ export default function AdminUsersPage() {
                     )}
                   </td>
                   <td className={cellClass}>
-                    <div className="break-all text-slate-700">{displayEmail(u.email)}</div>
-                    <div className="text-slate-500">
-                      {u.phone ? (
-                        <a href={`tel:${u.phone.replace(/\s/g, '')}`} className="hover:underline">
-                          {u.phone}
-                        </a>
-                      ) : (
-                        '—'
-                      )}
-                    </div>
+                    {u.isSuperAdmin ? (
+                      <div className="break-all text-slate-700">{u.email}</div>
+                    ) : u.phone ? (
+                      <a href={`tel:${u.phone.replace(/\s/g, '')}`} className="whitespace-nowrap text-slate-700 hover:underline">
+                        {u.phone}
+                      </a>
+                    ) : (
+                      <span className="text-slate-400">—</span>
+                    )}
                   </td>
                   <td className={`${cellClass} text-slate-700`}>
                     {first ? (
