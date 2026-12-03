@@ -35,6 +35,13 @@ export const tokens = {
   },
 };
 
+/** Admin preview tab: the customer session the iframe on this page opens with (see store()). */
+export function setFramedSession(s: SessionResponse) {
+  window.sessionStorage.setItem(ACCESS_KEY, s.accessToken);
+  window.sessionStorage.setItem(REFRESH_KEY, s.refreshToken);
+  if (s.defaultBusinessId) window.sessionStorage.setItem(BUSINESS_KEY, s.defaultBusinessId);
+}
+
 /** Event screens: forget the customer session their preview iframe kept in this tab (see store()). */
 export function clearFramedSession() {
   try {

@@ -105,6 +105,18 @@ export class EventsStaffController {
     return this.events.openPreview(eventKey, dto, 'ADMIN', user.id);
   }
 
+  /** Demo User's: a session for a website sign-up's workspace, for the preview tab's iframe. */
+  @Post('website-signups/:id/preview')
+  @HttpCode(200)
+  websitePreview(
+    @Param('eventKey') eventKey: string,
+    @Param('id', ID) id: string,
+    @CurrentUser() user: AuthUser,
+    @Req() req: RequestWithUser,
+  ) {
+    return this.events.websitePreview(eventKey, id, user.id, requestMeta(req));
+  }
+
   @Post('previews/:id/started')
   @HttpCode(200)
   previewStarted(@Param('eventKey') eventKey: string, @Param('id', ID) id: string) {

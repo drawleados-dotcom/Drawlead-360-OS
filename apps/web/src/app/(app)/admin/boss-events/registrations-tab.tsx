@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { RefreshCw, Trash2 } from 'lucide-react';
+import { ExternalLink, RefreshCw, Trash2 } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { EVENT_API, EventRegistration, QUEUE_LABEL, WebsiteSignup, sourceLabel } from '@/lib/events';
 import { Button, Card, Modal } from '@/components/ui';
@@ -121,6 +121,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
                 <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{sourceLabel(r.source)}</td>
                 <RegisteredCell at={r.submittedAt} />
                 <td className={`${cellClass} max-w-[260px]`}>
+                  {demo && <OpenOs query={`code=${encodeURIComponent(r.code)}`} />}
                   <CopyUrl url={r.previewUrl} copy={r.shareUrl} />
                 </td>
                 <td className={`${cellClass} text-right`}>
@@ -186,7 +187,22 @@ function RegisteredCell({ at }: { at: string }) {
   );
 }
 
-/** Same columns as a registration; there is no event number, preview link or history to open. */
+/** Opens the Business OS this person created in a new tab; this browser stays signed in as Super Admin. */
+function OpenOs({ query }: { query: string }) {
+  return (
+    <a
+      href={`/event/boss-2026/os-preview?${query}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      className="flex w-fit items-center gap-1 whitespace-nowrap text-sm font-medium text-brand-600 hover:underline"
+    >
+      Open OS <ExternalLink className="h-3.5 w-3.5" />
+    </a>
+  );
+}
+
+/** Same columns as a registration; there is no event number or history to open. */
 function WebsiteRow({ user }: { user: WebsiteSignup }) {
   const none = <td className={`${cellClass} text-slate-400`}>—</td>;
   return (
@@ -202,7 +218,7 @@ function WebsiteRow({ user }: { user: WebsiteSignup }) {
       <td className={`${cellClass} text-slate-700`}>{user.industryLabel}</td>
       <td className={`${cellClass} whitespace-nowrap text-slate-700`}>Website</td>
       <RegisteredCell at={user.submittedAt} />
-      {none}
+      {user.businessId ? <td className={cellClass}><OpenOs query={`user=${user.id}`} /></td> : none}
       <td className={cellClass} />
     </tr>
   );

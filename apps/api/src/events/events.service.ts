@@ -438,9 +438,10 @@ export class EventsService {
   }
 
   /** The newest people who created a workspace with Start to Build on the website before go-live. */
-  private async websiteSignups(eventKey: string, before: Date, term: string | undefined, take: number) {
+  private async websiteSignups(eventKey: string, before: Date, term: string | undefined, take: number, id?: string) {
     const contains = (text: string) => ({ contains: text, mode: 'insensitive' as const });
     const where: Prisma.UserWhereInput = {
+      ...(id && { id }),
       isSuperAdmin: false,
       email: { endsWith: NO_LOGIN_DOMAIN },
       createdAt: { lt: before },
@@ -476,7 +477,7 @@ export class EventsService {
             take: 1,
             select: {
               name: true,
-              businesses: { orderBy: { createdAt: 'asc' }, take: 1, select: { industryKey: true, settings: true } },
+              businesses: { orderBy: { createdAt: 'asc' }, take: 1, select: { id: true, industryKey: true, settings: true } },
             },
           },
         },
@@ -492,12 +493,40 @@ export class EventsService {
         website: true as const,
         customerName: `${u.firstName} ${u.lastName}`.trim(),
         phone: u.phone,
+        businessId: business?.id ?? null,
         businessName: account?.name ?? '',
         industryLabel: ownIndustry ?? label(business?.industryKey) ?? 'Business',
         submittedAt: u.createdAt,
       };
     });
     return { total, rows };
+  }
+
+  /** Super Admin opens the workspace of a website sign-up listed in Demo User's; nobody else's. */
+  async websitePreview(eventKey: string, userId: string, adminId: string, meta: RequestMeta) {
+    const event = eventByKey(eventKey);
+    const state = await this.prisma.eventState.findUnique({ where: { eventKey: event.key }, select: { goLiveAt: true } });
+    const signup = state?.goLiveAt
+      ? (await this.websiteSignups(event.key, state.goLiveAt, undefined, 1, userId)).rows[0]
+      : undefined;
+    if (!signup?.businessId) throw new NotFoundException('This Business OS is no longer available');
+    const session = await this.auth.sessionForUser(signup.id, meta);
+    await this.audit.log({
+      action: 'platform.event.website_preview_opened',
+      entityType: 'User',
+      entityId: signup.id,
+      actorUserId: adminId,
+      metadata: { event: event.key, businessId: signup.businessId },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return {
+      ...session,
+      defaultBusinessId: signup.businessId,
+      customerName: signup.customerName,
+      businessName: signup.businessName,
+      industryLabel: signup.industryLabel,
+    };
   }
 
   /** Demo registrations, plus any made before go-live while no schedule was set yet (numbered BOSS-…). */

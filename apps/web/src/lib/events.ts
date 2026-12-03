@@ -115,6 +115,8 @@ export interface WebsiteSignup {
   website: true;
   customerName: string;
   phone: string | null;
+  /** Null when their workspace no longer exists. */
+  businessId: string | null;
   businessName: string;
   industryLabel: string;
   submittedAt: string;
