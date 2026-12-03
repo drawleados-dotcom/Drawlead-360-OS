@@ -33,6 +33,8 @@ const TONES: Record<string, string> = {
   ONBOARDING: 'bg-sky-50 text-sky-700',
   INVITED: 'bg-sky-50 text-sky-700',
   PENDING: 'bg-amber-50 text-amber-700',
+  PAST_DUE: 'bg-amber-50 text-amber-700',
+  EXPIRED: 'bg-red-50 text-red-700',
   SUSPENDED: 'bg-red-50 text-red-700',
   REJECTED: 'bg-red-50 text-red-700',
   CANCELLED: 'bg-slate-100 text-slate-500',

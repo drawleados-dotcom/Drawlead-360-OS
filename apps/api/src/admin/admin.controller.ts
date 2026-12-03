@@ -17,6 +17,7 @@ import { AdminService } from './admin.service';
 import { AdminDirectoryService } from './admin-directory.service';
 import { AdminIndustriesService } from './admin-industries.service';
 import { SuperAdminGuard } from './super-admin.guard';
+import { PlatformCan } from './platform-access';
 import { CurrentUser } from '../common/decorators';
 import { AuthUser, RequestWithUser, requestMeta } from '../common/types';
 import {
@@ -59,6 +60,7 @@ export class AdminController {
   }
 
   @Patch('signups/:id/review')
+  @PlatformCan('customers')
   reviewSignup(@CurrentUser() actor: AuthUser, @Param('id', ID) id: string, @Body() dto: ReviewSignupDto, @Req() req: RequestWithUser) {
     return this.admin.reviewSignup(actor.id, id, dto, requestMeta(req));
   }
@@ -75,6 +77,7 @@ export class AdminController {
   }
 
   @Patch('accounts/:id/status')
+  @PlatformCan('customers')
   accountStatus(@CurrentUser() actor: AuthUser, @Param('id', ID) id: string, @Body() dto: AccountStatusDto, @Req() req: RequestWithUser) {
     return this.directory.setAccountStatus(actor.id, id, dto, requestMeta(req));
   }
@@ -91,6 +94,7 @@ export class AdminController {
   }
 
   @Patch('businesses/:id/status')
+  @PlatformCan('customers')
   businessStatus(@CurrentUser() actor: AuthUser, @Param('id', ID) id: string, @Body() dto: BusinessStatusDto, @Req() req: RequestWithUser) {
     return this.directory.setBusinessStatus(actor.id, id, dto, requestMeta(req));
   }
@@ -102,12 +106,14 @@ export class AdminController {
   }
 
   @Patch('users/:id/status')
+  @PlatformCan('customers')
   userStatus(@CurrentUser() actor: AuthUser, @Param('id', ID) id: string, @Body() dto: UserStatusDto, @Req() req: RequestWithUser) {
     return this.directory.setUserStatus(actor.id, id, dto, requestMeta(req));
   }
 
   /** Permanently deletes a user and the workspaces they own. */
   @Delete('users/:id')
+  @PlatformCan('customers.delete')
   @HttpCode(204)
   async deleteUser(@CurrentUser() actor: AuthUser, @Param('id', ID) id: string): Promise<void> {
     await this.admin.deleteUser(actor.id, id);

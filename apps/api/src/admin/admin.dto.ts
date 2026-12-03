@@ -18,6 +18,9 @@ export class AdminListQuery {
   @IsOptional() @IsString() @MaxLength(100) q?: string;
   @IsOptional() @IsString() @MaxLength(20) status?: string;
   @IsOptional() @IsString() @MaxLength(120) industry?: string;
+  /** Plan key, or "none" for businesses without a plan. */
+  @IsOptional() @IsString() @MaxLength(40) plan?: string;
+  @IsOptional() @IsString() @MaxLength(20) subscription?: string;
   @IsOptional() @IsInt() @Min(1) @Max(10_000) page?: number;
   @IsOptional() @IsInt() @Min(5) @Max(100) pageSize?: number;
 }

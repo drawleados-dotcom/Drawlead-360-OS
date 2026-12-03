@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, TenantContext, RequestMeta } from '../common/types';
+import { assertPlanLimit } from '../common/plan-limits';
 import { CreateBranchDto, UpdateBranchDto } from './branches.dto';
 
 @Injectable()
@@ -50,6 +51,7 @@ export class BranchesService {
     if (existing) {
       throw new ConflictException(`Branch code "${dto.code}" already exists`);
     }
+    await assertPlanLimit(this.prisma, tenant.businessId, 'branches');
 
     const branch = await this.prisma.$transaction(async (tx) => {
       if (dto.isPrimary) {

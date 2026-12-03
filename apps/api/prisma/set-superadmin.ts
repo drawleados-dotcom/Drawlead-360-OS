@@ -22,13 +22,14 @@ async function main() {
 
   const user = await prisma.user.upsert({
     where: { email },
-    update: { passwordHash, isSuperAdmin: true, status: 'ACTIVE' },
+    update: { passwordHash, isSuperAdmin: true, platformRole: 'OWNER', status: 'ACTIVE' },
     create: {
       email,
       passwordHash,
       firstName: 'Super',
       lastName: 'Admin',
       isSuperAdmin: true,
+      platformRole: 'OWNER',
     },
   });
   // A reset signs out every existing session of this admin.

@@ -8,6 +8,7 @@ import { Button, Card } from '@/components/ui';
 import { AdminTable, ConfirmAction, FilterSelect, ListState, SearchBox, StatusChip, cellClass, rowClass } from '../admin-kit';
 import { IndustryBlueprintModal } from './industry-blueprint-modal';
 import { IndustryFormModal } from './industry-form-modal';
+import { ProductsPanel } from './products-panel';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All industries' },
@@ -64,6 +65,7 @@ export default function AdminIndustriesPage() {
 
   return (
     <div className="space-y-4">
+      <ProductsPanel />
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={q} onChange={setQ} placeholder="Search industries…" />
         <FilterSelect label="Category" value={category} onChange={setCategory} options={categories} />

@@ -7,6 +7,7 @@ import { AccountStatusDto, AdminListQuery, BusinessStatusDto, UserStatusDto } fr
 import {
   ACCOUNT_STATUSES,
   BUSINESS_STATUSES,
+  SUBSCRIPTION_STATUSES,
   USER_STATUSES,
   accountType,
   industryLabels,
@@ -153,6 +154,8 @@ export class AdminDirectoryService {
         : {}),
       ...(isEnum(q.status, BUSINESS_STATUSES) ? { status: q.status } : {}),
       ...(q.industry ? industryWhere(q.industry) : {}),
+      ...(q.plan ? (q.plan === 'none' ? { planId: null } : { plan: { key: q.plan } }) : {}),
+      ...(isEnum(q.subscription, SUBSCRIPTION_STATUSES) ? { subscriptionStatus: q.subscription } : {}),
     };
     const [total, rows, label] = await Promise.all([
       this.prisma.business.count({ where }),
@@ -167,6 +170,11 @@ export class AdminDirectoryService {
           industryKey: true,
           status: true,
           createdAt: true,
+          subscriptionStatus: true,
+          billingCycle: true,
+          trialEndsAt: true,
+          renewsAt: true,
+          plan: { select: { id: true, key: true, name: true, priceMonthly: true, priceYearly: true, currency: true } },
           account: {
             select: { id: true, name: true, status: true, owner: { select: { firstName: true, lastName: true, email: true } } },
           },
@@ -175,7 +183,16 @@ export class AdminDirectoryService {
       }),
       industryLabels(this.prisma),
     ]);
-    return { total, page, pageSize, rows: rows.map((b) => ({ ...b, industry: label(b.industryKey) })) };
+    return {
+      total,
+      page,
+      pageSize,
+      rows: rows.map((b) => ({
+        ...b,
+        plan: b.plan ? { ...b.plan, priceMonthly: Number(b.plan.priceMonthly), priceYearly: Number(b.plan.priceYearly) } : null,
+        industry: label(b.industryKey),
+      })),
+    };
   }
 
   async businessDetail(id: string) {
@@ -192,6 +209,11 @@ export class AdminDirectoryService {
         country: true,
         osConfigVersion: true,
         createdAt: true,
+        subscriptionStatus: true,
+        billingCycle: true,
+        trialEndsAt: true,
+        renewsAt: true,
+        planId: true,
         account: {
           select: { id: true, name: true, status: true, owner: { select: { firstName: true, lastName: true, email: true, phone: true } } },
         },

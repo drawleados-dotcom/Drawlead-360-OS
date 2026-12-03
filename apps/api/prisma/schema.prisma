@@ -44,6 +44,49 @@ enum BusinessStatus {
   ARCHIVED
 }
 
+/// Platform staff roles in Super Admin (see apps/api/src/admin/platform-access.ts).
+enum PlatformRole {
+  OWNER
+  ADMIN
+  SUPPORT
+  BILLING
+  VIEWER
+}
+
+/// Manually managed subscription state (no payment gateway yet).
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+/// A subscription plan a business can be put on by the Super Admin.
+model Plan {
+  id           String   @id @default(uuid()) @db.Uuid
+  key          String   @unique
+  name         String
+  description  String?
+  priceMonthly Decimal  @default(0) @db.Decimal(12, 2)
+  priceYearly  Decimal  @default(0) @db.Decimal(12, 2)
+  currency     String   @default("INR")
+  trialDays    Int      @default(14)
+  /// null = unlimited.
+  maxUsers     Int?
+  maxBranches  Int?
+  /// Core departments included (SALES, MARKETING, OPERATIONS, FINANCE, HR, MANAGEMENT); empty = all.
+  departments  String[] @default([])
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  businesses Business[]
+
+  @@map("plans")
+}
+
 enum BranchStatus {
   ACTIVE
   INACTIVE
@@ -106,25 +149,27 @@ model Industry {
 // ── Identity ─────────────────────────────────────────────────────────────────
 
 model User {
-  id           String     @id @default(uuid()) @db.Uuid
-  email        String     @unique
-  passwordHash String
-  firstName    String
-  lastName     String
-  phone        String?
-  avatarUrl    String?
-  status       UserStatus @default(ACTIVE)
-  isSuperAdmin Boolean    @default(false) // Drawlead platform staff
-  lastLoginAt  DateTime?
+  id                 String             @id @default(uuid()) @db.Uuid
+  email              String             @unique
+  passwordHash       String
+  firstName          String
+  lastName           String
+  phone              String?
+  avatarUrl          String?
+  status             UserStatus         @default(ACTIVE)
+  isSuperAdmin       Boolean            @default(false) // Drawlead platform staff
+  // What a platform staff member may do in Super Admin (only read when isSuperAdmin).
+  platformRole       PlatformRole       @default(OWNER)
+  lastLoginAt        DateTime?
   // Seconds the person took from opening the signup form to creating the workspace
-  signupSeconds Int?
+  signupSeconds      Int?
   // Platform Super Admin review of the signup. Review only: never gates sign-in.
   signupReview       SignupReviewStatus @default(PENDING)
   signupReviewedAt   DateTime?
   signupReviewedById String?            @db.Uuid
   signupReviewNote   String?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   ownedAccounts   Account[]           @relation("AccountOwner")
   memberships     Membership[]
@@ -203,24 +248,34 @@ model Account {
 }
 
 model Business {
-  id          String         @id @default(uuid()) @db.Uuid
-  accountId   String         @db.Uuid
-  name        String
-  slug        String
-  legalName   String?
-  industryKey String? // stable identifier into the (Phase 3) industry directory
-  timezone    String         @default("Asia/Kolkata")
-  currency    String         @default("INR")
-  country     String         @default("IN")
-  status      BusinessStatus @default(ONBOARDING)
+  id                 String             @id @default(uuid()) @db.Uuid
+  accountId          String             @db.Uuid
+  name               String
+  slug               String
+  legalName          String?
+  industryKey        String? // stable identifier into the (Phase 3) industry directory
+  timezone           String             @default("Asia/Kolkata")
+  currency           String             @default("INR")
+  country            String             @default("IN")
+  status             BusinessStatus     @default(ONBOARDING)
   // Published OS configuration version this business runs (null = pin on first load).
   // Publishing a new version never moves a business; the Super Admin upgrades it.
-  osConfigVersion Int?
+  osConfigVersion    Int?
   // Product configuration, e.g. { health: { retentionYears, reminderHours } }
-  settings    Json?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  settings           Json?
+  // Subscription, managed by the Super Admin (manual; no payment gateway).
+  planId             String?            @db.Uuid
+  subscriptionStatus SubscriptionStatus @default(TRIAL)
+  billingCycle       String             @default("MONTHLY") // MONTHLY | YEARLY
+  trialEndsAt        DateTime?
+  renewsAt           DateTime?
+  // Super Admin module switches on top of industry/plan defaults:
+  // { departments: { HR: false }, products: { retail: true } }
+  moduleOverrides    Json?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
+  plan        Plan?        @relation(fields: [planId], references: [id], onDelete: SetNull)
   account     Account      @relation(fields: [accountId], references: [id], onDelete: Cascade)
   branches    Branch[]
   memberships Membership[]
@@ -405,6 +460,7 @@ model Business {
   @@unique([accountId, slug])
   @@index([accountId])
   @@index([industryKey])
+  @@index([planId])
   @@map("businesses")
 }
 
@@ -453,17 +509,19 @@ model Permission {
 }
 
 model Role {
-  id          String   @id @default(uuid()) @db.Uuid
-  name        String
-  slug        String
-  description String?
-  isSystem    Boolean  @default(false) // system roles are not editable by customers
+  id                  String    @id @default(uuid()) @db.Uuid
+  name                String
+  slug                String
+  description         String?
+  isSystem            Boolean   @default(false) // system roles are not editable by customers
+  // Set when the Super Admin edits a template's permissions; the seed then keeps them.
+  permissionsEditedAt DateTime?
   // Scope: a role is either a global system template (both null),
   // account-wide (accountId set), or business-specific (businessId set).
-  accountId   String?  @db.Uuid
-  businessId  String?  @db.Uuid
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  accountId           String?   @db.Uuid
+  businessId          String?   @db.Uuid
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   account     Account?         @relation(fields: [accountId], references: [id], onDelete: Cascade)
   business    Business?        @relation(fields: [businessId], references: [id], onDelete: Cascade)
@@ -609,16 +667,16 @@ model Lead {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  business      Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  branch        Branch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
-  source        LeadSource?        @relation(fields: [sourceId], references: [id], onDelete: SetNull)
-  owner         User?              @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
-  customer      Customer?          @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  activities    Activity[]
-  siteVisits    SiteVisit[]
-  deals         Deal[]
-  techProfile   TechLeadProfile?
-  techFollowUps TechLeadFollowUp[]
+  business            Business             @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  branch              Branch?              @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  source              LeadSource?          @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  owner               User?                @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  customer            Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  activities          Activity[]
+  siteVisits          SiteVisit[]
+  deals               Deal[]
+  techProfile         TechLeadProfile?
+  techFollowUps       TechLeadFollowUp[]
   // Training & Coaching OS: the learner, admission and demo / counselling sessions from this enquiry
   trainingLearners    TrainingLearner[]
   trainingEnrollments TrainingEnrollment[]

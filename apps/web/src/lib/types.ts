@@ -370,6 +370,11 @@ export interface AdminBusiness {
     owner: { firstName: string; lastName: string; email: string };
   };
   _count: { branches: number; memberships: number };
+  subscriptionStatus: SubscriptionStatus;
+  billingCycle: 'MONTHLY' | 'YEARLY';
+  trialEndsAt: string | null;
+  renewsAt: string | null;
+  plan: { id: string; key: string; name: string; priceMonthly: number; priceYearly: number; currency: string } | null;
 }
 
 export interface AdminBusinessDetail {
@@ -393,6 +398,98 @@ export interface AdminBusinessDetail {
   _count: { memberships: number; customers: number; leads: number; projects: number; employees: number };
   os: { name: string; publishedVersion: number; isEnabled: boolean; pinnedVersion: number } | null;
   activity: AdminActivity[];
+  subscriptionStatus: SubscriptionStatus;
+  billingCycle: 'MONTHLY' | 'YEARLY';
+  trialEndsAt: string | null;
+  renewsAt: string | null;
+  planId: string | null;
+}
+
+// ── Super Admin portal ──
+export type PlatformRole = 'OWNER' | 'ADMIN' | 'SUPPORT' | 'BILLING' | 'VIEWER';
+export type PlatformCapability = 'view' | 'customers' | 'customers.delete' | 'catalog' | 'billing' | 'staff';
+export type SubscriptionStatus = 'TRIAL' | 'ACTIVE' | 'PAST_DUE' | 'CANCELLED' | 'EXPIRED';
+
+export interface PlatformMe {
+  role: PlatformRole;
+  roleName: string;
+  can: PlatformCapability[];
+  roles: { key: PlatformRole; name: string; description: string; can: PlatformCapability[] }[];
+}
+
+export interface AdminPlan {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  priceMonthly: number;
+  priceYearly: number;
+  currency: string;
+  trialDays: number;
+  maxUsers: number | null;
+  maxBranches: number | null;
+  departments: string[];
+  isActive: boolean;
+  sortOrder: number;
+  _count: { businesses: number };
+}
+
+export interface AdminBoard {
+  totals: { businesses: number; categories: number; paying: number; trial: number; pastDue: number; mrr: Record<string, number> };
+  categories: { slug: string; name: string; businesses: number; active: number; trial: number; paying: number; suspended: number; users: number; new30: number }[];
+  subscriptionsByStatus: Record<string, number>;
+  plans: { key: string; name: string; businesses: number; mrr: number; currency: string }[];
+  products: { key: string; count: number }[];
+  trialsEnding: { id: string; name: string; trialEndsAt: string; industry: string | null }[];
+  renewals: { id: string; name: string; renewsAt: string; plan: string | null }[];
+}
+
+export interface ModuleCatalog {
+  businesses: number;
+  departments: { key: string; name: string; on: number; overridden: number }[];
+  products: { key: string; categories: string[]; industryKeys: number; on: number; overridden: number; byIndustry: number }[];
+}
+
+export interface BusinessModules {
+  id: string;
+  name: string;
+  industryKey: string | null;
+  plan: { name: string } | null;
+  defaults: { departments: string[]; products: string[] };
+  overrides: { departments: Record<string, boolean>; products: Record<string, boolean> };
+  effective: { departments: string[]; products: string[] };
+}
+
+export interface RoleTemplateRow {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  permissionsEditedAt: string | null;
+  permissions: number;
+  businesses: number;
+  products: string[];
+}
+
+export interface RoleTemplateDetail {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  permissionsEditedAt: string | null;
+  permissions: string[];
+  catalog: { key: string; department: string; description: string | null }[];
+}
+
+export interface PlatformStaff {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  platformRole: PlatformRole;
+  status: string;
+  lastLoginAt: string | null;
+  createdAt: string;
 }
 
 export interface AdminUser {

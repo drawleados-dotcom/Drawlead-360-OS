@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, TenantContext } from '../common/types';
-import { productsForIndustry } from '../common/products';
+import { effectiveModules } from '../common/modules';
 
 @Injectable()
 export class AccessService {
@@ -25,7 +25,15 @@ export class AccessService {
     const [business, actor] = await Promise.all([
       this.prisma.business.findUnique({
         where: { id: businessId },
-        select: { id: true, accountId: true, industryKey: true, status: true, account: { select: { status: true } } },
+        select: {
+          id: true,
+          accountId: true,
+          industryKey: true,
+          status: true,
+          moduleOverrides: true,
+          plan: { select: { departments: true } },
+          account: { select: { status: true } },
+        },
       }),
       this.prisma.user.findUnique({ where: { id: user.id }, select: { status: true } }),
     ]);
@@ -62,11 +70,14 @@ export class AccessService {
       throw new ForbiddenException('You do not have access to this business');
     }
 
+    // Departments switched off by the plan or the Super Admin grant nothing here.
+    const modules = effectiveModules(business.industryKey, business.plan?.departments, business.moduleOverrides);
     const permissions = new Set<string>();
     let allBranches = user.isSuperAdmin;
     const branchIds = new Set<string>();
     for (const m of memberships) {
       for (const rp of m.role.permissions) {
+        if (modules.disabledDepartments.has(rp.permission.department)) continue;
         permissions.add(rp.permission.key);
       }
       if (!m.branchId) {
@@ -98,7 +109,7 @@ export class AccessService {
       branchId: resolvedBranchId,
       permissions,
       allowedBranchIds,
-      products: productsForIndustry(business.industryKey),
+      products: modules.products,
     };
   }
 

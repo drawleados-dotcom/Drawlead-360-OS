@@ -54,6 +54,8 @@ async function seedSystemRoles() {
           data: { name: tpl.name, slug: tpl.slug, description: tpl.description, isSystem: true },
         });
 
+    // Templates the Super Admin edited keep their permissions.
+    if (role.permissionsEditedAt) continue;
     const perms = await prisma.permission.findMany({
       where: { key: { in: tpl.permissions } },
       select: { id: true },

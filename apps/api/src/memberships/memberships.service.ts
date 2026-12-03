@@ -10,6 +10,7 @@ import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser, TenantContext, RequestMeta } from '../common/types';
+import { assertPlanLimit } from '../common/plan-limits';
 import { InviteMemberDto } from './memberships.dto';
 
 type Db = Prisma.TransactionClient;
@@ -152,6 +153,7 @@ export class MembershipsService {
     dto: InviteMemberDto,
     meta: RequestMeta,
   ) {
+    await assertPlanLimit(this.prisma, tenant.businessId, 'users');
     const { membership } = await this.prisma.$transaction((tx) =>
       this.grantAccess(tx, tenant, dto),
     );

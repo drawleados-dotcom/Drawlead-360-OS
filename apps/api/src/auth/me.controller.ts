@@ -5,7 +5,6 @@ import { AccessService } from '../rbac/access.service';
 import { CurrentUser, Tenant } from '../common/decorators';
 import { TenantGuard } from '../common/guards';
 import { AuthUser, TenantContext } from '../common/types';
-import { productsForIndustry } from '../common/products';
 
 @ApiTags('me')
 @ApiBearerAuth()
@@ -30,6 +29,7 @@ export class MeController {
           phone: true,
           avatarUrl: true,
           isSuperAdmin: true,
+          platformRole: true,
           status: true,
           lastLoginAt: true,
         },
@@ -48,6 +48,7 @@ export class MeController {
       where: { id: tenant.businessId },
       select: { industryKey: true },
     });
+    // Products already include the Super Admin's per-business module switches.
     return {
       accountId: tenant.accountId,
       businessId: tenant.businessId,
@@ -56,7 +57,7 @@ export class MeController {
       permissions: [...tenant.permissions].sort(),
       industryKey: business?.industryKey ?? null,
       // Industry products switched on for this business (e.g. ["construction"]).
-      products: productsForIndustry(business?.industryKey),
+      products: tenant.products,
     };
   }
 }

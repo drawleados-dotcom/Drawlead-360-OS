@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { DailyBars } from './daily-bars';
+import { BusinessBoard } from './board';
 import { ActivityFeed } from './admin-kit';
 import { Building2, Briefcase, Users, Target, Factory } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
@@ -162,6 +163,8 @@ export default function AdminOverviewPage() {
           detail={`${conv.signups} signups / ${conv.uniqueVisitors} visitors since ${convSince}`}
         />
       </div>
+
+      <BusinessBoard />
 
       <Card className="grid gap-8 p-5 lg:grid-cols-2">
         <DailyBars

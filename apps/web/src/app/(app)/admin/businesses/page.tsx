@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { cn } from '@/lib/cn';
 import { apiGlobal } from '@/lib/api';
-import { AdminBusiness, AdminBusinessDetail, displayEmail } from '@/lib/types';
+import { AdminBoard, AdminBusiness, AdminBusinessDetail, displayEmail } from '@/lib/types';
+import { ModuleEditor, SubscriptionEditor, SUBSCRIPTION_OPTIONS, formatMoney, usePlatformMe } from '../portal-kit';
 import { Button, Card, Modal } from '@/components/ui';
 import {
   ActivityFeed,
@@ -43,9 +45,20 @@ const COPY: Record<Target, { title: string; label: string; text: string }> = {
 export default function AdminBusinessesPage() {
   const [status, setStatus] = useState('');
   const [industry, setIndustry] = useState('');
+  const [subscription, setSubscription] = useState('');
   const industries = useIndustryOptions();
-  const list = usePagedList<AdminBusiness>('/admin/businesses', { status, industry });
-  const [openId, setOpenId] = useState<string | null>(null);
+  const list = usePagedList<AdminBusiness>('/admin/businesses', { status, industry, subscription });
+  const [board, setBoard] = useState<AdminBoard | null>(null);
+  const [tab, setTab] = useState<'details' | 'subscription' | 'modules'>('details');
+  const { can } = usePlatformMe();
+  const [openId, setOpenIdRaw] = useState<string | null>(null);
+  const setOpenId = (id: string | null) => {
+    setTab('details');
+    setOpenIdRaw(id);
+  };
+  useEffect(() => {
+    apiGlobal<AdminBoard>('/admin/board').then(setBoard).catch(() => setBoard(null));
+  }, []);
   const [pending, setPending] = useState<Pending | null>(null);
   const detail = useRecord<AdminBusinessDetail>(openId ? `/admin/businesses/${openId}` : null);
 
@@ -60,7 +73,7 @@ export default function AdminBusinessesPage() {
   }
 
   const actions = (b: { id: string; name: string; status: string }) =>
-    b.status === 'SUSPENDED' || b.status === 'ARCHIVED' ? (
+    !can('customers') ? null : b.status === 'SUSPENDED' || b.status === 'ARCHIVED' ? (
       <Button size="sm" variant="secondary" onClick={() => setPending({ business: b, to: 'ACTIVE' })}>
         Activate
       </Button>
@@ -80,10 +93,39 @@ export default function AdminBusinessesPage() {
 
   return (
     <div className="space-y-4">
+      {board && board.categories.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setIndustry('')}
+            className={cn('rounded-lg border px-3 py-1.5 text-sm', !industry ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300')}
+          >
+            All categories <span className="font-semibold">{board.totals.businesses}</span>
+          </button>
+          {board.categories.filter((c) => c.slug !== 'none').map((c) => (
+            <button
+              key={c.slug}
+              type="button"
+              onClick={() => setIndustry(industry === c.slug ? '' : c.slug)}
+              title={`${c.active} active · ${c.trial} on trial · ${c.paying} paying · ${c.users} team members`}
+              className={cn('rounded-lg border px-3 py-1.5 text-sm', industry === c.slug ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300')}
+            >
+              {c.name} <span className="font-semibold">{c.businesses}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={list.q} onChange={list.setQ} placeholder="Search business, workspace or owner email…" />
         <FilterSelect label="Status" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
         <FilterSelect label="Industry" value={industry} onChange={setIndustry} options={industries} />
+        <FilterSelect
+          label="Subscription"
+          value={subscription}
+          onChange={setSubscription}
+          options={[{ value: '', label: 'All subscriptions' }, ...SUBSCRIPTION_OPTIONS]}
+        />
       </div>
 
       <Card>
@@ -94,7 +136,7 @@ export default function AdminBusinessesPage() {
           emptyText={list.q || status || industry ? 'No businesses match these filters.' : 'No businesses yet.'}
           onRetry={list.reload}
         >
-          <AdminTable head={['Business', 'Owner', 'Industry', 'Branches', 'Team', 'Status', 'Registered', '']}>
+          <AdminTable head={['Business', 'Owner', 'Industry', 'Plan', 'Team', 'Status', 'Registered', '']}>
             {rows.map((b) => (
               <tr key={b.id} className={rowClass}>
                 <td className={cellClass}>
@@ -110,8 +152,16 @@ export default function AdminBusinessesPage() {
                   <div className="text-xs text-slate-400">{displayEmail(b.account.owner.email)}</div>
                 </td>
                 <td className={`${cellClass} text-slate-600`}>{b.industry ?? '—'}</td>
-                <td className={`${cellClass} text-slate-600`}>{b._count.branches}</td>
-                <td className={`${cellClass} text-slate-600`}>{b._count.memberships}</td>
+                <td className={cellClass}>
+                  <div className="text-slate-700" title={b.plan ? `${formatMoney(b.plan.priceMonthly, b.plan.currency)}/month` : undefined}>
+                    {b.plan ? b.plan.name : <span className="text-slate-400">No plan</span>}
+                  </div>
+                  <StatusChip status={b.subscriptionStatus} />
+                </td>
+                <td className={`${cellClass} text-slate-600`}>
+                  {b._count.memberships}
+                  <div className="text-xs text-slate-400">{b._count.branches} branch{b._count.branches === 1 ? '' : 'es'}</div>
+                </td>
                 <td className={cellClass}>
                   <StatusChip status={b.status} />
                   {b.account.status === 'SUSPENDED' && b.status !== 'SUSPENDED' && (
@@ -151,6 +201,28 @@ export default function AdminBusinessesPage() {
           <p className="py-6 text-center text-sm text-slate-400">Loading…</p>
         ) : (
           <div className="space-y-5">
+            <div className="flex gap-1 border-b border-slate-100">
+              {(['details', 'subscription', 'modules'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTab(t)}
+                  className={cn('-mb-px border-b-2 px-3 py-2 text-sm font-medium capitalize', tab === t ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800')}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            {tab === 'subscription' && (
+              <SubscriptionEditor
+                businessId={d.id}
+                value={{ planId: d.planId, subscriptionStatus: d.subscriptionStatus, billingCycle: d.billingCycle, trialEndsAt: d.trialEndsAt, renewsAt: d.renewsAt }}
+                canEdit={can('billing')}
+                onSaved={list.reload}
+              />
+            )}
+            {tab === 'modules' && <ModuleEditor businessId={d.id} canEdit={can('catalog')} />}
+            {tab === 'details' && (<>
             <Facts
               items={[
                 ['Status', <StatusChip key="s" status={d.status} />],
@@ -188,6 +260,7 @@ export default function AdminBusinessesPage() {
               <h4 className="mb-1 text-sm font-semibold text-slate-700">Recent activity</h4>
               <ActivityFeed items={d.activity} />
             </section>
+            </>)}
           </div>
         )}
       </Modal>
