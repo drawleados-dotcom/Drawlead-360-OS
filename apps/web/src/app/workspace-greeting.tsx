@@ -6,10 +6,10 @@ import { Check, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Glows, Underlined } from './page-decor';
 
-/** The greeting opens the dashboard by itself after this long. */
-const OPEN_AFTER_MS = 5000;
+/** Seconds the greeting counts down before it opens the dashboard by itself. */
+const OPEN_AFTER_SECONDS = 5;
 
-/** Full-screen greeting shown once the workspace exists. Its button opens the dashboard, or it opens by itself after 5s. */
+/** Full-screen greeting shown once the workspace exists. Its button opens the dashboard, or the 5s countdown does. */
 export function WorkspaceGreeting({
   businessName,
   ownerName,
@@ -22,6 +22,7 @@ export function WorkspaceGreeting({
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [leaving, setLeaving] = useState(false);
+  const [left, setLeft] = useState(OPEN_AFTER_SECONDS);
 
   useEffect(() => {
     const el = dialog.current;
@@ -39,9 +40,9 @@ export function WorkspaceGreeting({
   open.current = explore;
   useEffect(() => {
     if (leaving) return;
-    const id = setTimeout(() => open.current(), OPEN_AFTER_MS);
+    const id = setTimeout(() => (left > 1 ? setLeft(left - 1) : open.current()), 1000);
     return () => clearTimeout(id);
-  }, [leaving]);
+  }, [leaving, left]);
 
   return (
     <dialog
@@ -78,6 +79,11 @@ export function WorkspaceGreeting({
           >
             {leaving ? 'Opening your Workspace…' : 'Explore your Workspace in the big screen'}
           </button>
+          {!leaving && (
+            <p aria-hidden className="mt-4 text-base font-medium tabular-nums text-slate-500">
+              {left}s
+            </p>
+          )}
         </section>
       </div>
     </dialog>
