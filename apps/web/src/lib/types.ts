@@ -20,6 +20,8 @@ export interface Business {
   name: string;
   slug: string;
   industryKey: string | null;
+  /** customIndustry: typed by the owner when the directory has no match ("Other"). */
+  settings?: { customIndustry?: string } | null;
   status: string;
   accountId: string;
   currency?: string;

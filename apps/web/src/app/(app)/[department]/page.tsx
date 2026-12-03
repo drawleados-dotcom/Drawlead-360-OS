@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { getDepartment } from '@/lib/departments';
 import { useSession } from '@/lib/session';
-import { industryByKey } from '@/lib/industries';
+import { industryLabelOf } from '@/lib/industry-config';
 import { iconFor } from '@/components/icons';
 import { Card } from '@/components/ui';
 import { PageHeader } from '@/components/page-header';
@@ -14,7 +14,7 @@ export default function DepartmentPage() {
   const params = useParams<{ department: string }>();
   const dept = getDepartment(params.department);
   const { activeBusiness } = useSession();
-  const industry = industryByKey(activeBusiness?.industryKey);
+  const industry = industryLabelOf(activeBusiness);
 
   if (!dept) {
     return (
@@ -41,7 +41,7 @@ export default function DepartmentPage() {
         title={dept.label}
         subtitle={
           industry
-            ? `${dept.blurb} · configured for ${industry.label}`
+            ? `${dept.blurb} · configured for ${industry}`
             : dept.blurb
         }
       />

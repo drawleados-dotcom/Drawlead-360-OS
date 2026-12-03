@@ -26,6 +26,7 @@ import { travelProductName } from '@/lib/travel-products';
 import { bniProductName } from '@/lib/bni-products';
 import { telecomProductName } from '@/lib/telecom-products';
 import { healthProductName } from '@/lib/health-products';
+import { customIndustryOf } from '@/lib/industry-config';
 import { useConsultingWorkspace } from '@/lib/consulting';
 import { TECH_NAV } from '@/lib/tech-nav';
 import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
@@ -273,6 +274,7 @@ export function Sidebar() {
   const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness, logout } = useSession();
   const adminArea = !!user?.isSuperAdmin && isActive('/admin', pathname);
   const construction = hasProduct(CONSTRUCTION);
+  const customIndustry = customIndustryOf(activeBusiness);
   const health = hasProduct(HEALTH);
   const wellnessProduct = healthProductName(activeBusiness?.industryKey);
   const healthDashboard = wellnessProduct
@@ -496,6 +498,11 @@ export function Sidebar() {
       {consulting && (
         <div className={cn('lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold', manufacturingOs ? 'bg-amber-500/15 text-amber-200' : 'bg-indigo-500/15 text-indigo-200')} title={consultingWs?.subcategory}>
           <Briefcase className={cn('h-4 w-4 shrink-0', manufacturingOs ? 'text-amber-300' : 'text-indigo-300')} /> <span className="truncate">{consultingWs?.name ?? configurableName}</span>
+        </div>
+      )}
+      {customIndustry && (
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-brand-500/15 px-3 py-2 text-xs font-semibold text-brand-200" title={customIndustry}>
+          <Briefcase className="h-4 w-4 shrink-0" /> <span className="truncate">{customIndustry} OS</span>
         </div>
       )}
       </>)}

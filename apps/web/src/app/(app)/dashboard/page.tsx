@@ -7,6 +7,7 @@ import { Building2, GitBranch, Users, Sparkles, ArrowRight, HardHat, CheckCircle
 import { useSession } from '@/lib/session';
 import { api } from '@/lib/api';
 import { industryByKey } from '@/lib/industries';
+import { customIndustryOf } from '@/lib/industry-config';
 import { DEPARTMENTS } from '@/lib/departments';
 import { ADVERTISING, AGRICULTURE, AUTOMOTIVE, CONFIGURABLE_PRODUCTS, PROPERTY_SERVICES, HEALTH, PRINT, PRODUCTS, REAL_ESTATE, RETAIL, TECH, TRANSPORT, isConstruction, TRAINING } from '@/lib/products';
 import { useConsultingWorkspace } from '@/lib/consulting';
@@ -102,6 +103,7 @@ export default function DashboardPage() {
 
   const industryKey = detail?.industryKey ?? activeBusiness?.industryKey;
   const industry = industryByKey(industryKey);
+  const customIndustry = customIndustryOf(activeBusiness);
   const construction = isConstruction(industryKey);
   const departments = DEPARTMENTS.filter((d) => !d.permission || hasPermission(d.permission));
 
@@ -138,7 +140,7 @@ export default function DashboardPage() {
             <Sparkles className="h-6 w-6 text-brand-200" />
             <div>
               <div className="text-xs font-medium uppercase tracking-wide text-brand-200">Industry configuration</div>
-              <div className="text-lg font-semibold">{industry ? industry.label : 'No industry selected'}</div>
+              <div className="text-lg font-semibold">{industry ? industry.label : customIndustry ? `${customIndustry} OS` : 'No industry selected'}</div>
             </div>
           </div>
         </div>

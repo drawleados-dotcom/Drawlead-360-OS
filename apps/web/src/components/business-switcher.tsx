@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Check, ChevronRight, ChevronsUpDown, Plus } from 'lucide-react';
 import { industryByKey } from '@/lib/industries';
+import { customIndustryOf } from '@/lib/industry-config';
 import { cn } from '@/lib/cn';
 import { useSession } from '@/lib/session';
 
@@ -44,7 +45,7 @@ export function BusinessSwitcher() {
             </div>
           ) : (
             <div className="truncate text-xs text-slate-500">
-              {activeBusiness?.account?.name ?? activeBusiness?.industryKey ?? '—'}
+              {customIndustryOf(activeBusiness) ?? activeBusiness?.account?.name ?? activeBusiness?.industryKey ?? '—'}
             </div>
           )}
         </div>

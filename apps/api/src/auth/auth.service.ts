@@ -29,6 +29,9 @@ import { REPAIR_DEMO_BRANCH, REPAIR_DEMO_NAME } from '../sample-data/repair';
 import { LoginDto, QuickWorkspaceDto, RegisterDto } from './auth.dto';
 import { fillBusinessSample, SAMPLE_DATA_VERSION } from '../sample-data';
 
+/** A registration, with the industry typed by hand when it is not in the directory. */
+type WorkspaceInput = RegisterDto & Pick<QuickWorkspaceDto, 'customIndustry'>;
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -89,7 +92,7 @@ export class AuthService {
   }
 
   /** Popup fields as a registration: placeholder email, unknown random password. */
-  private quickWorkspaceInput(dto: QuickWorkspaceDto): RegisterDto {
+  private quickWorkspaceInput(dto: QuickWorkspaceDto): WorkspaceInput {
     const [firstName, ...rest] = dto.name.split(/\s+/);
     return {
       email: `${dto.phone}.${randomBytes(8).toString('hex')}${NO_LOGIN_DOMAIN}`,
@@ -100,12 +103,13 @@ export class AuthService {
       accountName: dto.businessName,
       businessName: dto.businessName,
       industryKey: dto.industryKey,
+      customIndustry: dto.customIndustry,
       buildSeconds: dto.buildSeconds,
     };
   }
 
   private async createWorkspace(
-    dto: RegisterDto,
+    dto: WorkspaceInput,
     meta: RequestMeta,
     auditMetadata?: Prisma.InputJsonObject,
   ) {
@@ -116,7 +120,7 @@ export class AuthService {
 
   /** User, account, owner membership and first business, in one transaction, then audited. */
   private async provisionWorkspace(
-    dto: RegisterDto,
+    dto: WorkspaceInput,
     meta: RequestMeta,
     auditMetadata?: Prisma.InputJsonObject,
   ) {
@@ -172,6 +176,7 @@ export class AuthService {
           ownerUserId: user.id,
           name: dto.businessName ?? 'My Business',
           industryKey: dto.industryKey ?? null,
+          customIndustry: dto.customIndustry,
         });
 
         return { user, account, business };
@@ -394,12 +399,13 @@ export class AuthService {
     const industry = biz.industryKey
       ? await this.prisma.industry.findUnique({ where: { key: biz.industryKey }, select: { subIndustry: true } })
       : null;
+    const customIndustry = isPlainObject(biz.settings) && typeof biz.settings.customIndustry === 'string' ? biz.settings.customIndustry : null;
     const failed = await fillBusinessSample(this.prisma, {
       businessId,
       accountId,
       ownerUserId: biz.account.ownerUserId,
       industryKey: biz.industryKey,
-      subIndustry: industry?.subIndustry ?? 'General',
+      subIndustry: industry?.subIndustry ?? customIndustry ?? 'General',
     });
 
     // Mark real businesses as done only when every section went in, so a

@@ -140,7 +140,7 @@ function WorkspaceDialog({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!industry) {
-      setError('Choose your industry from the list.');
+      setError('Choose your industry from the list, or choose Other.');
       return;
     }
     if (event && !source) {
@@ -404,8 +404,13 @@ function IndustryField({
           setActive(0);
           setOpen(true);
         }}
-        className={FIELD}
+        className={cn(FIELD, value && !value.key && 'pr-20')}
       />
+      {value && !value.key && (
+        <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-drawlead-mint px-2.5 py-1 text-xs font-semibold text-drawlead">
+          Other
+        </span>
+      )}
       {open && total > 0 && (
         // Opens upward so the popup's edge never cuts it off. Keep focus in the field on click.
         <div
@@ -428,7 +433,8 @@ function IndustryField({
           ))}
           {offerTyped && (
             <Option index={matches.length} active={active === matches.length} onPick={pick}>
-              Use “{typed}”
+              <span className="font-semibold text-drawlead">Other</span>
+              <span className="text-slate-600"> – create “{typed}” dashboard</span>
             </Option>
           )}
         </div>
