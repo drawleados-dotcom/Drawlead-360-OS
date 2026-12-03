@@ -264,11 +264,9 @@ export class AdminDirectoryService {
             ],
           }
         : {}),
-      ...(q.status === 'SUPER_ADMIN'
-        ? { isSuperAdmin: true }
-        : isEnum(q.status, USER_STATUSES)
-          ? { status: q.status }
-          : {}),
+      // Platform Super Admin logins are never listed here (BOSS Events shows customers only).
+      isSuperAdmin: false,
+      ...(isEnum(q.status, USER_STATUSES) ? { status: q.status } : {}),
     };
     const [total, rows] = await Promise.all([
       this.prisma.user.count({ where }),

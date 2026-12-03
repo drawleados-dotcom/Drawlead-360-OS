@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, ChevronRight, Layers, Lock, Plus } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Lock, Plus } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { PRODUCTS, ProductKey } from '@/lib/products';
 import { cn } from '@/lib/cn';
@@ -68,16 +68,15 @@ function OsConfigManager() {
   if (error) return <Card className="p-8 text-center text-sm text-red-600">{error}</Card>;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Layers className="h-5 w-5 text-slate-400" />
-        <button onClick={() => go(null, null)} className={cn('font-semibold', category ? 'text-slate-500 hover:text-slate-800' : 'text-slate-900')}>OS Configuration Manager</button>
-        {selectedCat && <><ChevronRight className="h-4 w-4 text-slate-300" /><button onClick={() => go(selectedCat.slug, null)} className={cn('font-semibold', sub ? 'text-slate-500 hover:text-slate-800' : 'text-slate-900')}>{selectedCat.name}</button></>}
-        {sub && subs && <><ChevronRight className="h-4 w-4 text-slate-300" /><span className="font-semibold text-slate-900">{subs.find((s) => s.industryKey === sub)?.subcategory ?? sub}</span></>}
-      </div>
+      {selectedCat && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <button onClick={() => go(selectedCat.slug, null)} className={cn('font-semibold', sub ? 'text-slate-500 hover:text-slate-800' : 'text-slate-900')}>{selectedCat.name}</button>
+          {sub && subs && <><ChevronRight className="h-4 w-4 text-slate-300" /><span className="font-semibold text-slate-900">{subs.find((s) => s.industryKey === sub)?.subcategory ?? sub}</span></>}
+        </div>
+      )}
 
       {/* Step 1: category */}
       <section>
-        <StepTitle n={1} title="Select industry category" hint="Categories on the configurable engine can be edited here. The others run a fixed OS (or none yet)." />
         {!cats ? <Card className="p-6 text-center text-sm text-slate-400">Loading…</Card> : (
           <div className={cn('grid gap-2', category ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4')}>
             {cats.filter((c) => !category || c.slug === category || c.configurable).map((c) => {

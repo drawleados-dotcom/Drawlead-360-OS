@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import { AdminUser, displayEmail, formatBuildTime } from '@/lib/types';
-import { Badge, Button, Card, Modal } from '@/components/ui';
+import { Button, Card, Modal } from '@/components/ui';
 import {
   AdminTable,
   ConfirmAction,
@@ -12,9 +12,7 @@ import {
   ListState,
   Pager,
   SearchBox,
-  StatusChip,
   cellClass,
-  formatDateTime,
   formatDay,
   rowClass,
   usePagedList,
@@ -25,7 +23,6 @@ const STATUS_OPTIONS = [
   { value: 'ACTIVE', label: 'Active' },
   { value: 'INVITED', label: 'Invited' },
   { value: 'SUSPENDED', label: 'Deactivated' },
-  { value: 'SUPER_ADMIN', label: 'Super Admins' },
 ];
 
 type StatusChange = { user: AdminUser; to: 'ACTIVE' | 'SUSPENDED' };
@@ -87,7 +84,7 @@ export default function AdminUsersPage() {
           onRetry={list.reload}
         >
           <div className="min-h-[calc(100vh-16rem)]">
-          <AdminTable minWidth={0} head={['Name', 'Contact', 'Business', 'Role', 'Status', 'Last login', 'Created', 'Build time', '']}>
+          <AdminTable minWidth={0} head={['Name', 'Contact', 'Business', 'Created', 'Build time', '']}>
             {rows.map((u) => {
               const first = u.memberships[0];
               const more = u._count.memberships - u.memberships.length;
@@ -95,16 +92,9 @@ export default function AdminUsersPage() {
                 <tr key={u.id} className={rowClass}>
                   <td className={`${cellClass} font-medium text-slate-800`}>
                     {u.firstName} {u.lastName}
-                    {u.isSuperAdmin && (
-                      <div className="mt-1">
-                        <Badge className="whitespace-nowrap bg-slate-900 text-white">Super Admin</Badge>
-                      </div>
-                    )}
                   </td>
                   <td className={cellClass}>
-                    {u.isSuperAdmin ? (
-                      <div className="break-all text-slate-700">{u.email}</div>
-                    ) : u.phone ? (
+                    {u.phone ? (
                       <a href={`tel:${u.phone.replace(/\s/g, '')}`} className="whitespace-nowrap text-slate-700 hover:underline">
                         {u.phone}
                       </a>
@@ -122,14 +112,12 @@ export default function AdminUsersPage() {
                       <span className="text-slate-400">—</span>
                     )}
                   </td>
-                  <td className={`${cellClass} text-slate-600`}>
-                    {u.isSuperAdmin ? 'Platform admin' : [...new Set(u.memberships.map((m) => m.role.name))].join(', ') || '—'}
+                  <td className={`${cellClass} whitespace-nowrap text-slate-500`}>
+                    <div>{formatDay(u.createdAt)}</div>
+                    <div className="text-xs text-slate-400">
+                      {new Date(u.createdAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                    </div>
                   </td>
-                  <td className={cellClass}>
-                    <StatusChip status={u.status} label={u.status === 'SUSPENDED' ? 'Deactivated' : undefined} />
-                  </td>
-                  <td className={`${cellClass} whitespace-nowrap text-slate-500`}>{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Never'}</td>
-                  <td className={`${cellClass} whitespace-nowrap text-slate-500`}>{formatDay(u.createdAt)}</td>
                   <td className={`${cellClass} whitespace-nowrap font-medium text-slate-700`}>{formatBuildTime(u.signupSeconds)}</td>
                   <td className={`${cellClass} whitespace-nowrap text-right`}>
                     {!u.isSuperAdmin && (
