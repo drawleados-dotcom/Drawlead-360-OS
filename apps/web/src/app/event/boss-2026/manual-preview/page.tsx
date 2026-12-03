@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { ApiError, apiGlobal, clearFramedSession } from '@/lib/api';
-import { BOSS_EVENT, DisplayItem, EVENT_API, QUEUE_LABEL, QueueStatus, deviceId } from '@/lib/events';
+import { BOSS_EVENT, DisplayItem, EVENT_API, deviceId } from '@/lib/events';
 import { PreviewFrame, StaffSignIn, isStaffAuthError } from '@/components/event-screen';
 import { cn } from '@/lib/cn';
 
@@ -18,7 +18,6 @@ export default function ManualPreviewPage() {
   const [device, setDevice] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [item, setItem] = useState<DisplayItem | null>(null);
-  const [status, setStatus] = useState<{ queue: QueueStatus; shown: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [needsSignIn, setNeedsSignIn] = useState(false);
@@ -38,7 +37,6 @@ export default function ManualPreviewPage() {
       });
       clearFramedSession();
       setItem(next);
-      setStatus({ queue: next.queueStatus, shown: false });
       setCode('');
     } catch (err) {
       if (isStaffAuthError(err)) setNeedsSignIn(true);
@@ -48,17 +46,9 @@ export default function ManualPreviewPage() {
     }
   }
 
-  function close() {
-    if (item) void apiGlobal(`${EVENT_API}/previews/${item.preview.id}/ended`, { method: 'POST' }).catch(() => undefined);
-    clearFramedSession();
-    setItem(null);
-    setStatus(null);
-  }
-
   const onReady = useCallback(() => {
     if (!item) return;
-    apiGlobal<{ queueStatus: QueueStatus }>(`${EVENT_API}/previews/${item.preview.id}/started`, { method: 'POST' })
-      .then((r) => setStatus({ queue: r.queueStatus, shown: true }))
+    void apiGlobal(`${EVENT_API}/previews/${item.preview.id}/started`, { method: 'POST' })
       .catch(() => undefined);
   }, [item]);
 
@@ -70,7 +60,6 @@ export default function ManualPreviewPage() {
       );
       setError(`${item.code}: ${reason}`);
       setItem(null);
-      setStatus(null);
     },
     [item],
   );
@@ -124,30 +113,6 @@ export default function ManualPreviewPage() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-slate-100">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-b border-slate-200 bg-white px-4 py-2.5">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-slate-900">
-            {item.code} · {item.businessName}
-            <span className="font-normal text-slate-500"> · {item.customerName} · {item.industry}</span>
-          </p>
-          <p className="text-xs text-slate-500">
-            {!status?.shown
-              ? 'Opening…'
-              : status.queue === 'MANUALLY_SERVED'
-                ? 'Manually served: removed from the automatic queue'
-                : `${QUEUE_LABEL[status.queue]}: the automatic queue is unchanged`}
-          </p>
-        </div>
-        {form}
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Close preview"
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          <X className="h-4 w-4" /> Close
-        </button>
-      </header>
       {error && <p className="bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
       <div className="flex-1">
         <PreviewFrame
