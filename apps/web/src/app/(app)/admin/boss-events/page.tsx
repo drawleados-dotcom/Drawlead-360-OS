@@ -16,6 +16,7 @@ const TABS = [
   { key: 'queue', label: 'Automatic Queue' },
   { key: 'page', label: 'Registration Page' },
   { key: 'users', label: 'Users' },
+  { key: 'demo-users', label: "Demo User's" },
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
@@ -72,6 +73,7 @@ export default function BossEventPage() {
       {tab === 'queue' && <AutoQueueTab />}
       {tab === 'page' && <RegistrationPageTab page={page} onSaved={setPage} />}
       {tab === 'users' && <UsersTable />}
+      {tab === 'demo-users' && <div className="min-h-[200px] rounded-xl border border-slate-200 bg-white" />}
     </div>
   );
 }
