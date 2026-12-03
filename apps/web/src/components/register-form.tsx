@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
 import { SessionResponse, secondsSince } from '@/lib/types';
@@ -229,14 +228,7 @@ export function RegisterForm({ footer }: { footer?: React.ReactNode } = {}) {
         </Button>
       </form>
 
-      {footer ?? (
-        <p className="mt-6 text-center text-sm text-slate-500">
-          Already have an account?{' '}
-          <Link href="/signin" className="font-medium text-brand-600 hover:underline">
-            Sign in
-          </Link>
-        </p>
-      )}
+      {footer}
     </div>
   );
 }

@@ -34,7 +34,7 @@ interface SessionState {
   isPortalOnly: boolean;
   setActiveBusiness: (id: string) => Promise<void>;
   refresh: () => Promise<void>;
-  /** Signs out, then navigates to `redirectTo` (default /signin). */
+  /** Signs out, then navigates to `redirectTo` (default: the main page). */
   logout: (redirectTo?: string) => Promise<void>;
 }
 
@@ -106,7 +106,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [loadContext],
   );
 
-  const logout = useCallback(async (redirectTo = '/signin') => {
+  const logout = useCallback(async (redirectTo = '/') => {
     const refreshToken = tokens.refresh();
     if (refreshToken) {
       try {
@@ -118,7 +118,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     tokens.clear();
     activeBusiness.clear();
     // Hard navigation: clearing `user` client-side would trip the (app) layout's
-    // auth guard, which replaces the route with /signin and overrides redirectTo.
+    // auth guard, which replaces the route and overrides redirectTo.
     window.location.assign(redirectTo);
   }, []);
 

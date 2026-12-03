@@ -61,7 +61,7 @@ export function PreviewFrame({
   function onLoad() {
     try {
       const path = frame.current?.contentWindow?.location.pathname ?? '';
-      if (path === '/' || path.startsWith('/signin') || path.startsWith('/superadmin')) frame.current!.src = link;
+      if (path === '/' || path.startsWith('/superadmin')) frame.current!.src = link;
     } catch {
       /* not readable: leave it */
     }

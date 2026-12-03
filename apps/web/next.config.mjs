@@ -6,8 +6,10 @@ const nextConfig = {
   async redirects() {
     return [
       { source: '/Home', destination: '/', permanent: true },
-      { source: '/Landingpage', destination: '/signin', permanent: true },
-      { source: '/Login', destination: '/signin', permanent: true },
+      { source: '/Landingpage', destination: '/', permanent: true },
+      { source: '/Login', destination: '/', permanent: true },
+      // The sign-in page was removed; old links and bookmarks land on the main page.
+      { source: '/signin', destination: '/', permanent: false },
     ];
   },
   // Production deploys (deploy/build.sh sets DEPLOY_BUILD=1 and builds with

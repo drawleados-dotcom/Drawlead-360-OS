@@ -55,9 +55,9 @@ function AppFrame({ children }: { children: React.ReactNode }) {
   const demoReady = useSampleData(user?.id, activeBusinessId);
 
   useEffect(() => {
-    // Signed-out visits to the Super Admin area go to its own sign-in page.
+    // Signed-out visits go to the main page; the Super Admin area goes to its own sign-in page.
     if (ready && !user) {
-      router.replace(pathname.startsWith('/admin') ? '/superadmin' : '/signin');
+      router.replace(pathname.startsWith('/admin') ? '/superadmin' : '/');
     }
   }, [ready, user, router, pathname]);
 
