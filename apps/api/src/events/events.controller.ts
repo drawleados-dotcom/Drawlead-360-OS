@@ -1,0 +1,148 @@
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { CurrentUser, Public } from '../common/decorators';
+import { AuthUser, RequestWithUser, requestMeta } from '../common/types';
+import { QuickWorkspaceDto } from '../auth/auth.dto';
+import { AdminListQuery } from '../admin/admin.dto';
+import { SuperAdminGuard } from '../admin/super-admin.guard';
+import { PlatformCan } from '../admin/platform-access';
+import { EventsService } from './events.service';
+import {
+  DeviceDto,
+  OpenPreviewDto,
+  PreviewFailedDto,
+  PreviewSessionDto,
+  RegistrationRefDto,
+  ReleaseDto,
+} from './events.dto';
+
+const ID = new ParseUUIDPipe();
+
+/** Open to visitors: the registration tablet and the preview link sent on WhatsApp. */
+@ApiTags('events')
+@Controller('events/:eventKey')
+export class EventsPublicController {
+  constructor(private readonly events: EventsService) {}
+
+  /** Tablet: creates the visitor's workspace, numbers it and queues it. Returns no session. */
+  @Public()
+  @Post('registrations')
+  register(@Param('eventKey') eventKey: string, @Body() dto: QuickWorkspaceDto, @Req() req: RequestWithUser) {
+    return this.events.register(eventKey, dto, requestMeta(req));
+  }
+
+  /** Preview link (/{event}/{industry}/{customer}/{code}?k=…): a session for that customer's workspace. */
+  @Public()
+  @Post('preview-session')
+  @HttpCode(200)
+  previewSession(@Param('eventKey') eventKey: string, @Body() dto: PreviewSessionDto, @Req() req: RequestWithUser) {
+    return this.events.previewSession(eventKey, dto, requestMeta(req));
+  }
+}
+
+/**
+ * Event screens (main display, manual-preview laptop) and Super Admin event
+ * management. The screens run signed in as a platform Super Admin whose role
+ * can manage customers; reading registrations and the queue needs only "view".
+ */
+@ApiTags('events')
+@ApiBearerAuth()
+@Controller('events/:eventKey')
+@UseGuards(SuperAdminGuard)
+@PlatformCan('customers')
+export class EventsStaffController {
+  constructor(private readonly events: EventsService) {}
+
+  // ── Main display ──
+  @Post('display/sync')
+  @HttpCode(200)
+  sync(@Param('eventKey') eventKey: string, @Body() dto: DeviceDto) {
+    return this.events.sync(eventKey, dto.deviceId);
+  }
+
+  @Post('display/whatsapp-click')
+  @HttpCode(200)
+  whatsappClick(@Param('eventKey') eventKey: string, @Body() dto: RegistrationRefDto) {
+    return this.events.whatsappClicked(eventKey, dto.registrationId, dto.deviceId);
+  }
+
+  @Post('display/release')
+  @HttpCode(200)
+  release(@Param('eventKey') eventKey: string, @Body() dto: ReleaseDto) {
+    return this.events.release(eventKey, dto);
+  }
+
+  // ── Previews ──
+  @Post('manual-preview')
+  @HttpCode(200)
+  manualPreview(@Param('eventKey') eventKey: string, @Body() dto: OpenPreviewDto) {
+    return this.events.openPreview(eventKey, dto, 'MANUAL');
+  }
+
+  @Post('admin-preview')
+  @HttpCode(200)
+  adminPreview(@Param('eventKey') eventKey: string, @Body() dto: OpenPreviewDto, @CurrentUser() user: AuthUser) {
+    return this.events.openPreview(eventKey, dto, 'ADMIN', user.id);
+  }
+
+  @Post('previews/:id/started')
+  @HttpCode(200)
+  previewStarted(@Param('eventKey') eventKey: string, @Param('id', ID) id: string) {
+    return this.events.previewStarted(eventKey, id);
+  }
+
+  @Post('previews/:id/ended')
+  @HttpCode(200)
+  previewEnded(@Param('eventKey') eventKey: string, @Param('id', ID) id: string) {
+    return this.events.previewEnded(eventKey, id);
+  }
+
+  @Post('previews/:id/failed')
+  @HttpCode(200)
+  previewFailed(@Param('eventKey') eventKey: string, @Param('id', ID) id: string, @Body() dto: PreviewFailedDto) {
+    return this.events.previewFailed(eventKey, id, dto.reason);
+  }
+
+  // ── Super Admin: registrations, queue, analytics ──
+  @Get('registrations')
+  @PlatformCan('view')
+  list(@Param('eventKey') eventKey: string, @Query() q: AdminListQuery) {
+    return this.events.list(eventKey, q);
+  }
+
+  @Get('registrations/:code')
+  @PlatformCan('view')
+  detail(@Param('eventKey') eventKey: string, @Param('code') code: string) {
+    return this.events.detail(eventKey, code);
+  }
+
+  @Get('queue')
+  @PlatformCan('view')
+  queue(@Param('eventKey') eventKey: string) {
+    return this.events.queue(eventKey);
+  }
+
+  @Post('registrations/:code/release')
+  @HttpCode(200)
+  adminRelease(@Param('eventKey') eventKey: string, @Param('code') code: string, @CurrentUser() user: AuthUser) {
+    return this.events.adminRelease(eventKey, code, user.id);
+  }
+
+  @Post('registrations/:code/skip')
+  @HttpCode(200)
+  skip(@Param('eventKey') eventKey: string, @Param('code') code: string, @CurrentUser() user: AuthUser) {
+    return this.events.adminSkip(eventKey, code, user.id);
+  }
+
+  @Post('registrations/:code/requeue')
+  @HttpCode(200)
+  requeue(@Param('eventKey') eventKey: string, @Param('code') code: string, @CurrentUser() user: AuthUser) {
+    return this.events.adminRequeue(eventKey, code, user.id);
+  }
+
+  @Post('registrations/:code/whatsapp/retry')
+  @HttpCode(200)
+  retryWhatsapp(@Param('eventKey') eventKey: string, @Param('code') code: string, @CurrentUser() user: AuthUser) {
+    return this.events.retryWhatsapp(eventKey, code, user.id);
+  }
+}

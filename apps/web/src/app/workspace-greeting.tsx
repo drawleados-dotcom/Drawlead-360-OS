@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Star } from 'lucide-react';
+import { Check, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Glows, Underlined } from './page-decor';
 
@@ -68,6 +68,75 @@ export function WorkspaceGreeting({
             {leaving ? 'Opening your Workspace…' : 'Explore your Workspace in the big screen'}
           </button>
           {!leaving && <Countdown />}
+        </section>
+      </div>
+    </dialog>
+  );
+}
+
+/** Seconds the exhibition tablet shows "Ready" before it is back on the registration page. */
+const EVENT_RESET_SECONDS = 5;
+
+/**
+ * Exhibition tablet, after a visitor registers: a success animation and their
+ * registration number, then back to the registration page by itself. It
+ * never opens the visitor's Business OS here: that is on the big screen.
+ */
+export function EventReady({ code, businessName, onDone }: { code: string; businessName: string; onDone: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [left, setLeft] = useState(EVENT_RESET_SECONDS);
+  const done = useRef(onDone);
+  done.current = onDone;
+
+  useEffect(() => {
+    const el = dialog.current;
+    el?.showModal();
+    return () => el?.close();
+  }, []);
+
+  useEffect(() => {
+    const tick = setInterval(() => setLeft((n) => Math.max(1, n - 1)), 1000);
+    const reset = setTimeout(() => done.current(), EVENT_RESET_SECONDS * 1000);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(reset);
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="event-ready-title"
+      onCancel={(e) => e.preventDefault()}
+      className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-white p-0 text-center text-slate-900"
+    >
+      <div className="relative flex min-h-full flex-col overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4">
+        <Glows />
+        <Balloons />
+        <MiniStars />
+        <Stars />
+
+        <section className="relative flex flex-1 flex-col items-center justify-center py-12">
+          <div className="relative flex h-28 w-28 items-center justify-center sm:h-36 sm:w-36">
+            <span aria-hidden className="absolute inset-0 rounded-full bg-emerald-400/40 motion-safe:animate-ping" />
+            <span className="relative flex h-full w-full items-center justify-center rounded-full bg-emerald-500 text-white shadow-xl shadow-emerald-500/30 motion-safe:animate-float">
+              <Check className="h-14 w-14 sm:h-20 sm:w-20" strokeWidth={3} />
+            </span>
+          </div>
+          <h1
+            id="event-ready-title"
+            className="mt-10 text-balance text-[32px] font-semibold leading-tight tracking-tight text-drawlead-dark sm:text-5xl"
+          >
+            Your Business OS Overview <Underlined>Is Ready!</Underlined>
+          </h1>
+          <p className="mt-6 text-xl font-medium text-slate-600 sm:text-2xl">Explore Your OS on the Big Screen.</p>
+          <dl className="mt-10 w-full max-w-2xl space-y-6">
+            <Detail label="Business Name" value={businessName} />
+            <Detail label="Registration Number" value={code} />
+          </dl>
+          <p aria-live="polite" className="mt-10 text-base font-medium tabular-nums text-slate-500">
+            Next registration in {left}s
+          </p>
         </section>
       </div>
     </dialog>

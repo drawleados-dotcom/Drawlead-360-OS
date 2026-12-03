@@ -31,6 +31,7 @@ import { TechOsModule } from './tech/tech.module';
 import { PrintOsModule } from './print/print.module';
 import { ConsultingOsModule } from './consulting/consulting.module';
 import { TrainingOsModule } from './training/training.module';
+import { EventsModule } from './events/events.module';
 import { HealthController } from './health/health.controller';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 
@@ -71,6 +72,7 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard';
     TechOsModule,
     PrintOsModule,
     ConsultingOsModule,
+    EventsModule,
   ],
   controllers: [HealthController],
   providers: [

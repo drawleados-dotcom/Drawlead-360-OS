@@ -60,28 +60,61 @@ export class AuthService {
    * refresh token only and cannot use the login form until given credentials.
    */
   async quickWorkspace(dto: QuickWorkspaceDto, meta: RequestMeta) {
+    return this.createWorkspace(this.quickWorkspaceInput(dto), meta, {
+      source: 'main-page',
+      ...(dto.customIndustry && { customIndustry: dto.customIndustry }),
+    });
+  }
+
+  /**
+   * The same workspace as quickWorkspace, without a session: for an exhibition
+   * tablet that registers visitors one after another and must never stay signed
+   * in as any of them. The session is issued later with sessionForUser.
+   */
+  async provisionQuickWorkspace(dto: QuickWorkspaceDto, meta: RequestMeta, auditMetadata: Prisma.InputJsonObject) {
+    return this.provisionWorkspace(this.quickWorkspaceInput(dto), meta, {
+      ...auditMetadata,
+      ...(dto.customIndustry && { customIndustry: dto.customIndustry }),
+    });
+  }
+
+  /** A fresh session for an active user (exhibition preview links); never for a Super Admin. */
+  async sessionForUser(userId: string, meta: RequestMeta) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.status !== 'ACTIVE' || user.isSuperAdmin) {
+      throw new ForbiddenException('This workspace is not available');
+    }
+    return this.issueSession(user, meta);
+  }
+
+  /** Popup fields as a registration: placeholder email, unknown random password. */
+  private quickWorkspaceInput(dto: QuickWorkspaceDto): RegisterDto {
     const [firstName, ...rest] = dto.name.split(/\s+/);
-    return this.createWorkspace(
-      {
-        email: `${dto.phone}.${randomBytes(8).toString('hex')}${NO_LOGIN_DOMAIN}`,
-        password: randomBytes(32).toString('base64url'),
-        firstName,
-        lastName: rest.join(' '),
-        phone: dto.phone,
-        accountName: dto.businessName,
-        businessName: dto.businessName,
-        industryKey: dto.industryKey,
-        buildSeconds: dto.buildSeconds,
-      },
-      meta,
-      {
-        source: 'main-page',
-        ...(dto.customIndustry && { customIndustry: dto.customIndustry }),
-      },
-    );
+    return {
+      email: `${dto.phone}.${randomBytes(8).toString('hex')}${NO_LOGIN_DOMAIN}`,
+      password: randomBytes(32).toString('base64url'),
+      firstName,
+      lastName: rest.join(' '),
+      phone: dto.phone,
+      accountName: dto.businessName,
+      businessName: dto.businessName,
+      industryKey: dto.industryKey,
+      buildSeconds: dto.buildSeconds,
+    };
   }
 
   private async createWorkspace(
+    dto: RegisterDto,
+    meta: RequestMeta,
+    auditMetadata?: Prisma.InputJsonObject,
+  ) {
+    const { user, business } = await this.provisionWorkspace(dto, meta, auditMetadata);
+    const session = await this.issueSession(user, meta);
+    return { ...session, defaultBusinessId: business.id };
+  }
+
+  /** User, account, owner membership and first business, in one transaction, then audited. */
+  private async provisionWorkspace(
     dto: RegisterDto,
     meta: RequestMeta,
     auditMetadata?: Prisma.InputJsonObject,
@@ -155,8 +188,7 @@ export class AuthService {
       userAgent: meta.userAgent,
     });
 
-    const session = await this.issueSession(user, meta);
-    return { ...session, defaultBusinessId: business.id };
+    return { user, account, business };
   }
 
   async login(dto: LoginDto, meta: RequestMeta) {

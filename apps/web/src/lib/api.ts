@@ -8,8 +8,18 @@ const REFRESH_KEY = 'dl_refresh';
 const BUSINESS_KEY = 'dl_business';
 
 // ── Token / active-business storage (client only) ────────────────────────────
+/**
+ * Inside an iframe (an event screen showing a customer's Business OS) the
+ * session lives in the tab's sessionStorage, so it never replaces the staff
+ * session of the page around it, and it ends when the screen's tab closes.
+ */
 function store(): Storage | null {
-  return typeof window === 'undefined' ? null : window.localStorage;
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.self !== window.top ? window.sessionStorage : window.localStorage;
+  } catch {
+    return window.sessionStorage; // a cross-origin parent: treat as framed
+  }
 }
 
 export const tokens = {
@@ -24,6 +34,15 @@ export const tokens = {
     store()?.removeItem(REFRESH_KEY);
   },
 };
+
+/** Event screens: forget the customer session their preview iframe kept in this tab (see store()). */
+export function clearFramedSession() {
+  try {
+    for (const key of [ACCESS_KEY, REFRESH_KEY, BUSINESS_KEY]) window.sessionStorage.removeItem(key);
+  } catch {
+    /* no storage: nothing kept */
+  }
+}
 
 export const activeBusiness = {
   get: () => store()?.getItem(BUSINESS_KEY) ?? null,

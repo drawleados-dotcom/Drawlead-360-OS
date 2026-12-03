@@ -190,6 +190,7 @@ model User {
   techProjects    TechProjectMember[]
   techTasks       TechTaskAssignee[]
   techComments    TechTaskComment[]
+  eventRegistrations EventRegistration[]
 
   @@index([status])
   @@map("users")
@@ -210,6 +211,140 @@ model RefreshToken {
   @@index([userId])
   @@index([expiresAt])
   @@map("refresh_tokens")
+}
+
+// ── Exhibition events (BNI BOSS 2026) ──────────────────────────────────────
+// Platform-level, no tenant data and no RLS (like "users"). Every row carries
+// its eventKey so one event's registrations never mix with another's.
+
+enum EventQueueStatus {
+  WAITING
+  ACTIVE
+  COMPLETED
+  MANUALLY_SERVED
+  SKIPPED
+}
+
+enum EventPreviewMode {
+  AUTO
+  MANUAL
+  ADMIN
+}
+
+enum EventPreviewStatus {
+  LOADING
+  ACTIVE
+  ENDED
+  FAILED
+}
+
+enum EventWhatsappStatus {
+  NONE
+  PENDING
+  SENDING
+  SENT
+  FAILED
+  NOT_CONFIGURED
+}
+
+// One row per event. Locked FOR UPDATE by every queue change, so registration
+// numbers stay gap-free and only one registration is ever on the main display.
+model EventState {
+  eventKey             String   @id
+  lastSeq              Int      @default(0)
+  activeRegistrationId String?  @unique @db.Uuid
+  updatedAt            DateTime @updatedAt
+
+  @@map("event_states")
+}
+
+model EventRegistration {
+  id               String              @id @default(uuid()) @db.Uuid
+  eventKey         String
+  seq              Int
+  code             String // "BOS-0001"
+  userId           String?             @db.Uuid
+  accountId        String?             @db.Uuid
+  businessId       String?             @db.Uuid
+  customerName     String
+  phone            String
+  email            String?
+  businessName     String
+  industryKey      String?
+  industryLabel    String
+  industrySlug     String
+  customerSlug     String
+  source           String // "tablet"
+  previewPath      String // "/boss-2026/construction/abc-builders/BOS-0001"
+  accessKey        String              @unique // secret for the link sent on WhatsApp
+  urlStatus        String              @default("GENERATED")
+  startedAt        DateTime? // form opened (submittedAt - formSeconds)
+  submittedAt      DateTime
+  formSeconds      Int?
+  osStartedAt      DateTime?
+  osCompletedAt    DateTime?
+  urlGeneratedAt   DateTime?
+  queueStatus      EventQueueStatus    @default(WAITING)
+  queuedAt         DateTime?
+  activeAt         DateTime?
+  activeDeviceId   String?
+  completedAt      DateTime?
+  manuallyServedAt DateTime?
+  skippedAt        DateTime?
+  autoSkippedAt    DateTime? // the automatic queue passed over it (manually served)
+  waStatus         EventWhatsappStatus @default(NONE)
+  waNumber         String?
+  waClickedAt      DateTime?
+  waRequestedAt    DateTime?
+  waSentAt         DateTime?
+  waAttempts       Int                 @default(0)
+  waLastError      String?
+  waMessageId      String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  user       User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  previews   EventPreview[]
+  activities EventActivity[]
+
+  @@unique([eventKey, seq])
+  @@unique([eventKey, code])
+  @@index([eventKey, queueStatus, seq])
+  @@index([userId])
+  @@map("event_registrations")
+}
+
+model EventPreview {
+  id              String             @id @default(uuid()) @db.Uuid
+  registrationId  String             @db.Uuid
+  mode            EventPreviewMode
+  status          EventPreviewStatus @default(LOADING)
+  deviceId        String?
+  requestedAt     DateTime           @default(now())
+  startedAt       DateTime?
+  endedAt         DateTime?
+  durationSeconds Int?
+  failureReason   String?
+
+  registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@index([registrationId, requestedAt])
+  @@map("event_previews")
+}
+
+model EventActivity {
+  id             String   @id @default(uuid()) @db.Uuid
+  seq            Int      @default(autoincrement()) // insertion order, for entries with the same timestamp
+  registrationId String   @db.Uuid
+  type           String // "REGISTRATION_SUBMITTED", "QUEUE_RELEASED", ...
+  at             DateTime @default(now())
+  deviceId       String?
+  data           Json?
+
+  registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+
+  @@index([registrationId, at])
+  @@map("event_activities")
 }
 
 // Platform analytics: one row per landing-page visit (anonymous, no tenant).

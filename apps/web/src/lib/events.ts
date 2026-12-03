@@ -1,0 +1,171 @@
+// Exhibition events (BNI BOSS 2026): shared types and helpers for the tablet,
+// the event screens and Super Admin. Queue state always comes from the API.
+
+export const BOSS_EVENT = { key: 'boss-2026', name: 'BNI BOSS 2026', codePrefix: 'BOS' } as const;
+export const EVENT_API = `/events/${BOSS_EVENT.key}`;
+
+export type QueueStatus = 'WAITING' | 'ACTIVE' | 'COMPLETED' | 'MANUALLY_SERVED' | 'SKIPPED';
+export type PreviewMode = 'AUTO' | 'MANUAL' | 'ADMIN';
+export type PreviewStatus = 'LOADING' | 'ACTIVE' | 'ENDED' | 'FAILED';
+export type WhatsappStatus = 'NONE' | 'PENDING' | 'SENDING' | 'SENT' | 'FAILED' | 'NOT_CONFIGURED';
+
+export interface EventRegistered {
+  code: string;
+  customerName: string;
+  businessName: string;
+  industry: string;
+}
+
+/** A registration as an event screen sees it (no contact details). */
+export interface DisplayItem {
+  registrationId: string;
+  code: string;
+  customerName: string;
+  businessName: string;
+  industry: string;
+  queueStatus: QueueStatus;
+  previewUrl: string;
+  /** Same-origin path with the link key, for the preview iframe. */
+  previewLink: string;
+  preview: { id: string; mode: PreviewMode; status: PreviewStatus; startedAt: string | null };
+}
+
+export interface DisplaySync {
+  event: { key: string; name: string };
+  current: DisplayItem | null;
+  waitingCount: number;
+  upNext: string[];
+}
+
+export interface EventRegistration {
+  id: string;
+  eventKey: string;
+  seq: number;
+  code: string;
+  customerName: string;
+  phone: string;
+  email: string | null;
+  businessName: string;
+  industryKey: string | null;
+  industryLabel: string;
+  industrySlug: string;
+  source: string;
+  previewPath: string;
+  previewUrl: string;
+  previewLink: string;
+  urlStatus: string;
+  startedAt: string | null;
+  submittedAt: string;
+  formSeconds: number | null;
+  osStartedAt: string | null;
+  osCompletedAt: string | null;
+  osGenerationMs: number | null;
+  urlGeneratedAt: string | null;
+  queueStatus: QueueStatus;
+  queuedAt: string | null;
+  activeAt: string | null;
+  activeDeviceId: string | null;
+  completedAt: string | null;
+  manuallyServedAt: string | null;
+  skippedAt: string | null;
+  autoSkippedAt: string | null;
+  waStatus: WhatsappStatus;
+  waNumber: string | null;
+  waClickedAt: string | null;
+  waRequestedAt: string | null;
+  waSentAt: string | null;
+  waAttempts: number;
+  waLastError: string | null;
+  createdAt: string;
+  queuePosition?: number | null;
+}
+
+export interface EventPreviewRecord {
+  id: string;
+  mode: PreviewMode;
+  status: PreviewStatus;
+  deviceId: string | null;
+  requestedAt: string;
+  startedAt: string | null;
+  endedAt: string | null;
+  durationSeconds: number | null;
+  failureReason: string | null;
+}
+
+export interface EventActivityRecord {
+  id: string;
+  type: string;
+  at: string;
+  deviceId: string | null;
+  data: Record<string, unknown> | null;
+}
+
+export interface EventRegistrationDetail extends EventRegistration {
+  previews: EventPreviewRecord[];
+  activities: EventActivityRecord[];
+}
+
+export interface EventQueue {
+  event: { key: string; name: string };
+  counts: Record<QueueStatus, number>;
+  active: (EventRegistration & { preview: EventPreviewRecord | null }) | null;
+  next: EventRegistration | null;
+  waiting: EventRegistration[];
+  completed: EventRegistration[];
+  manuallyServed: EventRegistration[];
+  skipped: EventRegistration[];
+}
+
+/** Stable id for this browser as an event screen, e.g. "live-display-3f9a1c". */
+export function deviceId(kind: 'live-display' | 'manual-preview' | 'super-admin'): string {
+  const key = `dl_event_device_${kind}`;
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) return saved;
+    const id = `${kind}-${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem(key, id);
+    return id;
+  } catch {
+    return `${kind}-anon`;
+  }
+}
+
+/** Message the preview page posts to the event screen around it. */
+export type PreviewMessage = { type: 'dl-event-preview'; ok: true } | { type: 'dl-event-preview'; ok: false; error: string };
+
+/** Mirrors the API: ten-digit Indian mobile, or + and 8 to 15 digits. */
+export function validWhatsapp(input: string): boolean {
+  const text = input.trim();
+  if (/[^\d\s()+-]/.test(text)) return false;
+  const digits = text.replace(/\D/g, '');
+  if (text.startsWith('+')) return digits.length >= 8 && digits.length <= 15 && digits[0] !== '0';
+  return /^[6-9]\d{9}$/.test(digits) || /^91[6-9]\d{9}$/.test(digits);
+}
+
+export const QUEUE_LABEL: Record<QueueStatus, string> = {
+  WAITING: 'Waiting',
+  ACTIVE: 'On main display',
+  COMPLETED: 'Completed',
+  MANUALLY_SERVED: 'Manually served',
+  SKIPPED: 'Skipped',
+};
+
+export const WHATSAPP_LABEL: Record<WhatsappStatus, string> = {
+  NONE: '—',
+  PENDING: 'Queued',
+  SENDING: 'Sending',
+  SENT: 'Sent',
+  FAILED: 'Failed',
+  NOT_CONFIGURED: 'Not configured',
+};
+
+export function formatClock(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+export function formatSeconds(s: number | null | undefined): string {
+  if (s === null || s === undefined) return '—';
+  if (s < 60) return `${s}s`;
+  return `${Math.floor(s / 60)}m ${s % 60}s`;
+}

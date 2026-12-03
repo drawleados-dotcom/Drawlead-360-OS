@@ -1,0 +1,280 @@
+'use client';
+
+import { useState } from 'react';
+import { RotateCw } from 'lucide-react';
+import { apiGlobal } from '@/lib/api';
+import {
+  EVENT_API,
+  EventActivityRecord,
+  EventRegistrationDetail,
+  QUEUE_LABEL,
+  WHATSAPP_LABEL,
+  formatClock,
+  formatSeconds,
+} from '@/lib/events';
+import { Button, Modal } from '@/components/ui';
+import { Facts, StatusChip, formatDateTime, useRecord } from '../admin-kit';
+import { AdminPreview } from './admin-preview';
+import { CopyUrl } from './copy-url';
+
+/** Chip colours by queue status (admin-kit tones). */
+export const QUEUE_TONE: Record<string, string> = {
+  WAITING: 'PENDING',
+  ACTIVE: 'TRIAL',
+  COMPLETED: 'ACTIVE',
+  MANUALLY_SERVED: 'ONBOARDING',
+  SKIPPED: 'ARCHIVED',
+};
+
+const ACTIVITY: Record<string, string> = {
+  REGISTRATION_STARTED: 'Registration started',
+  REGISTRATION_SUBMITTED: 'Registration submitted',
+  OS_GENERATION_STARTED: 'OS overview generation started',
+  OS_GENERATED: 'OS overview generated',
+  URL_GENERATED: 'Unique URL generated',
+  QUEUED: 'Added to automatic queue',
+  AUTO_SELECTED: 'Selected for the main display',
+  AUTO_PREVIEW_STARTED: 'Main display preview started',
+  AUTO_PREVIEW_ENDED: 'Main display preview ended',
+  MANUALLY_SELECTED: 'Manually selected',
+  MANUAL_PREVIEW_STARTED: 'Manual preview started',
+  MANUAL_PREVIEW_ENDED: 'Manual preview ended',
+  MARKED_MANUALLY_SERVED: 'Manually served: left the automatic queue',
+  ADMIN_PREVIEW_OPENED: 'Opened by Super Admin',
+  ADMIN_PREVIEW_STARTED: 'Super Admin preview started',
+  ADMIN_PREVIEW_ENDED: 'Super Admin preview ended',
+  PREVIEW_CANCELLED: 'Preview closed before it loaded',
+  PREVIEW_FAILED: 'Preview failed to load',
+  SKIPPED_BY_AUTO_QUEUE: 'Passed over by the automatic queue',
+  SKIPPED_BY_ADMIN: 'Skipped by Super Admin',
+  REQUEUED_BY_ADMIN: 'Returned to the queue by Super Admin',
+  RELEASED_BY_ADMIN: 'Released from the main display by Super Admin',
+  WHATSAPP_CLICKED: 'WhatsApp button clicked',
+  WHATSAPP_NUMBER_CONFIRMED: 'WhatsApp number confirmed',
+  QUEUE_RELEASED: 'Released from the main display',
+  WHATSAPP_REQUESTED: 'WhatsApp message requested',
+  WHATSAPP_SENT: 'WhatsApp message sent',
+  WHATSAPP_FAILED: 'WhatsApp message failed',
+  WHATSAPP_NOT_CONFIGURED: 'WhatsApp not configured: not sent',
+  WHATSAPP_RETRY_REQUESTED: 'WhatsApp retry requested',
+  LINK_OPENED: 'Preview link opened by the customer',
+};
+
+/** Short detail for a timeline entry, from its recorded data. */
+function detail(a: EventActivityRecord): string | null {
+  const d = a.data ?? {};
+  const parts: string[] = [];
+  if (typeof d.formSeconds === 'number') parts.push(`form took ${formatSeconds(d.formSeconds)}`);
+  if (typeof d.durationMs === 'number') parts.push(`${(d.durationMs / 1000).toFixed(1)}s`);
+  if (typeof d.position === 'number') parts.push(`queue position ${d.position}`);
+  if (typeof d.waitedSeconds === 'number') parts.push(`waited ${formatSeconds(d.waitedSeconds)}`);
+  if (typeof d.durationSeconds === 'number') parts.push(`viewed ${formatSeconds(d.durationSeconds)}`);
+  if (typeof d.number === 'string') parts.push(d.number);
+  if (typeof d.attempt === 'number') parts.push(`attempt ${d.attempt}`);
+  if (typeof d.error === 'string') parts.push(d.error);
+  if (typeof d.reason === 'string') parts.push(d.reason);
+  if (typeof d.nextCode === 'string') parts.push(`showed ${d.nextCode}`);
+  if (typeof d.nextRetrySeconds === 'number') parts.push(`auto retry in ${d.nextRetrySeconds}s`);
+  if (a.deviceId) parts.push(a.deviceId);
+  return parts.length ? parts.join(' · ') : null;
+}
+
+function since(from: string | null, to: string | null) {
+  if (!from || !to) return null;
+  return formatSeconds(Math.round((new Date(to).getTime() - new Date(from).getTime()) / 1000));
+}
+
+/** Everything recorded for one registration, with its activity timeline. */
+export function RegistrationModal({ code, onClose, onChanged }: { code: string | null; onClose: () => void; onChanged?: () => void }) {
+  const { data: r, error, reload } = useRecord<EventRegistrationDetail>(code ? `${EVENT_API}/registrations/${code}` : null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+
+  async function act(path: string) {
+    if (!r) return;
+    setBusy(path);
+    setActionError(null);
+    try {
+      await apiGlobal(`${EVENT_API}/registrations/${r.code}/${path}`, { method: 'POST' });
+      reload();
+      onChanged?.();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Action failed');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const viewed = r?.previews.reduce((sum, p) => sum + (p.durationSeconds ?? 0), 0) ?? 0;
+
+  return (
+    <>
+      <Modal
+        open={!!code}
+        onClose={onClose}
+        size="lg"
+        title={r ? `${r.code} · ${r.businessName}` : code ?? ''}
+        footer={
+          r && (
+            <>
+              {r.queueStatus === 'WAITING' && (
+                <Button variant="secondary" disabled={!!busy} onClick={() => void act('skip')}>
+                  Skip in queue
+                </Button>
+              )}
+              {r.queueStatus === 'SKIPPED' && (
+                <Button variant="secondary" disabled={!!busy} onClick={() => void act('requeue')}>
+                  Return to queue
+                </Button>
+              )}
+              {r.queueStatus === 'ACTIVE' && (
+                <Button variant="secondary" disabled={!!busy} onClick={() => void act('release')}>
+                  Release main display
+                </Button>
+              )}
+              {r.waNumber && r.waStatus !== 'SENT' && r.waStatus !== 'SENDING' && (
+                <Button variant="secondary" disabled={!!busy} onClick={() => void act('whatsapp/retry')}>
+                  <RotateCw className="mr-1.5 h-4 w-4" /> Retry WhatsApp
+                </Button>
+              )}
+              <Button onClick={() => setPreviewing(true)}>Open preview</Button>
+            </>
+          )
+        }
+      >
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        {!r && !error && <p className="py-6 text-center text-sm text-slate-400">Loading…</p>}
+        {r && (
+          <div className="space-y-6">
+            {actionError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</p>}
+
+            <Section title="Registration">
+              <Facts
+                items={[
+                  ['Registration ID', r.code],
+                  ['Customer', r.customerName],
+                  ['Phone', r.phone],
+                  ['Email', r.email ?? '—'],
+                  ['Industry', r.industryLabel],
+                  ['Source', r.source === 'tablet' ? 'Event tablet' : r.source],
+                  ['Started', r.startedAt ? formatDateTime(r.startedAt) + ` (${formatClock(r.startedAt)})` : '—'],
+                  ['Submitted', `${formatDateTime(r.submittedAt)} (${formatClock(r.submittedAt)})`],
+                  ['Form completion', formatSeconds(r.formSeconds)],
+                  [
+                    'Queue status',
+                    <span key="q" className="inline-flex flex-wrap items-center gap-1.5">
+                      <StatusChip status={QUEUE_TONE[r.queueStatus]} label={QUEUE_LABEL[r.queueStatus]} />
+                      {r.queuePosition ? <span className="text-xs text-slate-500">position {r.queuePosition}</span> : null}
+                    </span>,
+                  ],
+                ]}
+              />
+            </Section>
+
+            <Section title="URL generation">
+              <Facts
+                items={[
+                  ['Customer URL', <CopyUrl key="u" url={r.previewUrl} />],
+                  ['URL status', r.urlStatus === 'GENERATED' ? 'Generated' : r.urlStatus],
+                  ['URL generated', formatClock(r.urlGeneratedAt)],
+                  ['OS generation start', formatClock(r.osStartedAt)],
+                  ['OS generation complete', formatClock(r.osCompletedAt)],
+                  ['Generation duration', r.osGenerationMs !== null ? `${(r.osGenerationMs / 1000).toFixed(1)}s` : '—'],
+                ]}
+              />
+            </Section>
+
+            <Section title="Preview activity">
+              <Facts
+                items={[
+                  ['Queue entry', formatClock(r.queuedAt)],
+                  ['Manually served', r.manuallyServedAt ? formatClock(r.manuallyServedAt) : 'No'],
+                  ['Main display', r.activeAt ? `${formatClock(r.activeAt)}${r.completedAt ? ` – ${formatClock(r.completedAt)}` : ''}` : '—'],
+                  ['Total viewing time', formatSeconds(viewed)],
+                ]}
+              />
+              {r.previews.length > 0 && (
+                <div className="mt-3 overflow-x-auto rounded-lg border border-slate-100">
+                  <table className="w-full text-xs">
+                    <thead className="bg-slate-50 text-left uppercase tracking-wide text-slate-400">
+                      <tr>
+                        {['Type', 'Screen', 'Start', 'End', 'Viewed', 'Status'].map((h) => (
+                          <th key={h} className="px-3 py-2 font-medium">{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {r.previews.map((p) => (
+                        <tr key={p.id} className="border-t border-slate-50">
+                          <td className="px-3 py-2">{p.mode === 'AUTO' ? 'Automatic' : p.mode === 'MANUAL' ? 'Manual' : 'Super Admin'}</td>
+                          <td className="px-3 py-2 text-slate-500">{p.deviceId ?? '—'}</td>
+                          <td className="px-3 py-2">{formatClock(p.startedAt)}</td>
+                          <td className="px-3 py-2">{formatClock(p.endedAt)}</td>
+                          <td className="px-3 py-2">{formatSeconds(p.durationSeconds)}</td>
+                          <td className="px-3 py-2" title={p.failureReason ?? undefined}>
+                            <StatusChip status={p.status} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Section>
+
+            <Section title="WhatsApp">
+              <Facts
+                items={[
+                  ['Delivery status', <StatusChip key="w" status={r.waStatus === 'SENT' ? 'ACTIVE' : r.waStatus === 'FAILED' ? 'REJECTED' : 'PENDING'} label={WHATSAPP_LABEL[r.waStatus]} />],
+                  ['Confirmed number', r.waNumber ?? '—'],
+                  ['Button clicked', formatClock(r.waClickedAt)],
+                  ['Requested', formatClock(r.waRequestedAt)],
+                  ['Sent', formatClock(r.waSentAt)],
+                  ['Attempts', String(r.waAttempts)],
+                  ['Failure reason', r.waLastError ?? '—'],
+                  ['Click to request', since(r.waClickedAt, r.waRequestedAt) ?? '—'],
+                ]}
+              />
+            </Section>
+
+            <Section title="Activity timeline">
+              <ol className="relative space-y-3 border-l border-slate-200 pl-4">
+                {r.activities.map((a) => {
+                  const d = detail(a);
+                  return (
+                    <li key={a.id} className="text-sm">
+                      <span className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full bg-brand-600" aria-hidden />
+                      <span className="font-mono text-xs tabular-nums text-slate-500">{formatClock(a.at)}</span>
+                      <span className="mx-1.5 text-slate-300">–</span>
+                      <span className="font-medium text-slate-800">{ACTIVITY[a.type] ?? a.type}</span>
+                      {d && <p className="break-words text-xs text-slate-500">{d}</p>}
+                    </li>
+                  );
+                })}
+              </ol>
+            </Section>
+          </div>
+        )}
+      </Modal>
+      {previewing && r && (
+        <AdminPreview
+          code={r.code}
+          onClose={() => {
+            setPreviewing(false);
+            reload();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">{title}</h4>
+      {children}
+    </section>
+  );
+}

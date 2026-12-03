@@ -6,22 +6,37 @@ import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
 import { INDUSTRIES, searchIndustries } from '@/lib/industries';
 import { SessionResponse, secondsSince } from '@/lib/types';
 import { cn } from '@/lib/cn';
-import { WorkspaceGreeting } from './workspace-greeting';
+import type { BOSS_EVENT, EventRegistered } from '@/lib/events';
+import { EventReady, WorkspaceGreeting } from './workspace-greeting';
 
 const FIELD =
   'h-12 w-full rounded-lg border border-slate-300 bg-white px-4 text-base text-slate-900 placeholder:text-slate-500 focus:border-drawlead focus:outline-none focus:ring-2 focus:ring-drawlead-mint';
 
-/** Main-page button. Opening the popup starts the countdown; creating the workspace shows the greeting. */
-export function StartToBuild() {
+type EventKey = typeof BOSS_EVENT.key;
+
+/**
+ * Main-page button. Opening the popup starts the countdown; creating the workspace shows the greeting.
+ * With `event` (the exhibition tablet) the visitor is registered for the event instead: the tablet
+ * gets no session, shows "Ready" with the registration number, and is back to this page in 5 seconds.
+ */
+export function StartToBuild({ event }: { event?: EventKey }) {
   const [open, setOpen] = useState(false);
   const [created, setCreated] = useState<Created | null>(null);
+  const [registered, setRegistered] = useState<EventRegistered | null>(null);
 
   // A refresh brings the greeting back until the visitor goes on to the dashboard.
-  useEffect(() => setCreated(savedGreeting.get()), []);
+  useEffect(() => {
+    if (!event) setCreated(savedGreeting.get());
+  }, [event]);
 
   function onCreated(c: Created) {
     savedGreeting.set(c);
     setCreated(c);
+  }
+
+  function onRegistered(r: EventRegistered) {
+    setOpen(false);
+    setRegistered(r);
   }
 
   return (
@@ -34,8 +49,11 @@ export function StartToBuild() {
         Start to Build
         <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
       </button>
-      {open && !created && <WorkspaceDialog onClose={() => setOpen(false)} onCreated={onCreated} />}
+      {open && !created && (
+        <WorkspaceDialog event={event} onClose={() => setOpen(false)} onCreated={onCreated} onRegistered={onRegistered} />
+      )}
       {created && <WorkspaceGreeting {...created} onExplore={savedGreeting.clear} />}
+      {registered && <EventReady code={registered.code} businessName={registered.businessName} onDone={() => setRegistered(null)} />}
     </>
   );
 }
@@ -69,7 +87,17 @@ const savedGreeting = {
   },
 };
 
-function WorkspaceDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (c: Created) => void }) {
+function WorkspaceDialog({
+  event,
+  onClose,
+  onCreated,
+  onRegistered,
+}: {
+  event?: EventKey;
+  onClose: () => void;
+  onCreated: (c: Created) => void;
+  onRegistered: (r: EventRegistered) => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -94,18 +122,22 @@ function WorkspaceDialog({ onClose, onCreated }: { onClose: () => void; onCreate
     }
     setError(null);
     setLoading(true);
+    const body = {
+      name,
+      phone,
+      businessName,
+      ...(industry.key ? { industryKey: industry.key } : { customIndustry: industry.label }),
+      buildSeconds: secondsSince(openedAt),
+    };
     try {
-      const res = await apiGlobal<SessionResponse>('/auth/workspace', {
-        method: 'POST',
-        body: {
-          name,
-          phone,
-          businessName,
-          ...(industry.key ? { industryKey: industry.key } : { customIndustry: industry.label }),
-          buildSeconds: secondsSince(openedAt),
-        },
-        auth: false,
-      });
+      if (event) {
+        // Exhibition tablet: never signs in as the visitor.
+        onRegistered(
+          await apiGlobal<EventRegistered>(`/events/${event}/registrations`, { method: 'POST', body, auth: false }),
+        );
+        return;
+      }
+      const res = await apiGlobal<SessionResponse>('/auth/workspace', { method: 'POST', body, auth: false });
       tokens.set(res.accessToken, res.refreshToken);
       if (res.defaultBusinessId) activeBusiness.set(res.defaultBusinessId);
       onCreated({ businessName: businessName.trim(), ownerName: name.trim() });
