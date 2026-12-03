@@ -151,6 +151,13 @@ export function MainPage({ event }: { event?: typeof BOSS_EVENT.key } = {}) {
   );
 }
 
+/** Three headline numbers shown in a row under Start to Build. */
+const HERO_STATS = [
+  { value: '400+', label: 'Industries' },
+  { value: '6', label: 'Departments' },
+  { value: 'One', label: 'Platform' },
+];
+
 /** The registration hero: floating industry cards around the headline and Start to Build. */
 function Hero({ event }: { event?: typeof BOSS_EVENT.key }) {
   return (
@@ -229,6 +236,18 @@ function Hero({ event }: { event?: typeof BOSS_EVENT.key }) {
         </p>
 
         <StartToBuild event={event} />
+
+        <div className="mt-8 grid w-full max-w-lg grid-cols-3 gap-2 sm:gap-3">
+          {HERO_STATS.map((s) => (
+            <div
+              key={s.label}
+              className="rounded-lg bg-white/80 px-2 py-3 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.18)] ring-1 ring-slate-100 backdrop-blur-sm sm:px-4"
+            >
+              <p className="text-lg font-semibold text-drawlead sm:text-2xl">{s.value}</p>
+              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">{s.label}</p>
+            </div>
+          ))}
+        </div>
       </div>
 
       <MobileCards cards={MOBILE_BOTTOM} />
