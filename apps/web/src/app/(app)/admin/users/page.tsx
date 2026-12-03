@@ -86,7 +86,8 @@ export default function AdminUsersPage() {
           emptyText={list.q || status ? 'No users match these filters.' : 'No users.'}
           onRetry={list.reload}
         >
-          <AdminTable minWidth={1100} head={['Name', 'Contact', 'Business', 'Role', 'Status', 'Last login', 'Created', 'Build time', '']}>
+          <div className="min-h-[calc(100vh-16rem)]">
+          <AdminTable minWidth={0} head={['Name', 'Contact', 'Business', 'Role', 'Status', 'Last login', 'Created', 'Build time', '']}>
             {rows.map((u) => {
               const first = u.memberships[0];
               const more = u._count.memberships - u.memberships.length;
@@ -94,10 +95,14 @@ export default function AdminUsersPage() {
                 <tr key={u.id} className={rowClass}>
                   <td className={`${cellClass} font-medium text-slate-800`}>
                     {u.firstName} {u.lastName}
-                    {u.isSuperAdmin && <Badge className="ml-2 bg-slate-900 text-white">Super Admin</Badge>}
+                    {u.isSuperAdmin && (
+                      <div className="mt-1">
+                        <Badge className="whitespace-nowrap bg-slate-900 text-white">Super Admin</Badge>
+                      </div>
+                    )}
                   </td>
                   <td className={cellClass}>
-                    <div className="text-slate-700">{displayEmail(u.email)}</div>
+                    <div className="break-all text-slate-700">{displayEmail(u.email)}</div>
                     <div className="text-slate-500">
                       {u.phone ? (
                         <a href={`tel:${u.phone.replace(/\s/g, '')}`} className="hover:underline">
@@ -142,10 +147,11 @@ export default function AdminUsersPage() {
                         <button
                           type="button"
                           onClick={() => setToDelete(u)}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-200 px-2.5 text-xs font-medium text-red-600 hover:bg-red-50"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
                           aria-label={`Delete ${u.firstName} ${u.lastName}`}
+                          title="Delete user"
                         >
-                          <Trash2 className="h-3.5 w-3.5" /> Delete
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     )}
@@ -154,6 +160,7 @@ export default function AdminUsersPage() {
               );
             })}
           </AdminTable>
+          </div>
           {list.data && <Pager page={list.page} pageSize={list.data.pageSize} total={list.data.total} onPage={list.setPage} />}
         </ListState>
       </Card>
