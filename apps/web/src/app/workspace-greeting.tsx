@@ -6,20 +6,18 @@ import { Check, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Glows, Underlined } from './page-decor';
 
-/**
- * Full-screen greeting shown once the workspace exists. Its button opens the dashboard;
- * when the 5s countdown ends it closes, back on the main "Build Your Business Overview" page.
- */
+/** The greeting opens the dashboard by itself after this long. */
+const OPEN_AFTER_MS = 5000;
+
+/** Full-screen greeting shown once the workspace exists. Its button opens the dashboard, or it opens by itself after 5s. */
 export function WorkspaceGreeting({
   businessName,
   ownerName,
   onExplore,
-  onTimeout,
 }: {
   businessName: string;
   ownerName: string;
   onExplore: () => void;
-  onTimeout: () => void;
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -36,6 +34,14 @@ export function WorkspaceGreeting({
     onExplore();
     router.push('/dashboard');
   }
+
+  const open = useRef(explore);
+  open.current = explore;
+  useEffect(() => {
+    if (leaving) return;
+    const id = setTimeout(() => open.current(), OPEN_AFTER_MS);
+    return () => clearTimeout(id);
+  }, [leaving]);
 
   return (
     <dialog
@@ -72,7 +78,6 @@ export function WorkspaceGreeting({
           >
             {leaving ? 'Opening your Workspace…' : 'Explore your Workspace in the big screen'}
           </button>
-          {!leaving && <Countdown onDone={onTimeout} />}
         </section>
       </div>
     </dialog>
@@ -145,30 +150,6 @@ export function EventReady({ code, businessName, onDone }: { code: string; busin
         </section>
       </div>
     </dialog>
-  );
-}
-
-const COUNT_FROM = 5;
-
-/** Counts 5s to 1s below the button, then calls onDone. */
-function Countdown({ onDone }: { onDone: () => void }) {
-  const [left, setLeft] = useState(COUNT_FROM);
-  const done = useRef(onDone);
-  done.current = onDone;
-
-  useEffect(() => {
-    const id = setInterval(() => setLeft((n) => n - 1), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    if (left <= 0) done.current();
-  }, [left]);
-
-  return (
-    <p aria-hidden className="mt-4 text-base font-medium tabular-nums text-slate-500">
-      {left}s
-    </p>
   );
 }
 
