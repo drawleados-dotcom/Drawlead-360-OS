@@ -6,7 +6,7 @@ import { Check, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Glows, Underlined } from './page-decor';
 
-/** Full-screen greeting shown once the workspace exists. Its button opens the dashboard. */
+/** Full-screen greeting shown once the workspace exists. Its button, or the 5s countdown, opens the dashboard. */
 export function WorkspaceGreeting({
   businessName,
   ownerName,
@@ -67,7 +67,7 @@ export function WorkspaceGreeting({
           >
             {leaving ? 'Opening your Workspace…' : 'Explore your Workspace in the big screen'}
           </button>
-          {!leaving && <Countdown />}
+          {!leaving && <Countdown onDone={explore} />}
         </section>
       </div>
     </dialog>
@@ -145,14 +145,20 @@ export function EventReady({ code, businessName, onDone }: { code: string; busin
 
 const COUNT_FROM = 5;
 
-/** Counts 5s to 1s below the button, then starts again. */
-function Countdown() {
+/** Counts 5s to 1s below the button, then opens the workspace by itself. */
+function Countdown({ onDone }: { onDone: () => void }) {
   const [left, setLeft] = useState(COUNT_FROM);
+  const done = useRef(onDone);
+  done.current = onDone;
 
   useEffect(() => {
-    const id = setInterval(() => setLeft((n) => (n > 1 ? n - 1 : COUNT_FROM)), 1000);
+    const id = setInterval(() => setLeft((n) => n - 1), 1000);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (left <= 0) done.current();
+  }, [left]);
 
   return (
     <p aria-hidden className="mt-4 text-base font-medium tabular-nums text-slate-500">
