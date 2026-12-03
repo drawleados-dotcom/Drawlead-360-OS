@@ -1,7 +1,16 @@
 import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { QuickWorkspaceDto } from '../auth/auth.dto';
+import { EVENT_SOURCE_CODES } from './event-config';
 
 /** Random id each display browser keeps, e.g. "live-display-3f9a1c". */
 const DEVICE = /^[a-z0-9-]{3,64}$/;
+
+/** Tablet registration: the main-page form plus who brought the visitor in. */
+export class EventRegistrationDto extends QuickWorkspaceDto {
+  /** Source number, "01"-"09"; saved as the person's name. */
+  @IsIn(EVENT_SOURCE_CODES, { message: 'Choose a source' })
+  source!: string;
+}
 
 export class DeviceDto {
   @Matches(DEVICE, { message: 'Invalid device id' })

@@ -6,7 +6,7 @@ import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
 import { INDUSTRIES, searchIndustries } from '@/lib/industries';
 import { SessionResponse, secondsSince } from '@/lib/types';
 import { cn } from '@/lib/cn';
-import type { BOSS_EVENT, EventRegistered } from '@/lib/events';
+import { EVENT_SOURCES, type BOSS_EVENT, type EventRegistered } from '@/lib/events';
 import { EventReady, WorkspaceGreeting } from './workspace-greeting';
 
 const FIELD =
@@ -113,6 +113,8 @@ function WorkspaceDialog({
   const [phone, setPhone] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [industry, setIndustry] = useState<Industry | null>(null);
+  // Event tablet only: who brought the visitor in ("01"-"09"; the API saves the name).
+  const [source, setSource] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // Build-time stat: the clock starts when the popup opens.
@@ -130,6 +132,10 @@ function WorkspaceDialog({
       setError('Choose your industry from the list.');
       return;
     }
+    if (event && !source) {
+      setError('Choose a source.');
+      return;
+    }
     setError(null);
     setLoading(true);
     const body = {
@@ -138,6 +144,7 @@ function WorkspaceDialog({
       businessName,
       ...(industry.key ? { industryKey: industry.key } : { customIndustry: industry.label }),
       buildSeconds: secondsSince(openedAt),
+      ...(event && { source }),
     };
     try {
       if (event) {
@@ -203,11 +210,11 @@ function WorkspaceDialog({
               required
               type="tel"
               inputMode="numeric"
-              aria-label="Phone"
-              placeholder="Phone"
+              aria-label="WhatsApp Number"
+              placeholder="WhatsApp Number"
               autoComplete="tel-national"
               pattern="[0-9]{10}"
-              title="Enter a 10-digit phone number"
+              title="Enter a 10-digit WhatsApp number"
               value={phone}
               onChange={(e) => setPhone(tenDigits(e.target.value))}
               className={FIELD}
@@ -225,6 +232,24 @@ function WorkspaceDialog({
               className={FIELD}
             />
             <IndustryField value={industry} onChange={setIndustry} />
+            {event && (
+              <select
+                required
+                aria-label="Source"
+                value={source}
+                onChange={(e) => setSource(e.target.value)}
+                className={cn(FIELD, !source && 'text-slate-500')}
+              >
+                <option value="" disabled>
+                  Source
+                </option>
+                {EVENT_SOURCES.map((s) => (
+                  <option key={s.code} value={s.code} className="text-slate-900">
+                    {s.code}
+                  </option>
+                ))}
+              </select>
+            )}
 
             {error && (
               <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">

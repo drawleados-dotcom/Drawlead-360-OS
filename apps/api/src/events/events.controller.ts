@@ -2,13 +2,13 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Public } from '../common/decorators';
 import { AuthUser, RequestWithUser, requestMeta } from '../common/types';
-import { QuickWorkspaceDto } from '../auth/auth.dto';
 import { AdminListQuery } from '../admin/admin.dto';
 import { SuperAdminGuard } from '../admin/super-admin.guard';
 import { PlatformCan } from '../admin/platform-access';
 import { EventsService } from './events.service';
 import {
   DeviceDto,
+  EventRegistrationDto,
   OpenPreviewDto,
   PreviewFailedDto,
   PreviewSessionDto,
@@ -28,7 +28,7 @@ export class EventsPublicController {
   /** Tablet: creates the visitor's workspace, numbers it and queues it. Returns no session. */
   @Public()
   @Post('registrations')
-  register(@Param('eventKey') eventKey: string, @Body() dto: QuickWorkspaceDto, @Req() req: RequestWithUser) {
+  register(@Param('eventKey') eventKey: string, @Body() dto: EventRegistrationDto, @Req() req: RequestWithUser) {
     return this.events.register(eventKey, dto, requestMeta(req));
   }
 

@@ -1,28 +1,48 @@
-import { REGISTRATION_SLUG, formatCode, industrySlug, normalizeCode, normalizeWhatsapp, previewPath, registrationPath } from './event-config';
+import {
+  REGISTRATION_SLUG,
+  UNIQUE_ID,
+  formatCode,
+  industrySlug,
+  normalizeCode,
+  normalizeWhatsapp,
+  previewPath,
+  randomUniqueId,
+  registrationPath,
+  sourceName,
+} from './event-config';
 
 describe('event-config', () => {
-  it('numbers registrations BOS-0001 upward', () => {
-    expect(formatCode('BOS', 1)).toBe('BOS-0001');
-    expect(formatCode('BOS', 42)).toBe('BOS-0042');
-    expect(formatCode('BOS', 12345)).toBe('BOS-12345');
+  it('numbers registrations BOSS-001 upward', () => {
+    expect(formatCode('BOSS', 1)).toBe('BOSS-001');
+    expect(formatCode('BOSS', 42)).toBe('BOSS-042');
+    expect(formatCode('BOSS', 1234)).toBe('BOSS-1234');
   });
 
   it('reads what staff type as a registration number', () => {
-    for (const typed of ['BOS-0002', 'bos-0002', 'BOS2', '2', ' 0002 ', 'bos 0002']) {
-      expect(normalizeCode('BOS', typed)).toBe('BOS-0002');
+    for (const typed of ['BOSS-002', 'boss-002', 'BOSS2', '2', ' 002 ', 'boss 002']) {
+      expect(normalizeCode('BOSS', typed)).toBe('BOSS-002');
     }
-    for (const bad of ['', 'BOS-', 'ABC-0002', '0', 'BOS-0000', '12a']) {
-      expect(normalizeCode('BOS', bad)).toBeNull();
+    expect(normalizeCode('BOSS', 'BOS-0002', ['BOS'])).toBe('BOSS-002');
+    for (const bad of ['', 'BOSS-', 'ABC-0002', '0', 'BOSS-000', '12a', 'BOS-0002']) {
+      expect(normalizeCode('BOSS', bad)).toBeNull();
     }
   });
 
-  it('builds the preview path from industry category and business name', () => {
+  it('builds the preview link from the unique id', () => {
     expect(industrySlug('construction.builders')).toBe('construction');
     expect(industrySlug(null, 'Pet Grooming')).toBe('pet-grooming');
     expect(industrySlug(undefined)).toBe('business');
-    expect(previewPath('boss-2026', 'construction', 'abc-builders', 'BOS-0001')).toBe(
-      '/boss-2026/construction/abc-builders/BOS-0001',
-    );
+    expect(previewPath('boss26-4821')).toBe('/event/boss26-4821');
+    for (let i = 0; i < 200; i++) expect(randomUniqueId('boss26')).toMatch(/^boss26-[1-9]\d{3}$/);
+    expect(UNIQUE_ID.test('boss26-4821')).toBe(true);
+    expect(UNIQUE_ID.test('boss-2026')).toBe(false);
+  });
+
+  it('saves a source number as the name', () => {
+    expect(sourceName('05')).toBe('Harish');
+    expect(sourceName('06')).toBe('Bala Mani');
+    expect(sourceName('10')).toBeNull();
+    expect(sourceName(undefined)).toBeNull();
   });
 
   it('accepts Indian mobiles and international numbers for WhatsApp', () => {

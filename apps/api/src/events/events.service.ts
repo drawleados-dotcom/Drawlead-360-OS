@@ -16,7 +16,6 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthService } from '../auth/auth.service';
-import { QuickWorkspaceDto } from '../auth/auth.dto';
 import { AdminListQuery } from '../admin/admin.dto';
 import { RequestMeta } from '../common/types';
 import { slugify } from '../common/slug';
@@ -24,6 +23,7 @@ import {
   EVENT_KEYS,
   EventConfig,
   REGISTRATION_SLUG,
+  UNIQUE_ID,
   appBaseUrl,
   eventByKey,
   formatCode,
@@ -32,10 +32,12 @@ import {
   normalizeCode,
   normalizeWhatsapp,
   previewPath,
+  randomUniqueId,
   registrationPath,
+  sourceName,
 } from './event-config';
 import { EventWhatsappService } from './event-whatsapp.service';
-import { OpenPreviewDto, PreviewSessionDto, ReleaseDto } from './events.dto';
+import { EventRegistrationDto, OpenPreviewDto, PreviewSessionDto, ReleaseDto } from './events.dto';
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -62,8 +64,11 @@ export class EventsService {
 
   // ── Tablet registration ────────────────────────────────────────────────────
 
-  async register(eventKey: string, dto: QuickWorkspaceDto, meta: RequestMeta) {
+  async register(eventKey: string, dto: EventRegistrationDto, meta: RequestMeta) {
     const event = eventByKey(eventKey);
+    // Saved as the person's name; the tablet shows only their number.
+    const source = sourceName(dto.source);
+    if (!source) throw new BadRequestException('Choose a source');
     const submittedAt = new Date();
     const startedAt = dto.buildSeconds != null ? new Date(submittedAt.getTime() - dto.buildSeconds * 1000) : null;
     const industry = dto.industryKey
@@ -86,7 +91,8 @@ export class EventsService {
           ON CONFLICT ("eventKey") DO UPDATE SET "lastSeq" = "event_states"."lastSeq" + 1, "updatedAt" = NOW()
           RETURNING "lastSeq"`;
         const code = formatCode(event.codePrefix, lastSeq);
-        const path = previewPath(event.key, industrySlug(dto.industryKey, dto.customIndustry), slugify(dto.businessName), code);
+        const uniqueId = await this.newUniqueId(tx, event);
+        const path = previewPath(uniqueId);
         const urlGeneratedAt = new Date();
         const waitingAhead = await tx.eventRegistration.count({ where: { eventKey: event.key, queueStatus: 'WAITING' } });
         const queuedAt = new Date();
@@ -96,6 +102,7 @@ export class EventsService {
             eventKey: event.key,
             seq: lastSeq,
             code,
+            uniqueId,
             userId: user.id,
             accountId: account.id,
             businessId: business.id,
@@ -107,7 +114,7 @@ export class EventsService {
             industryLabel: industry?.label ?? dto.customIndustry?.trim() ?? 'Business',
             industrySlug: industrySlug(dto.industryKey, dto.customIndustry),
             customerSlug: slugify(dto.businessName),
-            source: 'tablet',
+            source,
             previewPath: path,
             accessKey: randomBytes(24).toString('base64url'),
             startedAt,
@@ -135,7 +142,7 @@ export class EventsService {
         ];
         await tx.eventActivity.createMany({ data: acts });
 
-        return { code, customerName: reg.customerName, businessName: reg.businessName, industry: reg.industryLabel };
+        return { code, uniqueId, customerName: reg.customerName, businessName: reg.businessName, industry: reg.industryLabel };
       });
     } catch (e) {
       this.logger.error(`${event.key}: workspace ${business.id} was created but its registration was not saved`, e as Error);
@@ -147,10 +154,14 @@ export class EventsService {
 
   async previewSession(eventKey: string, dto: PreviewSessionDto, meta: RequestMeta) {
     const event = eventByKey(eventKey);
-    const code = normalizeCode(event.codePrefix, dto.code);
-    const reg = code
-      ? await this.prisma.eventRegistration.findUnique({ where: { eventKey_code: { eventKey: event.key, code } } })
-      : null;
+    // The link carries the unique id (/event/boss26-4821); older links carry the registration number.
+    const ref = dto.code.trim().toLowerCase();
+    const code = UNIQUE_ID.test(ref) ? null : normalizeCode(event.codePrefix, dto.code, event.legacyCodePrefixes);
+    const reg = UNIQUE_ID.test(ref)
+      ? await this.prisma.eventRegistration.findFirst({ where: { eventKey: event.key, uniqueId: ref } })
+      : code
+        ? await this.prisma.eventRegistration.findUnique({ where: { eventKey_code: { eventKey: event.key, code } } })
+        : null;
     if (!reg || !sameSecret(reg.accessKey, dto.key)) throw new NotFoundException('This preview link is not valid');
     if (!reg.userId || !reg.businessId) throw new NotFoundException('This Business OS is no longer available');
     const session = await this.auth.sessionForUser(reg.userId, meta);
@@ -268,7 +279,7 @@ export class EventsService {
   /** Manual-preview laptop (MANUAL) or Super Admin (ADMIN): finds a registration by number and opens a preview record. */
   async openPreview(eventKey: string, dto: OpenPreviewDto, mode: Exclude<EventPreviewMode, 'AUTO'>, adminId?: string) {
     const event = eventByKey(eventKey);
-    const code = normalizeCode(event.codePrefix, dto.code);
+    const code = normalizeCode(event.codePrefix, dto.code, event.legacyCodePrefixes);
     if (!code) throw new BadRequestException(`Enter a registration number like ${formatCode(event.codePrefix, 2)}`);
     const reg = await this.prisma.eventRegistration.findUnique({ where: { eventKey_code: { eventKey: event.key, code } } });
     if (!reg) throw new NotFoundException(`No registration found for ${code}`);
@@ -357,8 +368,10 @@ export class EventsService {
       ...(QUEUE_STATUSES.includes(q.status as EventQueueStatus) && { queueStatus: q.status as EventQueueStatus }),
       ...(term && {
         OR: [
-          { code: { contains: normalizeCode(event.codePrefix, term) ?? term, mode: 'insensitive' } },
+          { code: { contains: normalizeCode(event.codePrefix, term, event.legacyCodePrefixes) ?? term, mode: 'insensitive' } },
+          { uniqueId: { contains: term, mode: 'insensitive' } },
           { customerName: { contains: term, mode: 'insensitive' } },
+          { source: { contains: term, mode: 'insensitive' } },
           { businessName: { contains: term, mode: 'insensitive' } },
           { phone: { contains: term.replace(/\D/g, '') || term } },
         ],
@@ -480,6 +493,7 @@ export class EventsService {
       );
     }
     if (slug && EVENT_KEYS.includes(slug)) throw new ConflictException('That URL belongs to another event');
+    if (slug && UNIQUE_ID.test(slug)) throw new ConflictException('That URL looks like a preview link; choose another');
 
     const before = await this.prisma.eventState.findUnique({
       where: { eventKey: event.key },
@@ -539,6 +553,15 @@ export class EventsService {
   }
 
   // ── Internals ──────────────────────────────────────────────────────────────
+
+  /** A random "boss26-4821" not yet taken. Caller holds the event lock, so two registrations never draw the same one. */
+  private async newUniqueId(tx: Prisma.TransactionClient, event: EventConfig) {
+    for (let i = 0; i < 50; i++) {
+      const id = randomUniqueId(event.uniquePrefix);
+      if (!(await tx.eventRegistration.findUnique({ where: { uniqueId: id }, select: { id: true } }))) return id;
+    }
+    throw new ConflictException('Could not assign a unique id; try again');
+  }
 
   /** Locks the event's state row for the rest of the transaction (creating it on first use). */
   private async lock(tx: Prisma.TransactionClient, eventKey: string) {
@@ -662,7 +685,7 @@ export class EventsService {
     db: Db = this.prisma,
   ) {
     const event = eventByKey(eventKey);
-    const code = normalizeCode(event.codePrefix, rawCode);
+    const code = normalizeCode(event.codePrefix, rawCode, event.legacyCodePrefixes);
     const reg = code
       ? await db.eventRegistration.findUnique({ where: { eventKey_code: { eventKey: event.key, code } }, include })
       : null;
@@ -703,6 +726,8 @@ export class EventsService {
       waNumber: formatWhatsapp(waNumber),
       previewUrl: appBaseUrl() + reg.previewPath,
       previewLink: `${reg.previewPath}?k=${accessKey}`,
+      // The full link the customer gets on WhatsApp (opens their workspace).
+      shareUrl: `${appBaseUrl()}${reg.previewPath}?k=${accessKey}`,
       osGenerationMs:
         reg.osStartedAt && reg.osCompletedAt ? reg.osCompletedAt.getTime() - reg.osStartedAt.getTime() : null,
     };

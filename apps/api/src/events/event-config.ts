@@ -6,11 +6,57 @@ export interface EventConfig {
   /** URL and data key: /event/{key}, /{key}/{industry}/{customer}/{code}. */
   key: string;
   name: string;
-  /** Registration numbers: BOS-0001, BOS-0002… */
+  /** Registration numbers: BOSS-001, BOSS-002… */
   codePrefix: string;
+  /** Older prefixes still read back (links already sent as "BOS-0001"). */
+  legacyCodePrefixes?: string[];
+  /** Unique ids and preview links: "boss26-4821" → /event/boss26-4821. */
+  uniquePrefix: string;
 }
 
-export const BOSS_2026: EventConfig = { key: 'boss-2026', name: 'BNI BOSS 2026', codePrefix: 'BOS' };
+export const BOSS_2026: EventConfig = {
+  key: 'boss-2026',
+  name: 'BNI BOSS 2026',
+  codePrefix: 'BOSS',
+  legacyCodePrefixes: ['BOS'],
+  uniquePrefix: 'boss26',
+};
+
+/** Who brought the visitor in. The tablet shows only the number; the name is what is saved. */
+export const EVENT_SOURCES = [
+  { code: '01', name: 'Anbarasan' },
+  { code: '02', name: 'Harini' },
+  { code: '03', name: 'Praveen' },
+  { code: '04', name: 'Nirmal' },
+  { code: '05', name: 'Harish' },
+  { code: '06', name: 'Bala Mani' },
+  { code: '07', name: 'Vinoth Kumar' },
+  { code: '08', name: 'Swathi' },
+  { code: '09', name: 'Santhosh' },
+] as const;
+
+export const EVENT_SOURCE_CODES: string[] = EVENT_SOURCES.map((s) => s.code);
+
+/** "05" → "Harish", or null for an unknown number. */
+export function sourceName(code: string | null | undefined): string | null {
+  return EVENT_SOURCES.find((s) => s.code === code)?.name ?? null;
+}
+
+/**
+ * A registration's unique id: "boss26-4821" (letters and a 2-digit year, then 4 digits).
+ * Strict, so an event key such as "boss-2026" in /event/{x} is never read as one.
+ */
+export const UNIQUE_ID = /^[a-z]+\d{2}-[1-9]\d{3}$/;
+
+/** 4821 → "boss26-4821". */
+export function formatUniqueId(prefix: string, n: number): string {
+  return `${prefix}-${n}`;
+}
+
+/** A random unique id candidate, 1000-9999. */
+export function randomUniqueId(prefix: string): string {
+  return formatUniqueId(prefix, 1000 + Math.floor(Math.random() * 9000));
+}
 
 const EVENTS: Record<string, EventConfig> = { [BOSS_2026.key]: BOSS_2026 };
 
@@ -31,15 +77,18 @@ export function eventByKey(key: string): EventConfig {
   return event;
 }
 
-/** 1 → "BOS-0001"; past 9999 it simply grows ("BOS-10000"). */
+/** 1 → "BOSS-001"; past 999 it simply grows ("BOSS-1000"). */
 export function formatCode(prefix: string, seq: number): string {
-  return `${prefix}-${String(seq).padStart(4, '0')}`;
+  return `${prefix}-${String(seq).padStart(3, '0')}`;
 }
 
-/** What staff type ("bos-0002", "BOS2", "2", " 0002 ") as the stored code, or null. */
-export function normalizeCode(prefix: string, input: string): string | null {
+/**
+ * What staff type ("boss-002", "BOSS2", "2", " 002 ") as the stored code, or
+ * null. A legacy prefix ("BOS-0002", from links already sent) reads as the same registration.
+ */
+export function normalizeCode(prefix: string, input: string, legacy: string[] = []): string | null {
   const text = input.trim().toUpperCase().replace(/\s+/g, '');
-  const m = text.match(new RegExp(`^(?:${prefix}-?)?0*(\\d{1,7})$`));
+  const m = text.match(new RegExp(`^(?:(?:${[prefix, ...legacy].join('|')})-?)?0*(\\d{1,7})$`));
   const n = m ? Number(m[1]) : 0;
   return n > 0 ? formatCode(prefix, n) : null;
 }
@@ -50,9 +99,9 @@ export function industrySlug(industryKey: string | null | undefined, customIndus
   return customIndustry?.trim() ? slugify(customIndustry) : 'business';
 }
 
-/** "/boss-2026/construction/abc-builders/BOS-0001" */
-export function previewPath(eventKey: string, industry: string, customer: string, code: string): string {
-  return `/${eventKey}/${industry}/${customer}/${code}`;
+/** The preview link's path: "/event/boss26-4821". */
+export function previewPath(uniqueId: string): string {
+  return `/event/${uniqueId}`;
 }
 
 /** Public web origin the preview links point at. */

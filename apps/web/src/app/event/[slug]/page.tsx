@@ -4,15 +4,22 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
-import type { BOSS_EVENT } from '@/lib/events';
+import { UNIQUE_ID, type BOSS_EVENT } from '@/lib/events';
+import { PreviewOpener } from '@/components/event/preview-opener';
 import { MainPage } from '../../main-page';
 
 /**
- * A custom registration page URL (/event/{slug}) set in Super Admin → BOSS Events →
- * Registration Page: the same tablet screen as the event's default /event/{key}.
+ * /event/{x} is either a customer's preview link (/event/boss26-4821?k=…) or a
+ * custom registration page URL set in Super Admin → BOSS Events → Registration
+ * Page: the same tablet screen as the event's default /event/{key}.
  */
-export default function CustomRegistrationPage() {
+export default function EventSlugPage() {
   const { slug } = useParams<{ slug: string }>();
+  const ref = decodeURIComponent(slug).trim().toLowerCase();
+  return UNIQUE_ID.test(ref) ? <PreviewOpener code={ref} /> : <CustomRegistrationPage slug={slug} />;
+}
+
+function CustomRegistrationPage({ slug }: { slug: string }) {
   const [eventKey, setEventKey] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
 

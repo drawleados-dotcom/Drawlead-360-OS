@@ -11,6 +11,7 @@ import {
   WHATSAPP_LABEL,
   formatClock,
   formatSeconds,
+  sourceLabel,
 } from '@/lib/events';
 import { Button, Modal } from '@/components/ui';
 import { Facts, StatusChip, formatDateTime, useRecord } from '../admin-kit';
@@ -191,11 +192,12 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
               <Facts
                 items={[
                   ['Registration ID', r.code],
+                  ['Unique ID', r.uniqueId],
                   ['Customer', r.customerName],
-                  ['Phone', r.phone],
+                  ['WhatsApp Number', r.phone],
                   ['Email', r.email ?? '—'],
                   ['Industry', r.industryLabel],
-                  ['Source', r.source === 'tablet' ? 'Event tablet' : r.source],
+                  ['Source', sourceLabel(r.source)],
                   ['Started', r.startedAt ? formatDateTime(r.startedAt) + ` (${formatClock(r.startedAt)})` : '—'],
                   ['Submitted', `${formatDateTime(r.submittedAt)} (${formatClock(r.submittedAt)})`],
                   ['Form completion', formatSeconds(r.formSeconds)],
@@ -213,7 +215,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
             <Section title="URL generation" active={tab === 'URL generation'}>
               <Facts
                 items={[
-                  ['Customer URL', <CopyUrl key="u" url={r.previewUrl} />],
+                  ['Customer URL', <CopyUrl key="u" url={r.previewUrl} copy={r.shareUrl} />],
                   ['URL status', r.urlStatus === 'GENERATED' ? 'Generated' : r.urlStatus],
                   ['URL generated', formatClock(r.urlGeneratedAt)],
                   ['OS generation start', formatClock(r.osStartedAt)],

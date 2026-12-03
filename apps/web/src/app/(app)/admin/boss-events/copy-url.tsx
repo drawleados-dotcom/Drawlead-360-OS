@@ -6,8 +6,9 @@ import { Check, Copy } from 'lucide-react';
 /**
  * A customer's preview URL as text with a copy button. Not a link on purpose:
  * opening the keyed link in a tab would sign this browser into their workspace.
+ * `copy` is what the button copies when it differs from the text shown (the full keyed link).
  */
-export function CopyUrl({ url }: { url: string }) {
+export function CopyUrl({ url, copy }: { url: string; copy?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <span className="inline-flex max-w-full items-start gap-1.5">
@@ -16,7 +17,7 @@ export function CopyUrl({ url }: { url: string }) {
         type="button"
         onClick={(e) => {
           e.stopPropagation();
-          void navigator.clipboard?.writeText(url).then(() => {
+          void navigator.clipboard?.writeText(copy ?? url).then(() => {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           });
