@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Share2 } from 'lucide-react';
 import { ApiError, apiGlobal, clearFramedSession } from '@/lib/api';
 import { BOSS_EVENT, DisplayItem, EVENT_API, deviceId } from '@/lib/events';
 import { PreviewFrame, StaffSignIn, isStaffAuthError } from '@/components/event-screen';
 import { cn } from '@/lib/cn';
+import styles from './manual-preview.module.css';
 
 const SCREEN = '/event/boss-2026/manual-preview';
 
@@ -123,16 +124,19 @@ export default function ManualPreviewPage() {
           onFailed={onFailed}
         />
       </div>
-      <footer className="shrink-0 bg-white px-4 py-2 text-center">
+      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 px-4 text-center">
         <a
           href={`https://wa.me/?text=${encodeURIComponent(new URL(item.previewLink, item.previewUrl).href)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="mx-auto flex h-[65px] w-full max-w-[1365px] items-center justify-center rounded-xl bg-green-700 px-6 text-lg font-semibold text-white transition-colors hover:bg-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700"
+          aria-label="Share to WhatsApp"
+          className={cn(styles.share, 'pointer-events-auto relative mx-auto flex h-[65px] w-full max-w-[1365px] items-center gap-3 overflow-hidden rounded-2xl border border-green-300/60 bg-gradient-to-b from-green-500 via-green-600 to-green-800 px-3 text-white shadow-[0_8px_28px_rgba(21,128,61,0.35),inset_0_1px_0_rgba(255,255,255,0.5)] transition-shadow hover:shadow-[0_10px_32px_rgba(21,128,61,0.5)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-700 sm:gap-5 sm:px-5')}
         >
-          Share to WhatsApp
+          <span className="relative z-10 flex h-[43px] min-w-0 flex-[1.85] items-center justify-center rounded-lg border border-white/30 bg-white/10 text-lg font-medium italic sm:text-3xl">If you Need</span>
+          <span className="relative z-10 flex h-[43px] min-w-0 flex-1 items-center justify-center rounded-lg border border-white/30 bg-white/10 text-lg font-medium italic sm:text-3xl">Share to</span>
+          <Share2 aria-hidden="true" className="relative z-10 h-7 w-7 shrink-0 sm:h-9 sm:w-9" />
         </a>
-      </footer>
+      </div>
     </div>
   );
 }

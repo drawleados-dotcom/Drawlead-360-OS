@@ -1,0 +1,20 @@
+.share::before {
+  content: '';
+  position: absolute;
+  inset-block: -50%;
+  left: -35%;
+  width: 25%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 55%), transparent);
+  transform: skewX(-20deg);
+  animation: shine 2s ease-in-out infinite;
+}
+
+@keyframes shine {
+  0% { left: -35%; }
+  65%, 100% { left: 135%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share::before { animation: none; }
+}
