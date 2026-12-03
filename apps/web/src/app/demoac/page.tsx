@@ -84,7 +84,7 @@ export default function DemoAccountsPage() {
     <div className="min-h-screen bg-slate-50">
       <header className="bg-slate-900 text-white">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <Link href="/Landingpage#signin" className="inline-flex items-center gap-3">
+          <Link href="/signin" className="inline-flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-lg font-bold">
               D
             </div>

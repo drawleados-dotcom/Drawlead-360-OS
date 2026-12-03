@@ -9,7 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { VisitTracker } from './Landingpage/visit-tracker';
+import { VisitTracker } from './visit-tracker';
 import { Glows, Underlined } from './page-decor';
 import { StartToBuild } from './start-to-build';
 

@@ -5,8 +5,9 @@ const nextConfig = {
   reactStrictMode: true,
   async redirects() {
     return [
-      { source: '/Home', destination: '/Landingpage', permanent: true },
-      { source: '/Login', destination: '/Landingpage#signin', permanent: true },
+      { source: '/Home', destination: '/', permanent: true },
+      { source: '/Landingpage', destination: '/signin', permanent: true },
+      { source: '/Login', destination: '/signin', permanent: true },
     ];
   },
   // Production deploys (deploy/build.sh sets DEPLOY_BUILD=1 and builds with
