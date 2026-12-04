@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { EVENT_API, EventRegistration, QUEUE_LABEL, sourceLabel } from '@/lib/events';
+import { EVENT_API, EventRegistration, QUEUE_LABEL, formatSeconds, sourceLabel } from '@/lib/events';
 import { Card } from '@/components/ui';
 import { AdminTable, FilterSelect, ListState, Pager, SearchBox, cellClass, formatDay, rowClass, usePagedList } from '../admin-kit';
 import { RegistrationModal } from './registration-modal';
@@ -35,7 +35,7 @@ export function RegistrationsTab() {
         >
           <AdminTable
             minWidth={1100}
-            head={['Registered', 'Registration ID', 'Unique ID', 'Name', 'Phone Number', 'Business Name', 'Industry', 'Host', 'Preview Link']}
+            head={['Registered', 'Registration ID', 'Unique ID', 'Form Time', 'Name', 'Phone Number', 'Business Name', 'Industry', 'Host', 'Preview Link']}
           >
             {rows.map((r) => (
               <tr
@@ -51,6 +51,7 @@ export function RegistrationsTab() {
                 </td>
                 <td className={`${cellClass} whitespace-nowrap font-mono font-semibold text-slate-900`}>{r.code}</td>
                 <td className={`${cellClass} whitespace-nowrap font-mono text-slate-700`}>{r.uniqueId}</td>
+                <td className={`${cellClass} whitespace-nowrap tabular-nums text-slate-700`}>{formatSeconds(r.formSeconds)}</td>
                 <td className={`${cellClass} font-medium text-slate-800`}>{r.customerName}</td>
                 <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{r.phone}</td>
                 <td className={`${cellClass} text-slate-700`}>{r.businessName}</td>
