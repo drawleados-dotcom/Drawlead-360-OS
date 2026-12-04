@@ -32,6 +32,7 @@ import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
 import { opMeta } from '@/lib/training-types';
 import { useTrainingSettings } from './training/shared';
 import { iconFor } from './icons';
+import { BusinessSwitcher } from './business-switcher';
 import { CONSTRUCTION_OPS_NAV } from '@/lib/ops-teams-nav';
 import { FINANCE_NAV, MANAGEMENT_NAV, hrNav } from '@/lib/dept-nav';
 
@@ -418,15 +419,15 @@ export function Sidebar() {
       )}
     >
       <div className="flex h-16 shrink-0 items-center gap-2.5 px-5 lg:group-data-[collapsed=true]/side:px-4">
-        {!adminArea && (
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 font-bold text-white">
-            D
+        {adminArea ? (
+          <div className={cn('leading-tight', HIDE_WHEN_COLLAPSED)}>
+            <div className="text-sm font-semibold text-white">Drawlead OS</div>
+            <div className="text-[11px] text-slate-400">One OS. Every Business.</div>
           </div>
+        ) : (
+          // The workspace's own business name and industry (switchable here, not in the top bar).
+          <BusinessSwitcher />
         )}
-        <div className={cn('leading-tight', HIDE_WHEN_COLLAPSED)}>
-          <div className="text-sm font-semibold text-white">Drawlead OS</div>
-          <div className="text-[11px] text-slate-400">One OS. Every Business.</div>
-        </div>
       </div>
       {!adminArea && (<>
       {techProduct && TechIcon && (

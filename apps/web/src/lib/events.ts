@@ -3,8 +3,8 @@
 
 export const BOSS_EVENT = { key: 'boss-2026', name: 'BNI BOSS 2026', codePrefix: 'BOSS' } as const;
 
-/** Same rule as the API: a registration's unique id, "boss26-4821" (its preview link is /event/{id}). */
-export const UNIQUE_ID = /^[a-z]+\d{2}-[1-9]\d{3}$/;
+/** Same rule as the API: a registration's unique id, "boss2026-4821" (older links: "boss26-4821"; its preview link is /event/{id}). */
+export const UNIQUE_ID = /^[a-z]+(?:\d{2}|\d{4})-[1-9]\d{3}$/;
 
 /** Who brought the visitor in. The tablet shows only the number; the API saves the name. */
 export const EVENT_SOURCES = [
@@ -38,7 +38,7 @@ export interface EventRegistered {
   customerName: string;
   businessName: string;
   industry: string;
-  /** "/event/boss26-4821?k=…": opens the visitor's own dashboard. */
+  /** "/event/boss2026-4821?k=…": opens the visitor's own dashboard. */
   previewLink: string;
 }
 

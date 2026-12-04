@@ -270,7 +270,7 @@ model EventRegistration {
   eventKey         String
   seq              Int
   code             String // "BOSS-001"
-  uniqueId         String              @unique // "boss26-4821": preview link /event/{uniqueId}
+  uniqueId         String              @unique // "boss2026-4821": preview link /event/{uniqueId}
   userId           String?             @db.Uuid
   accountId        String?             @db.Uuid
   businessId       String?             @db.Uuid
@@ -283,7 +283,7 @@ model EventRegistration {
   industrySlug     String
   customerSlug     String
   source           String // who brought the visitor in ("Harish"); "tablet" before sources
-  previewPath      String // "/event/boss26-4821"
+  previewPath      String // "/event/boss2026-4821"
   accessKey        String              @unique // secret for the link sent on WhatsApp
   urlStatus        String              @default("GENERATED")
   startedAt        DateTime? // form opened (submittedAt - formSeconds)

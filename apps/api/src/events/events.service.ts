@@ -24,6 +24,7 @@ import {
   EventConfig,
   REGISTRATION_SLUG,
   UNIQUE_ID,
+  currentUniqueId,
   appBaseUrl,
   eventByKey,
   formatCode,
@@ -170,11 +171,11 @@ export class EventsService {
 
   async previewSession(eventKey: string, dto: PreviewSessionDto, meta: RequestMeta) {
     const event = eventByKey(eventKey);
-    // The link carries the unique id (/event/boss26-4821); older links carry the registration number.
+    // The link carries the unique id (/event/boss2026-4821; "boss26-…" on older links); the oldest carry the registration number.
     const ref = dto.code.trim().toLowerCase();
     const code = UNIQUE_ID.test(ref) ? null : normalizeCode(event.codePrefix, dto.code, event.legacyCodePrefixes);
     const reg = UNIQUE_ID.test(ref)
-      ? await this.prisma.eventRegistration.findFirst({ where: { eventKey: event.key, uniqueId: ref } })
+      ? await this.prisma.eventRegistration.findFirst({ where: { eventKey: event.key, uniqueId: currentUniqueId(event, ref) } })
       : code
         ? await this.prisma.eventRegistration.findUnique({ where: { eventKey_code: { eventKey: event.key, code } } })
         : null;
@@ -570,7 +571,7 @@ export class EventsService {
 
   // ── Internals ──────────────────────────────────────────────────────────────
 
-  /** A random "boss26-4821" not yet taken. Caller holds the event lock, so two registrations never draw the same one. */
+  /** A random "boss2026-4821" not yet taken. Caller holds the event lock, so two registrations never draw the same one. */
   private async newUniqueId(tx: Prisma.TransactionClient, event: EventConfig) {
     for (let i = 0; i < 50; i++) {
       const id = randomUniqueId(event.uniquePrefix);
