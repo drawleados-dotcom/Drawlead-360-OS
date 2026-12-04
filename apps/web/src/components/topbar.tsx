@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { LayoutGrid, LogOut, Menu, Search } from 'lucide-react';
 import { useSession } from '@/lib/session';
-import { BusinessSwitcher } from './business-switcher';
 import { NotificationBell } from './notification-bell';
 import { TimeClock } from './time-clock';
 import { useNavState } from '@/lib/nav-state';
@@ -42,7 +41,6 @@ export function Topbar() {
         >
           <Menu className="h-5 w-5" />
         </button>
-        {!adminArea && <BusinessSwitcher />}
       </div>
 
       <div className="flex shrink-0 items-center gap-3">

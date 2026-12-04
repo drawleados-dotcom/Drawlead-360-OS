@@ -279,7 +279,7 @@ model EventRegistration {
   // Made before the scheduled go-live (testing): code "DEMO-001", listed in Demo User's.
   isDemo           Boolean             @default(false)
   code             String // "BOSS-001"
-  uniqueId         String              @unique // "boss26-4821": preview link /event/{uniqueId}
+  uniqueId         String              @unique // "boss2026-4821": preview link /event/{uniqueId}
   userId           String?             @db.Uuid
   accountId        String?             @db.Uuid
   businessId       String?             @db.Uuid
@@ -293,7 +293,7 @@ model EventRegistration {
   customerSlug     String
   source           String // the host's name ("Harish"); "tablet" before hosts
   hostNo           Int? // the host's number, 1-10 (names: EventState.hostNames)
-  previewPath      String // "/event/boss26-4821"
+  previewPath      String // "/event/boss2026-4821"
   accessKey        String              @unique // secret for the link sent on WhatsApp
   urlStatus        String              @default("GENERATED")
   startedAt        DateTime? // form opened (submittedAt - formSeconds)

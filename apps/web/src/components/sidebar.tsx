@@ -33,6 +33,7 @@ import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
 import { opMeta } from '@/lib/training-types';
 import { useTrainingSettings } from './training/shared';
 import { iconFor } from './icons';
+import { BusinessSwitcher } from './business-switcher';
 import { CONSTRUCTION_OPS_NAV } from '@/lib/ops-teams-nav';
 import { FINANCE_NAV, MANAGEMENT_NAV, hrNav } from '@/lib/dept-nav';
 
@@ -274,7 +275,6 @@ export function Sidebar() {
   const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness, logout } = useSession();
   const adminArea = !!user?.isSuperAdmin && isActive('/admin', pathname);
   // The customer's own business name heads their menu.
-  const workspaceName = (!adminArea && activeBusiness?.name.trim()) || 'Drawlead OS';
   const construction = hasProduct(CONSTRUCTION);
   const customIndustry = customIndustryOf(activeBusiness);
   const health = hasProduct(HEALTH);
@@ -422,15 +422,15 @@ export function Sidebar() {
       )}
     >
       <div className="flex h-16 shrink-0 items-center gap-2.5 px-5 lg:group-data-[collapsed=true]/side:px-4">
-        {!adminArea && (
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 font-bold text-white">
-            {workspaceName.charAt(0).toUpperCase()}
+        {adminArea ? (
+          <div className={cn('min-w-0 leading-tight', HIDE_WHEN_COLLAPSED)}>
+            <div className="truncate text-sm font-semibold text-white">Drawlead OS</div>
+            <div className="text-[11px] text-slate-400">One OS. Every Business.</div>
           </div>
+        ) : (
+          // The workspace's own business name and industry (switchable here, not in the top bar).
+          <BusinessSwitcher />
         )}
-        <div className={cn('min-w-0 leading-tight', HIDE_WHEN_COLLAPSED)}>
-          <div className="truncate text-sm font-semibold text-white" title={workspaceName}>{workspaceName}</div>
-          <div className="text-[11px] text-slate-400">One OS. Every Business.</div>
-        </div>
       </div>
       {/* An owner who named their own industry sees that name instead of the product's. */}
       {!adminArea && customIndustry && (

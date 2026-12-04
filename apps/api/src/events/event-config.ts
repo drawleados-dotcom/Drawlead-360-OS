@@ -12,8 +12,10 @@ export interface EventConfig {
   legacyCodePrefixes?: string[];
   /** Demo registrations (before the scheduled go-live): DEMO-0001, DEMO-0002… */
   demoCodePrefix: string;
-  /** Unique ids and preview links: "boss26-4821" → /event/boss26-4821. */
+  /** Unique ids and preview links: "boss2026-4821" → /event/boss2026-4821. */
   uniquePrefix: string;
+  /** Older unique-id prefixes still read back (links already sent as "boss26-4821"). */
+  legacyUniquePrefixes?: string[];
 }
 
 export const BOSS_2026: EventConfig = {
@@ -22,7 +24,8 @@ export const BOSS_2026: EventConfig = {
   codePrefix: 'BOSS',
   legacyCodePrefixes: ['BOS'],
   demoCodePrefix: 'DEMO',
-  uniquePrefix: 'boss26',
+  uniquePrefix: 'boss2026',
+  legacyUniquePrefixes: ['boss26'],
 };
 
 /** Hosts register the visitors. Each has a number, 1-10; the popup shows only the number. */
@@ -46,12 +49,19 @@ export function eventHosts(saved: string[] | null | undefined): EventHost[] {
 }
 
 /**
- * A registration's unique id: "boss26-4821" (letters and a 2-digit year, then 4 digits).
+ * A registration's unique id: "boss2026-4821" (letters and a 4-digit year, then 4 digits);
+ * older links carry a 2-digit year ("boss26-4821").
  * Strict, so an event key such as "boss-2026" in /event/{x} is never read as one.
  */
-export const UNIQUE_ID = /^[a-z]+\d{2}-[1-9]\d{3}$/;
+export const UNIQUE_ID = /^[a-z]+(?:\d{2}|\d{4})-[1-9]\d{3}$/;
 
-/** 4821 → "boss26-4821". */
+/** A unique id from an older link ("boss26-4821") as it is stored now ("boss2026-4821"). */
+export function currentUniqueId(event: EventConfig, id: string): string {
+  const [prefix, n] = id.split('-');
+  return event.legacyUniquePrefixes?.includes(prefix) ? formatUniqueId(event.uniquePrefix, Number(n)) : id;
+}
+
+/** 4821 → "boss2026-4821". */
 export function formatUniqueId(prefix: string, n: number): string {
   return `${prefix}-${n}`;
 }

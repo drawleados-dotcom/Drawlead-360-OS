@@ -4,6 +4,7 @@ import {
   eventCode,
   isDemoMode,
   UNIQUE_ID,
+  currentUniqueId,
   formatCode,
   industrySlug,
   normalizeCode,
@@ -49,9 +50,12 @@ describe('event-config', () => {
     expect(industrySlug('construction.builders')).toBe('construction');
     expect(industrySlug(null, 'Pet Grooming')).toBe('pet-grooming');
     expect(industrySlug(undefined)).toBe('business');
-    expect(previewPath('boss26-4821')).toBe('/event/boss26-4821');
-    for (let i = 0; i < 200; i++) expect(randomUniqueId('boss26')).toMatch(/^boss26-[1-9]\d{3}$/);
+    expect(previewPath('boss2026-4821')).toBe('/event/boss2026-4821');
+    for (let i = 0; i < 200; i++) expect(randomUniqueId(BOSS_2026.uniquePrefix)).toMatch(/^boss2026-[1-9]\d{3}$/);
+    expect(UNIQUE_ID.test('boss2026-4821')).toBe(true);
     expect(UNIQUE_ID.test('boss26-4821')).toBe(true);
+    expect(currentUniqueId(BOSS_2026, 'boss26-4821')).toBe('boss2026-4821');
+    expect(currentUniqueId(BOSS_2026, 'boss2026-4821')).toBe('boss2026-4821');
     expect(UNIQUE_ID.test('boss-2026')).toBe(false);
   });
 

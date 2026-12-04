@@ -9,7 +9,7 @@ import { PreviewOpener } from '@/components/event/preview-opener';
 import { MainPage } from '../../main-page';
 
 /**
- * /event/{x} is either a customer's preview link (/event/boss26-4821?k=…) or a
+ * /event/{x} is either a customer's preview link (/event/boss2026-4821?k=…) or a
  * custom registration page URL set in Super Admin → BOSS Events → Registration
  * Page: the same tablet screen as the event's default /event/{key}.
  */
