@@ -34,6 +34,12 @@ export function StartToBuild({ event }: { event?: EventKey }) {
     setCreated(c);
   }
 
+  function closeGreeting() {
+    savedGreeting.clear();
+    setOpen(false);
+    setCreated(null);
+  }
+
   function onRegistered(r: EventRegistered) {
     setOpen(false);
     setRegistered(r);
@@ -55,12 +61,8 @@ export function StartToBuild({ event }: { event?: EventKey }) {
       {created && (
         <WorkspaceGreeting
           {...created}
-          onExplore={savedGreeting.clear}
-          onTimeout={() => {
-            savedGreeting.clear();
-            setOpen(false);
-            setCreated(null);
-          }}
+          onExplore={closeGreeting}
+          onTimeout={closeGreeting}
         />
       )}
       {registered && (

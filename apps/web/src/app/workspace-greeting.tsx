@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Check, ExternalLink, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Glows, Underlined } from './page-decor';
 
 /**
- * Full-screen greeting shown once the workspace exists. Its button opens the dashboard;
+ * Full-screen greeting shown once the workspace exists. Its button opens the dashboard in a new tab;
  * when the 5s countdown ends it closes, back on the main "Build Your Business Overview" page.
  */
 export function WorkspaceGreeting({
@@ -21,9 +20,7 @@ export function WorkspaceGreeting({
   onExplore: () => void;
   onTimeout: () => void;
 }) {
-  const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     const el = dialog.current;
@@ -31,10 +28,10 @@ export function WorkspaceGreeting({
     return () => el?.close();
   }, []);
 
+  // The dashboard opens in a new tab (same signed-in session); this tab goes back to the main page.
   function explore() {
-    setLeaving(true);
+    window.open('/dashboard', '_blank', 'noopener');
     onExplore();
-    router.push('/dashboard');
   }
 
   return (
@@ -67,12 +64,12 @@ export function WorkspaceGreeting({
           <button
             type="button"
             onClick={explore}
-            disabled={leaving}
-            className="mt-12 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-drawlead px-6 py-3 text-base font-medium text-white shadow-lg shadow-drawlead/25 transition-colors hover:bg-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-drawlead disabled:opacity-60 motion-safe:animate-float"
+            className="mt-12 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-drawlead px-6 py-3 text-base font-medium text-white shadow-lg shadow-drawlead/25 transition-colors hover:bg-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-drawlead motion-safe:animate-float"
           >
-            {leaving ? 'Opening your Workspace…' : 'Explore your Workspace in the big screen'}
+            Explore your Business workplace
+            <ExternalLink className="h-4 w-4" />
           </button>
-          {!leaving && <Countdown onDone={onTimeout} />}
+          <Countdown onDone={onTimeout} />
         </section>
       </div>
     </dialog>

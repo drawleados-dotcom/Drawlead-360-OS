@@ -35,7 +35,7 @@ export function RegistrationsTab() {
         >
           <AdminTable
             minWidth={1100}
-            head={['Registration ID', 'Unique ID', 'Name', 'Business Name', 'Industry', 'Source', 'Registered', 'Preview Link']}
+            head={['Registered', 'Registration ID', 'Unique ID', 'Name', 'Phone Number', 'Business Name', 'Industry', 'Host', 'Preview Link']}
           >
             {rows.map((r) => (
               <tr
@@ -43,20 +43,21 @@ export function RegistrationsTab() {
                 onClick={() => setOpen(r.code)}
                 className={`${rowClass} cursor-pointer hover:bg-slate-50`}
               >
-                <td className={`${cellClass} whitespace-nowrap font-mono font-semibold text-slate-900`}>{r.code}</td>
-                <td className={`${cellClass} whitespace-nowrap font-mono text-slate-700`}>{r.uniqueId}</td>
-                <td className={`${cellClass} font-medium text-slate-800`}>{r.customerName}</td>
-                <td className={`${cellClass} text-slate-700`}>{r.businessName}</td>
-                <td className={`${cellClass} text-slate-700`}>{r.industryLabel}</td>
-                <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{sourceLabel(r.source)}</td>
                 <td className={`${cellClass} whitespace-nowrap text-slate-500`}>
                   <div>{formatDay(r.submittedAt)}</div>
                   <div className="text-xs text-slate-400">
                     {new Date(r.submittedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })}
                   </div>
                 </td>
-                <td className={`${cellClass} max-w-[260px]`}>
-                  <CopyUrl url={r.previewUrl} copy={r.shareUrl} />
+                <td className={`${cellClass} whitespace-nowrap font-mono font-semibold text-slate-900`}>{r.code}</td>
+                <td className={`${cellClass} whitespace-nowrap font-mono text-slate-700`}>{r.uniqueId}</td>
+                <td className={`${cellClass} font-medium text-slate-800`}>{r.customerName}</td>
+                <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{r.phone}</td>
+                <td className={`${cellClass} text-slate-700`}>{r.businessName}</td>
+                <td className={`${cellClass} text-slate-700`}>{r.industryLabel}</td>
+                <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{sourceLabel(r.source)}</td>
+                <td className={`${cellClass} max-w-[200px]`}>
+                  <CopyUrl url={r.previewUrl} copy={r.shareUrl} short />
                 </td>
               </tr>
             ))}
