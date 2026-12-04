@@ -37,6 +37,8 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
   const allSelected = regs.length > 0 && selectedRows.length === regs.length;
   const perHost = list.data as EventRegistrationList | null;
   const noun = demo ? 'demo users' : 'registrations';
+  // Only Demo User's can delete (test workspaces); real registrations are kept.
+  const canDelete = demo;
 
   function closeDelete() {
     if (deleting) return;
@@ -72,6 +74,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={list.q} onChange={list.setQ} placeholder="Search registration ID, unique ID, name, business or host…" />
         <FilterSelect label="Status" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
+        {canDelete && (<>
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <input type="checkbox" checked={allSelected} disabled={!regs.length || deleting}
             onChange={() => setSelected(allSelected ? new Set() : new Set(regs.map((r) => r.id)))} />
@@ -82,6 +85,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
           className="rounded-md p-2 text-red-600 hover:bg-red-50 disabled:opacity-40">
           <Trash2 className="h-4 w-4" />
         </button>
+        </>)}
       </div>
       <Card>
         <ListState
@@ -94,7 +98,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
           <AdminTable
             minWidth={1100}
             head={[
-              'Select',
+              ...(canDelete ? ['Select'] : []),
               'Registered',
               'Registration ID',
               'Unique ID',
@@ -105,19 +109,19 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
               'Industry',
               'Host',
               'Preview Link',
-              '',
+              ...(canDelete ? [''] : []),
             ]}
           >
-            {rows.map((r) => 'website' in r ? <WebsiteRow key={r.id} user={r} /> : (
+            {rows.map((r) => 'website' in r ? <WebsiteRow key={r.id} user={r} selectable={canDelete} /> : (
               <tr
                 key={r.id}
                 onClick={() => setOpen(r.code)}
                 className={`${rowClass} cursor-pointer hover:bg-slate-50`}
               >
-                <td className={cellClass} onClick={(e) => e.stopPropagation()}>
+                {canDelete && <td className={cellClass} onClick={(e) => e.stopPropagation()}>
                   <input type="checkbox" aria-label={`Select ${r.code}`} checked={selected.has(r.id)} disabled={deleting}
                     onChange={() => setSelected((prev) => { const next = new Set(prev); if (next.has(r.id)) next.delete(r.id); else next.add(r.id); return next; })} />
-                </td>
+                </td>}
                 <RegisteredCell at={r.submittedAt} />
                 <td className={`${cellClass} whitespace-nowrap font-semibold text-slate-900`}><span className="font-mono">{r.code}</span></td>
                 <td className={`${cellClass} whitespace-nowrap text-slate-700`}><span className="font-mono">{r.uniqueId}</span></td>
@@ -131,7 +135,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
                   {demo && <OpenOs query={`code=${encodeURIComponent(r.code)}`} />}
                   <CopyUrl url={r.previewUrl} copy={r.shareUrl} short />
                 </td>
-                <td className={`${cellClass} text-right`}>
+                {canDelete && <td className={`${cellClass} text-right`}>
                   <button
                     type="button"
                     disabled={deleting}
@@ -145,7 +149,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
-                </td>
+                </td>}
               </tr>
             ))}
           </AdminTable>
@@ -210,11 +214,11 @@ function OpenOs({ query }: { query: string }) {
 }
 
 /** Same columns as a registration; there is no event number or history to open. */
-function WebsiteRow({ user }: { user: WebsiteSignup }) {
+function WebsiteRow({ user, selectable }: { user: WebsiteSignup; selectable: boolean }) {
   const none = <td className={`${cellClass} text-slate-400`}>—</td>;
   return (
     <tr className={rowClass}>
-      <td className={cellClass} />
+      {selectable && <td className={cellClass} />}
       <RegisteredCell at={user.submittedAt} />
       {none}
       {none}
@@ -225,7 +229,7 @@ function WebsiteRow({ user }: { user: WebsiteSignup }) {
       <td className={`${cellClass} text-slate-700`}>{user.industryLabel}</td>
       <td className={`${cellClass} whitespace-nowrap text-slate-700`}>Website</td>
       {user.businessId ? <td className={cellClass}><OpenOs query={`user=${user.id}`} /></td> : none}
-      <td className={cellClass} />
+      {selectable && <td className={cellClass} />}
     </tr>
   );
 }
