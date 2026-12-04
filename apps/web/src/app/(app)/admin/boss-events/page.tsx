@@ -11,6 +11,7 @@ import { RegistrationPageTab } from './registration-page-tab';
 import { RegistrationsTab } from './registrations-tab';
 import { AutoQueueTab, ManualUrlTab } from './url-tabs';
 import { ConfigTab } from './config-tab';
+import { HostsCard } from './hosts-card';
 
 const TABS = [
   { key: 'registrations', label: 'Registrations' },
@@ -108,7 +109,12 @@ export default function BossEventPage() {
       {tab === 'page' && <RegistrationPageTab page={page} onSaved={setPage} />}
       {tab === 'users' && <UsersTable />}
       {tab === 'demo-users' && <DemoUsersTab schedule={schedule} loadError={scheduleError} onSaved={setSchedule} />}
-      {tab === 'config' && <ConfigTab />}
+      {tab === 'config' && (
+        <div className="space-y-4">
+          <HostsCard />
+          <ConfigTab />
+        </div>
+      )}
     </div>
   );
 }

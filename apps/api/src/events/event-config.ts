@@ -25,24 +25,24 @@ export const BOSS_2026: EventConfig = {
   uniquePrefix: 'boss26',
 };
 
-/** Who brought the visitor in. The tablet shows only the number; the name is what is saved. */
-export const EVENT_SOURCES = [
-  { code: '01', name: 'Anbarasan' },
-  { code: '02', name: 'Harini' },
-  { code: '03', name: 'Praveen' },
-  { code: '04', name: 'Nirmal' },
-  { code: '05', name: 'Harish' },
-  { code: '06', name: 'Bala Mani' },
-  { code: '07', name: 'Vinoth Kumar' },
-  { code: '08', name: 'Swathi' },
-  { code: '09', name: 'Santhosh' },
-] as const;
+/** Hosts register the visitors. Each has a number, 1-10; the popup shows only the number. */
+export const HOST_COUNT = 10;
 
-export const EVENT_SOURCE_CODES: string[] = EVENT_SOURCES.map((s) => s.code);
+/** Names until Super Admin sets their own in Config; "" = number not in use. */
+const DEFAULT_HOST_NAMES = ['Anbarasan', 'Harini', 'Praveen', 'Nirmal', 'Harish', 'Bala Mani', 'Vinoth Kumar', 'Swathi', 'Santhosh', ''];
 
-/** "05" → "Harish", or null for an unknown number. */
-export function sourceName(code: string | null | undefined): string | null {
-  return EVENT_SOURCES.find((s) => s.code === code)?.name ?? null;
+/** What the popup sends: "01"-"10". */
+export const HOST_CODES = DEFAULT_HOST_NAMES.map((_, i) => String(i + 1).padStart(2, '0'));
+
+export interface EventHost {
+  no: number;
+  name: string;
+}
+
+/** All ten hosts, from the saved names or the built-in ones. */
+export function eventHosts(saved: string[] | null | undefined): EventHost[] {
+  const names = saved?.length ? saved : DEFAULT_HOST_NAMES;
+  return DEFAULT_HOST_NAMES.map((_, i) => ({ no: i + 1, name: names[i] ?? '' }));
 }
 
 /**

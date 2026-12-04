@@ -6,19 +6,36 @@ describe('registrations list', () => {
   async function run(query: object, schedule: Date | null = goLiveAt, regs: object[] = [], users: object[] = []) {
     const findMany = jest.fn().mockResolvedValue(regs);
     const findUsers = jest.fn().mockResolvedValue(users);
+    const groupBy = jest.fn().mockResolvedValue([{ hostNo: 5, _count: { _all: 180 } }, { hostNo: null, _count: { _all: 2 } }]);
     const prisma = {
-      eventRegistration: { count: jest.fn().mockResolvedValue(regs.length), findMany },
+      eventRegistration: { count: jest.fn().mockResolvedValue(regs.length), findMany, groupBy },
       eventState: { findUnique: jest.fn().mockResolvedValue({ goLiveAt: schedule }) },
       user: { count: jest.fn().mockResolvedValue(users.length), findMany: findUsers },
       industry: { findMany: jest.fn().mockResolvedValue([{ key: 'retail.grocery', label: 'Retail (Grocery)' }]) },
     };
     const service = new EventsService(prisma as any, {} as any, {} as any, {} as any, {} as any, {} as any);
     const result = await service.list('boss-2026', query);
-    return { result, findMany, findUsers };
+    return { result, findMany, findUsers, groupBy };
   }
 
   const whereFor = async (query: object, schedule?: Date | null) =>
     (await run(query, schedule)).findMany.mock.calls[0][0].where;
+
+  it('filters by host but still counts every host', async () => {
+    const { result, findMany, groupBy } = await run({ host: '5' });
+    expect(findMany.mock.calls[0][0].where.hostNo).toBe(5);
+    expect(groupBy.mock.calls[0][0].where).not.toHaveProperty('hostNo');
+    expect(result.hosts[4]).toEqual({ no: 5, name: 'Harish', count: 180 });
+    expect(result.noHostCount).toBe(2);
+    expect((await whereFor({ host: '0' })).hostNo).toBeNull();
+  });
+
+  it('leaves website sign-ups out of the list of one host but counts them under No host', async () => {
+    const user = { id: 'u', firstName: 'A', lastName: '', phone: null, createdAt: new Date('2026-12-03T10:00:00Z'), ownedAccounts: [] };
+    const own = (await run({ demo: 'true', host: '5' }, goLiveAt, [], [user])).result;
+    expect([own.total, own.rows.length, own.noHostCount]).toEqual([0, 0, 3]);
+    expect((await run({ demo: 'true', host: '0' }, goLiveAt, [], [user])).result.rows).toHaveLength(1);
+  });
 
   it('lists only registrations from go-live on in Registrations', async () => {
     const beforeGoLive = { OR: [{ isDemo: true }, { submittedAt: { lt: goLiveAt } }] };

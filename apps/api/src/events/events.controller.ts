@@ -10,6 +10,7 @@ import {
   DeviceDto,
   EventListQuery,
   EventRegistrationDto,
+  HostsDto,
   LeadSyncConfigDto,
   OpenPreviewDto,
   PreviewFailedDto,
@@ -28,7 +29,14 @@ const ID = new ParseUUIDPipe();
 export class EventsPublicController {
   constructor(private readonly events: EventsService) {}
 
-  /** Tablet: creates the visitor's workspace, numbers it and queues it. Returns no session. */
+  /** Host numbers the registration popup offers (never the names). */
+  @Public()
+  @Get('host-numbers')
+  hostNumbers(@Param('eventKey') eventKey: string) {
+    return this.events.hostNumbers(eventKey);
+  }
+
+  /** Creates the visitor's workspace, numbers it and queues it. Returns no session. */
   @Public()
   @Post('registrations')
   register(@Param('eventKey') eventKey: string, @Body() dto: EventRegistrationDto, @Req() req: RequestWithUser) {
@@ -151,6 +159,24 @@ export class EventsStaffController {
     @Req() req: RequestWithUser,
   ) {
     return this.events.setRegistrationSlug(eventKey, dto.slug, user.id, requestMeta(req));
+  }
+
+  // ── Super Admin: Config (hosts) ──
+  @Get('hosts')
+  @PlatformCan('view')
+  hosts(@Param('eventKey') eventKey: string) {
+    return this.events.hosts(eventKey);
+  }
+
+  @Put('hosts')
+  @PlatformCan('catalog')
+  setHosts(
+    @Param('eventKey') eventKey: string,
+    @Body() dto: HostsDto,
+    @CurrentUser() user: AuthUser,
+    @Req() req: RequestWithUser,
+  ) {
+    return this.events.setHosts(eventKey, dto, user.id, requestMeta(req));
   }
 
   // ── Super Admin: Config (lead sync to Drawlead OS) ──

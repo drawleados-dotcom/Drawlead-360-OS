@@ -264,6 +264,9 @@ model EventState {
   leadSyncKey          String? // sealed with INTEGRATION_SECRETS_KEY (sealSecret)
   leadSyncKeyHint      String? // last 4 characters, for display
   leadSyncUpdatedAt    DateTime?
+  // Host names for numbers 1-10 ("" = number not in use). Empty list = the built-in names.
+  hostNames            String[] @default([])
+  hostsLocked          Boolean  @default(false)
   updatedAt            DateTime @updatedAt
 
   @@map("event_states")
@@ -288,7 +291,8 @@ model EventRegistration {
   industryLabel    String
   industrySlug     String
   customerSlug     String
-  source           String // who brought the visitor in ("Harish"); "tablet" before sources
+  source           String // the host's name ("Harish"); "tablet" before hosts
+  hostNo           Int? // the host's number, 1-10 (names: EventState.hostNames)
   previewPath      String // "/event/boss26-4821"
   accessKey        String              @unique // secret for the link sent on WhatsApp
   urlStatus        String              @default("GENERATED")
@@ -327,6 +331,7 @@ model EventRegistration {
   @@unique([eventKey, isDemo, seq])
   @@unique([eventKey, code])
   @@index([eventKey, queueStatus, seq])
+  @@index([eventKey, hostNo])
   @@index([userId])
   @@map("event_registrations")
 }

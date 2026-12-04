@@ -20,6 +20,7 @@ import { AdminService } from '../admin/admin.service';
 import { industryLabels } from '../admin/admin.helpers';
 import { RequestMeta } from '../common/types';
 import { slugify } from '../common/slug';
+import { namesOwnIndustry } from '../common/products';
 import {
   EVENT_KEYS,
   EventConfig,
@@ -28,6 +29,7 @@ import {
   appBaseUrl,
   eventByKey,
   eventCode,
+  eventHosts,
   formatCode,
   formatWhatsapp,
   industrySlug,
@@ -37,11 +39,10 @@ import {
   previewPath,
   randomUniqueId,
   registrationPath,
-  sourceName,
 } from './event-config';
 import { EventWhatsappService } from './event-whatsapp.service';
 import { EventLeadSyncService } from './event-lead-sync.service';
-import { EventListQuery, EventRegistrationDto, OpenPreviewDto, PreviewSessionDto, ReleaseDto } from './events.dto';
+import { EventListQuery, EventRegistrationDto, HostsDto, OpenPreviewDto, PreviewSessionDto, ReleaseDto } from './events.dto';
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -72,14 +73,17 @@ export class EventsService {
 
   async register(eventKey: string, dto: EventRegistrationDto, meta: RequestMeta) {
     const event = eventByKey(eventKey);
-    // Saved as the person's name; the tablet shows only their number.
-    const source = sourceName(dto.source);
-    if (!source) throw new BadRequestException('Choose a source');
+    // The popup shows only the host's number; a number without a name is not in use.
+    const host = (await this.hosts(event.key)).hosts.find((h) => h.no === Number(dto.source));
+    if (!host?.name) throw new BadRequestException('Choose a host');
     const submittedAt = new Date();
     const startedAt = dto.buildSeconds != null ? new Date(submittedAt.getTime() - dto.buildSeconds * 1000) : null;
     const industry = dto.industryKey
       ? await this.prisma.industry.findUnique({ where: { key: dto.industryKey }, select: { label: true } })
       : null;
+
+    // "Other" shows the name the visitor typed.
+    const ownIndustry = namesOwnIndustry(dto.industryKey) ? dto.customIndustry?.trim() : null;
 
     // The customer's industry OS: the same workspace the main page creates.
     const osStartedAt = new Date();
@@ -88,7 +92,15 @@ export class EventsService {
     });
     const osCompletedAt = new Date();
 
-    let created: { id: string; code: string; uniqueId: string; customerName: string; businessName: string; industry: string };
+    let created: {
+      id: string;
+      code: string;
+      uniqueId: string;
+      customerName: string;
+      businessName: string;
+      industry: string;
+      previewLink?: string;
+    };
     try {
       created = await this.prisma.$transaction(async (tx) => {
         // Before the scheduled go-live a registration is a demo, numbered on its own.
@@ -125,10 +137,11 @@ export class EventsService {
             email: null, // the tablet form asks no email; the workspace has a placeholder
             businessName: dto.businessName.trim(),
             industryKey: dto.industryKey ?? null,
-            industryLabel: industry?.label ?? dto.customIndustry?.trim() ?? 'Business',
+            industryLabel: ownIndustry || industry?.label || 'Business',
             industrySlug: industrySlug(dto.industryKey, dto.customIndustry),
             customerSlug: slugify(dto.businessName),
-            source,
+            source: host.name,
+            hostNo: host.no,
             previewPath: path,
             accessKey: randomBytes(24).toString('base64url'),
             startedAt,
@@ -137,7 +150,8 @@ export class EventsService {
             osStartedAt,
             osCompletedAt,
             urlGeneratedAt,
-            queuedAt,
+            // Opened on the visitor's own screen: kept off the main display (Super Admin can still queue it).
+            ...(dto.openHere ? { queueStatus: 'SKIPPED' as const, skippedAt: queuedAt } : { queuedAt }),
           },
         });
 
@@ -152,11 +166,22 @@ export class EventsService {
             data: { durationMs: osCompletedAt.getTime() - osStartedAt.getTime(), industry: reg.industryLabel },
           },
           { registrationId: reg.id, type: 'URL_GENERATED', at: urlGeneratedAt, data: { url: appBaseUrl() + path } },
-          { registrationId: reg.id, type: 'QUEUED', at: queuedAt, data: { position: waitingAhead + 1 } },
+          dto.openHere
+            ? { registrationId: reg.id, type: 'SKIPPED_BY_AUTO_QUEUE', at: queuedAt, data: { reason: 'Registered on the main page' } }
+            : { registrationId: reg.id, type: 'QUEUED', at: queuedAt, data: { position: waitingAhead + 1 } },
         ];
         await tx.eventActivity.createMany({ data: acts });
 
-        return { id: reg.id, code, uniqueId, customerName: reg.customerName, businessName: reg.businessName, industry: reg.industryLabel };
+        return {
+          id: reg.id,
+          code,
+          uniqueId,
+          customerName: reg.customerName,
+          businessName: reg.businessName,
+          industry: reg.industryLabel,
+          // Never to the tablet, which must not be able to open a visitor's workspace.
+          ...(dto.openHere && { previewLink: `${path}?k=${reg.accessKey}` }),
+        };
       });
     } catch (e) {
       this.logger.error(`${event.key}: workspace ${business.id} was created but its registration was not saved`, e as Error);
@@ -390,6 +415,7 @@ export class EventsService {
   /**
    * Registrations from go-live on, or with `demo: 'true'` all those made before
    * it (Demo User's), including people who used Start to Build on the website.
+   * Also the count per host.
    */
   async list(eventKey: string, q: EventListQuery) {
     const event = eventByKey(eventKey);
@@ -398,11 +424,11 @@ export class EventsService {
     const term = q.q?.trim();
     // A bare number ("2") finds both BOSS-0002 and DEMO-0002.
     const codes = term ? [eventCode(event, term), normalizeCode(event.demoCodePrefix, term)].filter((c) => c !== null) : [];
-    const state = await this.prisma.eventState.findUnique({ where: { eventKey: event.key }, select: { goLiveAt: true } });
+    const state = await this.prisma.eventState.findUnique({ where: { eventKey: event.key }, select: { goLiveAt: true, hostNames: true } });
     const goLiveAt = state?.goLiveAt ?? null;
     const beforeGoLive = this.beforeGoLive(goLiveAt);
     const status = QUEUE_STATUSES.find((s) => s === q.status);
-    const where: Prisma.EventRegistrationWhereInput = {
+    const base: Prisma.EventRegistrationWhereInput = {
       eventKey: event.key,
       ...(q.demo === 'true' ? { AND: beforeGoLive } : { NOT: beforeGoLive }),
       ...(status && { queueStatus: status }),
@@ -417,10 +443,13 @@ export class EventsService {
         ],
       }),
     };
+    const where = q.host ? { ...base, hostNo: Number(q.host) || null } : base;
     const skip = (page - 1) * pageSize;
     // Website sign-ups are never queued, so a queue status leaves them out.
     const withWebsite = q.demo === 'true' && goLiveAt && !status;
-    const [total, rows, website] = await Promise.all([
+    const [perHost, total, rows, website] = await Promise.all([
+      // Every host's count, whichever host is selected.
+      this.prisma.eventRegistration.groupBy({ by: ['hostNo'], where: base, _count: { _all: true } }),
       this.prisma.eventRegistration.count({ where }),
       this.prisma.eventRegistration.findMany({
         where,
@@ -431,10 +460,16 @@ export class EventsService {
       }),
       withWebsite ? this.websiteSignups(event.key, goLiveAt, term, skip + pageSize) : null,
     ]);
+    const count = (no: number | null) => perHost.find((g) => g.hostNo === no)?._count._all ?? 0;
+    const hosts = {
+      hosts: eventHosts(state?.hostNames).map((h) => ({ ...h, count: count(h.no) })),
+      noHostCount: count(null) + (website?.total ?? 0),
+    };
     const regs = rows.map((r) => this.adminView(r));
-    if (!website) return { total, page, pageSize, rows: regs };
+    // Website sign-ups have no host, so a host's own list leaves them out.
+    if (!website || Number(q.host)) return { total, page, pageSize, rows: regs.slice(withWebsite ? skip : 0), ...hosts };
     const merged = [...regs, ...website.rows].sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime());
-    return { total: total + website.total, page, pageSize, rows: merged.slice(skip, skip + pageSize) };
+    return { total: total + website.total, page, pageSize, rows: merged.slice(skip, skip + pageSize), ...hosts };
   }
 
   /** The newest people who created a workspace with Start to Build on the website before go-live. */
@@ -673,6 +708,53 @@ export class EventsService {
   private scheduleView(goLiveAt: Date | null) {
     const now = new Date();
     return { goLiveAt, demoMode: isDemoMode(goLiveAt, now), now };
+  }
+
+  // ── Hosts ────────────────────────────────────────────────────────────────────
+
+  async hosts(eventKey: string) {
+    const event = eventByKey(eventKey);
+    const state = await this.prisma.eventState.findUnique({
+      where: { eventKey: event.key },
+      select: { hostNames: true, hostsLocked: true },
+    });
+    return { hosts: eventHosts(state?.hostNames), locked: state?.hostsLocked ?? false };
+  }
+
+  async hostNumbers(eventKey: string) {
+    return (await this.hosts(eventKey)).hosts.filter((h) => h.name).map((h) => h.no);
+  }
+
+  /** Locking saves the names, also on the registrations each host already has; unlocking changes no name. */
+  async setHosts(eventKey: string, dto: HostsDto, adminId: string, meta: RequestMeta) {
+    const event = eventByKey(eventKey);
+    const names = dto.names?.map((n) => n.trim()) ?? [];
+    if (dto.locked && !names.some(Boolean)) throw new BadRequestException('Enter at least one host name');
+
+    await this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, event.key);
+      const state = await tx.eventState.findUniqueOrThrow({ where: { eventKey: event.key } });
+      if (!dto.locked) {
+        await tx.eventState.update({ where: { eventKey: event.key }, data: { hostsLocked: false } });
+        return;
+      }
+      if (state.hostsLocked) throw new ConflictException('Hosts are locked. Unlock them to make changes.');
+      await tx.eventState.update({ where: { eventKey: event.key }, data: { hostNames: names, hostsLocked: true } });
+      for (const before of eventHosts(state.hostNames)) {
+        const name = names[before.no - 1];
+        if (!name || name === before.name) continue;
+        await tx.eventRegistration.updateMany({ where: { eventKey: event.key, hostNo: before.no }, data: { source: name } });
+      }
+    });
+    await this.audit.log({
+      action: 'platform.event.hosts_changed',
+      entityType: 'Event',
+      actorUserId: adminId,
+      metadata: { event: event.key, locked: dto.locked, ...(dto.locked && { names }) },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return this.hosts(event.key);
   }
 
   // ── Registration page URL ───────────────────────────────────────────────────

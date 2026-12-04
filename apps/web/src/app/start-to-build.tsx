@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
-import { apiGlobal, tokens, activeBusiness } from '@/lib/api';
+import { apiGlobal } from '@/lib/api';
 import { isOtherIndustry, searchIndustries } from '@/lib/industries';
-import { SessionResponse, secondsSince } from '@/lib/types';
+import { secondsSince } from '@/lib/types';
 import { cn } from '@/lib/cn';
-import { EVENT_SOURCES, type BOSS_EVENT, type EventRegistered } from '@/lib/events';
+import { BOSS_EVENT, type EventRegistered } from '@/lib/events';
 import { EventReady, WorkspaceGreeting } from './workspace-greeting';
 
 const FIELD =
@@ -18,9 +18,9 @@ type EventKey = typeof BOSS_EVENT.key;
 export const OPEN_START_TO_BUILD = 'drawlead:start-to-build';
 
 /**
- * Main-page button. Opening the popup starts the countdown; creating the workspace shows the greeting.
- * With `event` (the exhibition tablet) the visitor is registered for the event instead: the tablet
- * gets no session, shows "Ready" with the registration number, and is back to this page in 5 seconds.
+ * Main-page button. Opening the popup starts the timer. Every workspace is registered for the BOSS event
+ * under its host; the greeting then opens it on this device.
+ * With `event` (the exhibition tablet) the workspace is never opened here: the tablet shows "Ready" with the registration number, and is back to this page in 5 seconds.
  */
 export function StartToBuild({ event }: { event?: EventKey }) {
   const [open, setOpen] = useState(false);
@@ -72,6 +72,8 @@ export function StartToBuild({ event }: { event?: EventKey }) {
 interface Created {
   businessName: string;
   ownerName: string;
+  /** The generated link that opens the workspace. */
+  link: string;
 }
 
 const GREETING_KEY = 'dl_greeting';
@@ -80,8 +82,8 @@ const GREETING_KEY = 'dl_greeting';
 const savedGreeting = {
   get(): Created | null {
     try {
-      const saved = sessionStorage.getItem(GREETING_KEY);
-      return saved && tokens.refresh() ? JSON.parse(saved) : null;
+      const saved = JSON.parse(sessionStorage.getItem(GREETING_KEY) ?? 'null') as Created | null;
+      return saved?.link ? saved : null;
     } catch {
       return null;
     }
@@ -109,15 +111,23 @@ function WorkspaceDialog({
   onCreated: (c: Created) => void;
   onRegistered: (r: EventRegistered) => void;
 }) {
+  const eventKey = event ?? BOSS_EVENT.key;
   const dialog = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [industry, setIndustry] = useState<Industry | null>(null);
-  // Event tablet only: who brought the visitor in ("01"-"09"; the API saves the name).
-  const [source, setSource] = useState('');
+  // Only numbers are shown; their names are in Super Admin → BOSS Events → Config.
+  const [hosts, setHosts] = useState(DEFAULT_HOSTS);
+  const [host, setHost] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    apiGlobal<number[]>(`/events/${eventKey}/host-numbers`, { auth: false })
+      .then(setHosts)
+      .catch(() => undefined); // keep the default numbers; the API checks the choice
+  }, [eventKey]);
+
   // Build-time stat: the clock starts when the popup opens.
   const [openedAt] = useState(() => Date.now());
 
@@ -133,8 +143,8 @@ function WorkspaceDialog({
       setError('Choose your industry from the list, or choose Other.');
       return;
     }
-    if (event && !source) {
-      setError('Choose a source.');
+    if (!host) {
+      setError('Choose a host.');
       return;
     }
     setError(null);
@@ -146,20 +156,13 @@ function WorkspaceDialog({
       ...(industry.key && { industryKey: industry.key }),
       ...(industry.ownName && { customIndustry: industry.ownName.trim() }),
       buildSeconds: secondsSince(openedAt),
-      ...(event && { source }),
+      source: host,
+      ...(!event && { openHere: true }),
     };
     try {
-      if (event) {
-        // Exhibition tablet: never signs in as the visitor.
-        onRegistered(
-          await apiGlobal<EventRegistered>(`/events/${event}/registrations`, { method: 'POST', body, auth: false }),
-        );
-        return;
-      }
-      const res = await apiGlobal<SessionResponse>('/auth/workspace', { method: 'POST', body, auth: false });
-      tokens.set(res.accessToken, res.refreshToken);
-      if (res.defaultBusinessId) activeBusiness.set(res.defaultBusinessId);
-      onCreated({ businessName: businessName.trim(), ownerName: name.trim() });
+      const res = await apiGlobal<EventRegistered>(`/events/${eventKey}/registrations`, { method: 'POST', body, auth: false });
+      if (res.previewLink) onCreated({ businessName: res.businessName, ownerName: res.customerName, link: res.previewLink });
+      else onRegistered(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create the workspace');
       setLoading(false);
@@ -178,7 +181,7 @@ function WorkspaceDialog({
     >
       <div className="grid md:min-h-[580px] md:grid-cols-2">
         <div className="flex items-center justify-center bg-drawlead-dark p-6 md:p-10">
-          <Countdown running={!loading} />
+          <Timer since={openedAt} />
         </div>
 
         <div className="relative flex flex-col justify-center p-6 sm:p-10">
@@ -249,24 +252,22 @@ function WorkspaceDialog({
                 className={FIELD}
               />
             )}
-            {event && (
-              <select
-                required
-                aria-label="Source"
-                value={source}
-                onChange={(e) => setSource(e.target.value)}
-                className={cn(FIELD, !source && 'text-slate-500')}
-              >
-                <option value="" disabled>
-                  Source
+            <select
+              required
+              aria-label="Host"
+              value={host}
+              onChange={(e) => setHost(e.target.value)}
+              className={cn(FIELD, !host && 'text-slate-500')}
+            >
+              <option value="" disabled>
+                Host
+              </option>
+              {hosts.map((no) => (
+                <option key={no} value={String(no).padStart(2, '0')} className="text-slate-900">
+                  Host {no}
                 </option>
-                {EVENT_SOURCES.map((s) => (
-                  <option key={s.code} value={s.code} className="text-slate-900">
-                    {s.code}
-                  </option>
-                ))}
-              </select>
-            )}
+              ))}
+            </select>
 
             {error && (
               <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -294,22 +295,26 @@ function tenDigits(text: string) {
   return (text.trim().startsWith('+91') ? digits.slice(2) : digits).slice(0, 10);
 }
 
-const COUNT_FROM = 29;
+/** Offered until the event's own host numbers load. */
+const DEFAULT_HOSTS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+/** The ring fills in green over this long, then turns red. */
+const TARGET_SECONDS = 30;
 const RADIUS = 54;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-/** Counts 29 → 01, then starts again. */
-function Countdown({ running }: { running: boolean }) {
-  const [left, setLeft] = useState(COUNT_FROM);
+/** Counts up from 01 until the registration is complete. */
+function Timer({ since }: { since: number }) {
+  const [count, setCount] = useState(1);
+  const late = count > TARGET_SECONDS;
 
   useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setLeft((n) => (n > 1 ? n - 1 : COUNT_FROM)), 1000);
+    const id = setInterval(() => setCount(Math.floor((Date.now() - since) / 1000) + 1), 250);
     return () => clearInterval(id);
-  }, [running]);
+  }, [since]);
 
   return (
-    <div role="timer" aria-label={`${left} seconds`} className="relative h-36 w-36 md:h-72 md:w-72">
+    <div role="timer" aria-label={`${count} seconds`} className="relative h-36 w-36 md:h-72 md:w-72">
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden>
         <circle cx="60" cy="60" r={RADIUS} fill="none" strokeWidth="5" className="stroke-drawlead" />
         <circle
@@ -320,13 +325,13 @@ function Countdown({ running }: { running: boolean }) {
           strokeWidth="5"
           strokeLinecap="round"
           strokeDasharray={CIRCUMFERENCE}
-          strokeDashoffset={CIRCUMFERENCE * (1 - left / COUNT_FROM)}
-          className="stroke-drawlead-light"
+          strokeDashoffset={CIRCUMFERENCE * (1 - Math.min(count / TARGET_SECONDS, 1))}
+          className={late ? 'stroke-red-500' : 'stroke-drawlead-light'}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-white" aria-hidden>
         <span className="text-5xl font-bold tabular-nums leading-none md:text-8xl">
-          {String(left).padStart(2, '0')}
+          {String(count).padStart(2, '0')}
         </span>
         <span className="mt-1 text-xs text-drawlead-mint md:mt-3 md:text-base">seconds</span>
       </div>

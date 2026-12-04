@@ -11,7 +11,7 @@ import {
   WHATSAPP_LABEL,
   formatClock,
   formatSeconds,
-  sourceLabel,
+  hostLabel,
 } from '@/lib/events';
 import { Button, Modal } from '@/components/ui';
 import { Facts, StatusChip, formatDateTime, useRecord } from '../admin-kit';
@@ -198,7 +198,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
                   ['WhatsApp Number', r.phone],
                   ['Email', r.email ?? '—'],
                   ['Industry', r.industryLabel],
-                  ['Source', sourceLabel(r.source)],
+                  ['Host', hostLabel(r)],
                   ['Started', r.startedAt ? formatDateTime(r.startedAt) + ` (${formatClock(r.startedAt)})` : '—'],
                   ['Submitted', `${formatDateTime(r.submittedAt)} (${formatClock(r.submittedAt)})`],
                   ['Form completion', formatSeconds(r.formSeconds)],

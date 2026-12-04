@@ -1,30 +1,31 @@
 // Exhibition events (BNI BOSS 2026): shared types and helpers for the tablet,
 // the event screens and Super Admin. Queue state always comes from the API.
 
+import type { Paged } from './types';
+
 export const BOSS_EVENT = { key: 'boss-2026', name: 'BNI BOSS 2026', codePrefix: 'BOSS' } as const;
 
 /** Same rule as the API: a registration's unique id, "boss26-4821" (its preview link is /event/{id}). */
 export const UNIQUE_ID = /^[a-z]+\d{2}-[1-9]\d{3}$/;
 
-/** Who brought the visitor in. The tablet shows only the number; the API saves the name. */
-export const EVENT_SOURCES = [
-  { code: '01', name: 'Anbarasan' },
-  { code: '02', name: 'Harini' },
-  { code: '03', name: 'Praveen' },
-  { code: '04', name: 'Nirmal' },
-  { code: '05', name: 'Harish' },
-  { code: '06', name: 'Bala Mani' },
-  { code: '07', name: 'Vinoth Kumar' },
-  { code: '08', name: 'Swathi' },
-  { code: '09', name: 'Santhosh' },
-] as const;
-
-/** Saved source name → "05 - Harish"; registrations from before sources show "Event tablet". */
-export function sourceLabel(source: string): string {
-  const s = EVENT_SOURCES.find((x) => x.name === source);
-  if (s) return `${s.code} - ${s.name}`;
-  return source === 'tablet' ? 'Event tablet' : source;
+/** A host registers visitors under a number, 1-10. An empty name = number not in use. */
+export interface EventHost {
+  no: number;
+  name: string;
 }
+
+/** Config tab: the ten hosts; locked = names cannot be edited. */
+export interface EventHosts {
+  hosts: EventHost[];
+  locked: boolean;
+}
+
+/** "5 - Harish"; registrations from before hosts show "Event tablet". */
+export function hostLabel(r: { hostNo: number | null; source: string }): string {
+  if (r.hostNo) return `${r.hostNo} - ${r.source}`;
+  return r.source === 'tablet' ? 'Event tablet' : r.source;
+}
+
 export const EVENT_API = `/events/${BOSS_EVENT.key}`;
 
 export type QueueStatus = 'WAITING' | 'ACTIVE' | 'COMPLETED' | 'MANUALLY_SERVED' | 'SKIPPED';
@@ -38,6 +39,8 @@ export interface EventRegistered {
   customerName: string;
   businessName: string;
   industry: string;
+  /** Main page only: the generated link that opens this workspace. */
+  previewLink?: string;
 }
 
 /** A registration as an event screen sees it (no contact details). */
@@ -76,7 +79,9 @@ export interface EventRegistration {
   industryKey: string | null;
   industryLabel: string;
   industrySlug: string;
+  /** The host's name. */
   source: string;
+  hostNo: number | null;
   previewPath: string;
   previewUrl: string;
   previewLink: string;
@@ -120,6 +125,12 @@ export interface WebsiteSignup {
   businessName: string;
   industryLabel: string;
   submittedAt: string;
+}
+
+/** Registrations list: also each host's count, whichever host is selected. */
+export interface EventRegistrationList extends Paged<EventRegistration | WebsiteSignup> {
+  hosts: (EventHost & { count: number })[];
+  noHostCount: number;
 }
 
 export interface EventPreviewRecord {

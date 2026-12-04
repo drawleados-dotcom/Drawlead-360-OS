@@ -11,7 +11,7 @@ import {
   previewPath,
   randomUniqueId,
   registrationPath,
-  sourceName,
+  eventHosts,
 } from './event-config';
 
 describe('event-config', () => {
@@ -55,11 +55,11 @@ describe('event-config', () => {
     expect(UNIQUE_ID.test('boss-2026')).toBe(false);
   });
 
-  it('saves a source number as the name', () => {
-    expect(sourceName('05')).toBe('Harish');
-    expect(sourceName('06')).toBe('Bala Mani');
-    expect(sourceName('10')).toBeNull();
-    expect(sourceName(undefined)).toBeNull();
+  it('lists ten hosts, with the built-in names until Super Admin saves their own', () => {
+    expect(eventHosts([])).toHaveLength(10);
+    expect(eventHosts(null)[4]).toEqual({ no: 5, name: 'Harish' });
+    expect(eventHosts(undefined)[9]).toEqual({ no: 10, name: '' });
+    expect(eventHosts(['Anbu', 'Vinoth']).slice(0, 3).map((h) => h.name)).toEqual(['Anbu', 'Vinoth', '']);
   });
 
   it('accepts Indian mobiles and international numbers for WhatsApp', () => {

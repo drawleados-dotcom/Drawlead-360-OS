@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, RefreshCw, Trash2 } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
-import { EVENT_API, EventRegistration, QUEUE_LABEL, WebsiteSignup, sourceLabel } from '@/lib/events';
+import { EVENT_API, EventRegistration, EventRegistrationList, QUEUE_LABEL, WebsiteSignup, hostLabel } from '@/lib/events';
 import { Button, Card, Modal } from '@/components/ui';
+import { cn } from '@/lib/cn';
 import { AdminTable, FilterSelect, ListState, Pager, SearchBox, cellClass, formatDay, rowClass, usePagedList } from '../admin-kit';
 import { RegistrationModal } from './registration-modal';
 import { CopyUrl } from './copy-url';
@@ -21,7 +22,9 @@ const STATUS_OPTIONS = [
  */
 export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; emptyText?: string }) {
   const [status, setStatus] = useState('');
-  const list = usePagedList<EventRegistration | WebsiteSignup>(`${EVENT_API}/registrations`, { status, demo: demo ? 'true' : '' });
+  // Selected host tab: '' = all, '0' = registrations without a host.
+  const [host, setHost] = useState('');
+  const list = usePagedList<EventRegistration | WebsiteSignup>(`${EVENT_API}/registrations`, { status, host, demo: demo ? 'true' : '' });
   const [open, setOpen] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<EventRegistration[]>([]);
   const [deleting, setDeleting] = useState(false);
@@ -29,9 +32,10 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
   const rows = list.data?.rows ?? [];
   const regs = rows.filter((r) => !('website' in r)) as EventRegistration[];
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  useEffect(() => { setSelected(new Set()); }, [list.page, list.q, status, demo]);
+  useEffect(() => { setSelected(new Set()); }, [list.page, list.q, status, host, demo]);
   const selectedRows = regs.filter((r) => selected.has(r.id));
   const allSelected = regs.length > 0 && selectedRows.length === regs.length;
+  const perHost = list.data as EventRegistrationList | null;
   const noun = demo ? 'demo users' : 'registrations';
 
   function closeDelete() {
@@ -61,8 +65,9 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
 
   return (
     <div className="space-y-4">
+      {perHost && <HostTabs data={perHost} value={host} onChange={setHost} />}
       <div className="flex flex-wrap items-center gap-3">
-        <SearchBox value={list.q} onChange={list.setQ} placeholder="Search registration ID, unique ID, name, business or source…" />
+        <SearchBox value={list.q} onChange={list.setQ} placeholder="Search registration ID, unique ID, name, business or host…" />
         <FilterSelect label="Status" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <input type="checkbox" checked={allSelected} disabled={!regs.length || deleting}
@@ -85,7 +90,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
           loading={list.loading && !list.data}
           error={list.error}
           empty={rows.length === 0}
-          emptyText={list.q || status ? `No ${noun} match these filters.` : (emptyText ?? `No ${noun} yet.`)}
+          emptyText={list.q || status || host ? `No ${noun} match these filters.` : (emptyText ?? `No ${noun} yet.`)}
           onRetry={list.reload}
         >
           <AdminTable
@@ -97,7 +102,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
               'Name',
               'Business Name',
               'Industry',
-              'Source',
+              'Host',
               'Registered',
               'Preview Link',
               '',
@@ -118,7 +123,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
                 <td className={`${cellClass} font-medium text-slate-800`}>{r.customerName}</td>
                 <td className={`${cellClass} text-slate-700`}>{r.businessName}</td>
                 <td className={`${cellClass} text-slate-700`}>{r.industryLabel}</td>
-                <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{sourceLabel(r.source)}</td>
+                <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{hostLabel(r)}</td>
                 <RegisteredCell at={r.submittedAt} />
                 <td className={`${cellClass} max-w-[260px]`}>
                   {demo && <OpenOs query={`code=${encodeURIComponent(r.code)}`} />}
@@ -221,6 +226,36 @@ function WebsiteRow({ user }: { user: WebsiteSignup }) {
       {user.businessId ? <td className={cellClass}><OpenOs query={`user=${user.id}`} /></td> : none}
       <td className={cellClass} />
     </tr>
+  );
+}
+
+/** Registrations per host; a tab lists only that host's. */
+function HostTabs({ data, value, onChange }: { data: EventRegistrationList; value: string; onChange: (v: string) => void }) {
+  const tabs = [
+    { value: '', label: 'All hosts', count: data.hosts.reduce((sum, h) => sum + h.count, data.noHostCount) },
+    ...data.hosts
+      .filter((h) => h.name || h.count || value === String(h.no))
+      .map((h) => ({ value: String(h.no), label: h.name ? `${h.no} - ${h.name}` : `Host ${h.no}`, count: h.count })),
+    ...(data.noHostCount || value === '0' ? [{ value: '0', label: 'No host', count: data.noHostCount }] : []),
+  ];
+  return (
+    <div role="group" aria-label="Registrations by host" className="flex flex-wrap gap-2">
+      {tabs.map((t) => (
+        <button
+          key={t.value}
+          type="button"
+          aria-pressed={value === t.value}
+          onClick={() => onChange(t.value)}
+          className={cn(
+            'min-w-[7.5rem] rounded-lg border px-3 py-2 text-left transition-colors',
+            value === t.value ? 'border-brand-600 bg-brand-50' : 'border-slate-200 bg-white hover:bg-slate-50',
+          )}
+        >
+          <span className="block text-xs font-medium text-slate-600">{t.label}</span>
+          <span className="block text-lg font-bold tabular-nums text-slate-900">{t.count}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 

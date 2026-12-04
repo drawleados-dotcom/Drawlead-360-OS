@@ -6,23 +6,21 @@ import { Check, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Glows, Underlined } from './page-decor';
 
-/** Seconds the greeting counts down before it opens the dashboard by itself. */
-const OPEN_AFTER_SECONDS = 5;
-
-/** Full-screen greeting shown once the workspace exists. Its button opens the dashboard, or the 5s countdown does. */
+/** Full-screen greeting shown once the workspace exists. It stays until its button opens the workspace's generated link. */
 export function WorkspaceGreeting({
   businessName,
   ownerName,
+  link,
   onExplore,
 }: {
   businessName: string;
   ownerName: string;
+  link: string;
   onExplore: () => void;
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [leaving, setLeaving] = useState(false);
-  const [left, setLeft] = useState(OPEN_AFTER_SECONDS);
 
   useEffect(() => {
     const el = dialog.current;
@@ -33,24 +31,15 @@ export function WorkspaceGreeting({
   function explore() {
     setLeaving(true);
     onExplore();
-    router.push('/dashboard');
+    router.push(link);
   }
-
-  const open = useRef(explore);
-  open.current = explore;
-  useEffect(() => {
-    if (leaving) return;
-    const id = setTimeout(() => (left > 1 ? setLeft(left - 1) : open.current()), 1000);
-    return () => clearTimeout(id);
-  }, [leaving, left]);
 
   return (
     <dialog
       ref={dialog}
       aria-labelledby="greeting-title"
       onCancel={(e) => {
-        e.preventDefault(); // Esc also goes on to the workspace
-        explore();
+        e.preventDefault(); // only the button leaves this screen
       }}
       className="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overflow-x-hidden bg-white p-0 text-center text-slate-900"
     >
@@ -79,11 +68,6 @@ export function WorkspaceGreeting({
           >
             {leaving ? 'Opening your Workspace…' : 'Explore your Workspace in the big screen'}
           </button>
-          {!leaving && (
-            <p aria-hidden className="mt-4 text-base font-medium tabular-nums text-slate-500">
-              {left}s
-            </p>
-          )}
         </section>
       </div>
     </dialog>
