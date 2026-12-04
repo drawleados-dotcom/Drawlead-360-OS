@@ -14,7 +14,7 @@ import {
   hostLabel,
 } from '@/lib/events';
 import { Button, Modal } from '@/components/ui';
-import { Facts, StatusChip, formatDateTime, useRecord } from '../admin-kit';
+import { Facts, StatusChip, formatDateTime, stackTable, useRecord } from '../admin-kit';
 import { AdminPreview } from './admin-preview';
 import { CopyUrl } from './copy-url';
 
@@ -237,7 +237,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
               />
               {r.previews.length > 0 && (
                 <div className="mt-3 overflow-x-auto rounded-lg border border-slate-100">
-                  <table className="w-full text-xs">
+                  <table {...stackTable(['Type', 'Screen', 'Start', 'End', 'Viewed', 'Status'], 'text-xs')}>
                     <thead className="bg-slate-50 text-left uppercase tracking-wide text-slate-400">
                       <tr>
                         {['Type', 'Screen', 'Start', 'End', 'Viewed', 'Status'].map((h) => (

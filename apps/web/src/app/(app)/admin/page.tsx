@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { DailyBars } from './daily-bars';
 import { BusinessBoard } from './board';
+import { BossOverview } from './boss-overview';
 import { ActivityFeed } from './admin-kit';
 import { Building2, Briefcase, Users, Target, Factory } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
@@ -12,7 +13,7 @@ import { Card } from '@/components/ui';
 
 function Stat({ icon: Icon, label, value }: { icon: typeof Users; label: string; value: number }) {
   return (
-    <Card className="p-5">
+    <Card data-kpi className="p-4 sm:p-5">
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900 text-white">
           <Icon className="h-5 w-5" />
@@ -38,7 +39,7 @@ function Headline({
   href?: string;
 }) {
   const body = (
-    <Card className="h-full p-5 transition-colors hover:border-slate-300">
+    <Card data-kpi className="h-full p-4 transition-colors hover:border-slate-300 sm:p-5">
       <div className="text-xs font-medium text-slate-500">{label}</div>
       <div className="mt-1 text-3xl font-bold text-slate-900">{value}</div>
       <div className="mt-1 text-xs text-slate-500">{detail}</div>
@@ -117,6 +118,7 @@ export default function AdminOverviewPage() {
   const activeBusinesses = (data.businessesByStatus.ACTIVE ?? 0) + (data.businessesByStatus.ONBOARDING ?? 0);
   return (
     <div className="space-y-6">
+      <BossOverview />
       {pending > 0 && (
         <Link
           href="/admin/signups"

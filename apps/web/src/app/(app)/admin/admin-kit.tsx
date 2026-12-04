@@ -59,7 +59,7 @@ export function SearchBox({
   placeholder: string;
 }) {
   return (
-    <div className="relative min-w-0 flex-1 sm:max-w-sm">
+    <div className="relative min-w-0 flex-1 basis-full sm:max-w-sm sm:basis-0">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
       <Input className="pl-9" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
@@ -381,11 +381,24 @@ export function ActivityFeed({ items, emptyText = 'No activity yet.' }: { items:
   );
 }
 
+/**
+ * Props for a table whose rows become cards on phones (.stack-cells in
+ * globals.css), each value labelled with its column heading.
+ */
+export function stackTable(head: string[], className?: string, minWidth?: number) {
+  const labels = Object.fromEntries(head.map((h, i) => [`--c${i + 1}`, JSON.stringify(h)]));
+  return {
+    className: cn('wrap-cells stack-cells w-full text-sm', className),
+    style: { minWidth, ...labels } as React.CSSProperties,
+    'data-actions': head[head.length - 1] === '' || undefined,
+  };
+}
+
 /** Table shell with the standard header styling. */
 export function AdminTable({ head, minWidth = 900, children }: { head: string[]; minWidth?: number; children: React.ReactNode }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm" style={{ minWidth }}>
+      <table {...stackTable(head, undefined, minWidth)}>
         <thead>
           <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
             {head.map((h, i) => (

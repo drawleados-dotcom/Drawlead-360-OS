@@ -46,6 +46,65 @@ body {
 }
 
 /*
+ * Phones: Super Admin tables (stackTable in admin-kit.tsx) show each row as a
+ * card, one labelled value per line. The labels are the --c1, --c2… headings.
+ */
+@media (max-width: 767px) {
+  .stack-cells {
+    min-width: 0 !important;
+  }
+  .stack-cells thead {
+    display: none;
+  }
+  .stack-cells,
+  .stack-cells tbody,
+  .stack-cells tr,
+  .stack-cells td {
+    display: block;
+  }
+  .stack-cells tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgb(226 232 240);
+  }
+  .stack-cells td {
+    position: relative;
+    min-height: 1.75rem;
+    max-width: none;
+    padding: 0.25rem 0 0.25rem 8rem;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .stack-cells td::before {
+    position: absolute;
+    left: 0;
+    width: 7.5rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    font-size: 0.75rem;
+    color: rgb(100 116 139);
+  }
+  .stack-cells td:nth-child(1)::before { content: var(--c1); }
+  .stack-cells td:nth-child(2)::before { content: var(--c2); }
+  .stack-cells td:nth-child(3)::before { content: var(--c3); }
+  .stack-cells td:nth-child(4)::before { content: var(--c4); }
+  .stack-cells td:nth-child(5)::before { content: var(--c5); }
+  .stack-cells td:nth-child(6)::before { content: var(--c6); }
+  .stack-cells td:nth-child(7)::before { content: var(--c7); }
+  .stack-cells td:nth-child(8)::before { content: var(--c8); }
+  .stack-cells td:nth-child(9)::before { content: var(--c9); }
+  .stack-cells td:nth-child(10)::before { content: var(--c10); }
+  .stack-cells td:nth-child(11)::before { content: var(--c11); }
+  .stack-cells td:nth-child(12)::before { content: var(--c12); }
+  .stack-cells td:empty {
+    display: none;
+  }
+  .stack-cells[data-actions] td:last-child {
+    padding-left: 0;
+  }
+}
+
+/*
  * Phones: KPI tiles (anything marked data-kpi, directly or inside a link)
  * sit two per row instead of one, halving dashboard scroll.
  */

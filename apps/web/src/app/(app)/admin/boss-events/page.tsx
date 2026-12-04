@@ -68,7 +68,7 @@ export default function BossEventPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-slate-200">
-        <nav className="flex flex-wrap items-end gap-6" role="tablist" aria-label={BOSS_EVENT.name}>
+        <nav className="flex items-end gap-6 max-md:w-full max-md:overflow-x-auto max-md:whitespace-nowrap md:flex-wrap" role="tablist" aria-label={BOSS_EVENT.name}>
           <span className="pb-2 text-sm font-extrabold text-slate-900">{BOSS_EVENT.name}</span>
           {tabs.map((t) => (
             <button
@@ -77,7 +77,7 @@ export default function BossEventPage() {
               role="tab"
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
-              className={`-mb-px border-b-2 px-1 pb-2 text-sm font-semibold transition-colors ${
+              className={`border-b-2 px-1 md:-mb-px pb-2 text-sm font-semibold transition-colors ${
                 tab === t.key ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'
               }`}
             >

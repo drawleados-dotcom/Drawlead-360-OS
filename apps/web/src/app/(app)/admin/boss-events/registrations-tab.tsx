@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, RefreshCw, Trash2 } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
-import { EVENT_API, EventRegistration, EventRegistrationList, QUEUE_LABEL, WebsiteSignup, formatSeconds, hostLabel } from '@/lib/events';
+import { EVENT_API, EventRegistration, EventRegistrationList, QUEUE_LABEL, WebsiteSignup, formatCount, formatSeconds, hostLabel } from '@/lib/events';
 import { Button, Card, Modal } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { AdminTable, FilterSelect, ListState, Pager, SearchBox, cellClass, formatDay, rowClass, usePagedList } from '../admin-kit';
@@ -121,8 +121,8 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
                     onChange={() => setSelected((prev) => { const next = new Set(prev); if (next.has(r.id)) next.delete(r.id); else next.add(r.id); return next; })} />
                 </td>
                 <RegisteredCell at={r.submittedAt} />
-                <td className={`${cellClass} whitespace-nowrap font-mono font-semibold text-slate-900`}>{r.code}</td>
-                <td className={`${cellClass} whitespace-nowrap font-mono text-slate-700`}>{r.uniqueId}</td>
+                <td className={`${cellClass} whitespace-nowrap font-semibold text-slate-900`}><span className="font-mono">{r.code}</span></td>
+                <td className={`${cellClass} whitespace-nowrap text-slate-700`}><span className="font-mono">{r.uniqueId}</span></td>
                 <td className={`${cellClass} whitespace-nowrap tabular-nums text-slate-700`}>{formatSeconds(r.formSeconds)}</td>
                 <td className={`${cellClass} font-medium text-slate-800`}>{r.customerName}</td>
                 <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{r.phone}</td>
@@ -241,23 +241,29 @@ function HostTabs({ data, value, onChange }: { data: EventRegistrationList; valu
       .map((h) => ({ value: String(h.no), label: h.name ? `${h.no} - ${h.name}` : `Host ${h.no}`, count: h.count })),
     ...(data.noHostCount || value === '0' ? [{ value: '0', label: 'No host', count: data.noHostCount }] : []),
   ];
+  const [all, ...perHost] = tabs;
+  const tab = (t: (typeof tabs)[number], big = false) => (
+    <button
+      key={t.value}
+      type="button"
+      aria-pressed={value === t.value}
+      onClick={() => onChange(t.value)}
+      className={cn(
+        'rounded-lg border text-left transition-colors',
+        big ? 'px-5 py-4 md:w-60 md:shrink-0' : 'min-w-[7.5rem] px-3 py-2',
+        value === t.value
+          ? 'border-drawlead bg-drawlead text-white'
+          : 'border-drawlead/20 bg-drawlead-mint/40 text-drawlead-dark hover:bg-drawlead-mint',
+      )}
+    >
+      <span className={cn('block font-medium', big ? 'text-base' : 'text-xs')}>{t.label}</span>
+      <span className={cn('block font-bold tabular-nums', big ? 'mt-1 text-5xl' : 'text-lg')}>{formatCount(t.count)}</span>
+    </button>
+  );
   return (
-    <div role="group" aria-label="Registrations by host" className="flex flex-wrap gap-2">
-      {tabs.map((t) => (
-        <button
-          key={t.value}
-          type="button"
-          aria-pressed={value === t.value}
-          onClick={() => onChange(t.value)}
-          className={cn(
-            'min-w-[7.5rem] rounded-lg border px-3 py-2 text-left transition-colors',
-            value === t.value ? 'border-brand-600 bg-brand-50' : 'border-slate-200 bg-white hover:bg-slate-50',
-          )}
-        >
-          <span className="block text-xs font-medium text-slate-600">{t.label}</span>
-          <span className="block text-lg font-bold tabular-nums text-slate-900">{t.count}</span>
-        </button>
-      ))}
+    <div role="group" aria-label="Registrations by host" className="flex flex-col gap-2 md:flex-row">
+      {tab(all, true)}
+      <div className="grid flex-1 grid-cols-2 content-start gap-2 md:flex md:flex-wrap">{perHost.map((t) => tab(t))}</div>
     </div>
   );
 }

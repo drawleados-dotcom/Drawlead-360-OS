@@ -26,6 +26,9 @@ export function hostLabel(r: { hostNo: number | null; source: string }): string 
   return r.source === 'tablet' ? 'Event tablet' : r.source;
 }
 
+/** Registration counts always show four digits: 3 → "0003". */
+export const formatCount = (n: number) => String(n).padStart(4, '0');
+
 export const EVENT_API = `/events/${BOSS_EVENT.key}`;
 
 export type QueueStatus = 'WAITING' | 'ACTIVE' | 'COMPLETED' | 'MANUALLY_SERVED' | 'SKIPPED';
