@@ -68,7 +68,7 @@ export default function BossEventPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-slate-200">
-        <nav className="flex items-end gap-6 max-md:w-full max-md:overflow-x-auto max-md:whitespace-nowrap md:flex-wrap" role="tablist" aria-label={BOSS_EVENT.name}>
+        <nav className="flex items-end gap-6 max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden max-md:whitespace-nowrap md:flex-wrap" role="tablist" aria-label={BOSS_EVENT.name}>
           <span className="pb-2 text-sm font-extrabold text-slate-900">{BOSS_EVENT.name}</span>
           {tabs.map((t) => (
             <button

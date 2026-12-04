@@ -28,8 +28,8 @@ function RegistrationCounts() {
 
   const load = useCallback(() => {
     setFailed(false);
-    // Only the counts are used, so one row is enough.
-    const list = (demo: boolean) => apiGlobal<EventRegistrationList>(`${EVENT_API}/registrations?pageSize=1${demo ? '&demo=true' : ''}`);
+    // Only the counts are used; 5 is the smallest page the API accepts.
+    const list = (demo: boolean) => apiGlobal<EventRegistrationList>(`${EVENT_API}/registrations?pageSize=5${demo ? '&demo=true' : ''}`);
     Promise.all([list(false), list(true)])
       .then(([live, demo]) => setData({ live, demo }))
       .catch(() => setFailed(true));

@@ -65,6 +65,9 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
 
   return (
     <div className="space-y-4">
+      <Button variant="secondary" onClick={list.reload} disabled={list.loading || deleting}>
+        <RefreshCw className={`h-4 w-4 ${list.loading ? 'animate-spin' : ''}`} /> Refresh
+      </Button>
       {perHost && <HostTabs data={perHost} value={host} onChange={setHost} />}
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={list.q} onChange={list.setQ} placeholder="Search registration ID, unique ID, name, business or host…" />
@@ -79,11 +82,6 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
           className="rounded-md p-2 text-red-600 hover:bg-red-50 disabled:opacity-40">
           <Trash2 className="h-4 w-4" />
         </button>
-        {demo && (
-          <Button variant="secondary" className="ml-auto" onClick={list.reload} disabled={list.loading || deleting}>
-            <RefreshCw className={`h-4 w-4 ${list.loading ? 'animate-spin' : ''}`} /> Refresh
-          </Button>
-        )}
       </div>
       <Card>
         <ListState

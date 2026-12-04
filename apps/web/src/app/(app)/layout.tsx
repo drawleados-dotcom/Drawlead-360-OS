@@ -7,6 +7,7 @@ import { manrope } from '@/lib/fonts';
 import { SessionProvider, useSession } from '@/lib/session';
 import { Sidebar } from '@/components/sidebar';
 import { Topbar } from '@/components/topbar';
+import { LogoutButton } from '@/components/logout-button';
 import { NavStateProvider } from '@/lib/nav-state';
 import { entryUrl } from '@/lib/entry-url';
 
@@ -96,7 +97,7 @@ function AppFrame({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="flex flex-1 flex-col overflow-hidden print:block print:overflow-visible">
         <Topbar />
-        <main className="flex-1 overflow-y-auto bg-slate-50 p-4 md:p-6 print:overflow-visible print:bg-white print:p-0">
+        <main className="flex-1 overflow-y-auto bg-slate-50 p-4 pb-20 md:p-6 md:pb-20 print:overflow-visible print:bg-white print:p-0">
           {demoReady ? (
             children
           ) : (
@@ -107,6 +108,7 @@ function AppFrame({ children }: { children: React.ReactNode }) {
           )}
         </main>
       </div>
+      <LogoutButton />
     </div>
     </NavStateProvider>
   );
