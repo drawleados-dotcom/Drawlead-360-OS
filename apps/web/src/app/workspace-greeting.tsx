@@ -64,7 +64,7 @@ export function WorkspaceGreeting({
             onClick={explore}
             className="mt-12 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-drawlead px-6 py-3 text-base font-medium text-white shadow-lg shadow-drawlead/25 transition-colors hover:bg-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-drawlead motion-safe:animate-float"
           >
-            Explore your Workspace in the big screen
+            Explore your Business workplace
           </button>
         </section>
       </div>

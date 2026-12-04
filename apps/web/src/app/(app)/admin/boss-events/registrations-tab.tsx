@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, RefreshCw, Trash2 } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
-import { EVENT_API, EventRegistration, EventRegistrationList, QUEUE_LABEL, WebsiteSignup, hostLabel } from '@/lib/events';
+import { EVENT_API, EventRegistration, EventRegistrationList, QUEUE_LABEL, WebsiteSignup, formatSeconds, hostLabel } from '@/lib/events';
 import { Button, Card, Modal } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { AdminTable, FilterSelect, ListState, Pager, SearchBox, cellClass, formatDay, rowClass, usePagedList } from '../admin-kit';
@@ -97,13 +97,15 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
             minWidth={1100}
             head={[
               'Select',
+              'Registered',
               'Registration ID',
               'Unique ID',
+              'Form Time',
               'Name',
+              'Phone Number',
               'Business Name',
               'Industry',
               'Host',
-              'Registered',
               'Preview Link',
               '',
             ]}
@@ -118,16 +120,18 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
                   <input type="checkbox" aria-label={`Select ${r.code}`} checked={selected.has(r.id)} disabled={deleting}
                     onChange={() => setSelected((prev) => { const next = new Set(prev); if (next.has(r.id)) next.delete(r.id); else next.add(r.id); return next; })} />
                 </td>
+                <RegisteredCell at={r.submittedAt} />
                 <td className={`${cellClass} whitespace-nowrap font-mono font-semibold text-slate-900`}>{r.code}</td>
                 <td className={`${cellClass} whitespace-nowrap font-mono text-slate-700`}>{r.uniqueId}</td>
+                <td className={`${cellClass} whitespace-nowrap tabular-nums text-slate-700`}>{formatSeconds(r.formSeconds)}</td>
                 <td className={`${cellClass} font-medium text-slate-800`}>{r.customerName}</td>
+                <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{r.phone}</td>
                 <td className={`${cellClass} text-slate-700`}>{r.businessName}</td>
                 <td className={`${cellClass} text-slate-700`}>{r.industryLabel}</td>
                 <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{hostLabel(r)}</td>
-                <RegisteredCell at={r.submittedAt} />
-                <td className={`${cellClass} max-w-[260px]`}>
+                <td className={`${cellClass} max-w-[200px]`}>
                   {demo && <OpenOs query={`code=${encodeURIComponent(r.code)}`} />}
-                  <CopyUrl url={r.previewUrl} copy={r.shareUrl} />
+                  <CopyUrl url={r.previewUrl} copy={r.shareUrl} short />
                 </td>
                 <td className={`${cellClass} text-right`}>
                   <button
@@ -213,16 +217,15 @@ function WebsiteRow({ user }: { user: WebsiteSignup }) {
   return (
     <tr className={rowClass}>
       <td className={cellClass} />
+      <RegisteredCell at={user.submittedAt} />
       {none}
       {none}
-      <td className={`${cellClass} font-medium text-slate-800`}>
-        {user.customerName}
-        {user.phone && <div className="text-xs font-normal text-slate-500">{user.phone}</div>}
-      </td>
+      {none}
+      <td className={`${cellClass} font-medium text-slate-800`}>{user.customerName}</td>
+      {user.phone ? <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{user.phone}</td> : none}
       <td className={`${cellClass} text-slate-700`}>{user.businessName}</td>
       <td className={`${cellClass} text-slate-700`}>{user.industryLabel}</td>
       <td className={`${cellClass} whitespace-nowrap text-slate-700`}>Website</td>
-      <RegisteredCell at={user.submittedAt} />
       {user.businessId ? <td className={cellClass}><OpenOs query={`user=${user.id}`} /></td> : none}
       <td className={cellClass} />
     </tr>

@@ -7,12 +7,19 @@ import { Check, Copy } from 'lucide-react';
  * A customer's preview URL as text with a copy button. Not a link on purpose:
  * opening the keyed link in a tab would sign this browser into their workspace.
  * `copy` is what the button copies when it differs from the text shown (the full keyed link).
+ * `short` shows only the link's path on one line; hover shows it in full, the button still copies it all.
  */
-export function CopyUrl({ url, copy }: { url: string; copy?: string }) {
+export function CopyUrl({ url, copy, short }: { url: string; copy?: string; short?: boolean }) {
   const [copied, setCopied] = useState(false);
   return (
     <span className="inline-flex max-w-full items-start gap-1.5">
-      <span className="break-all font-mono text-xs text-slate-700">{url}</span>
+      {short ? (
+        <span title={url} className="truncate font-mono text-xs text-slate-700">
+          {url.replace(/^https?:\/\/[^/]+/, '')}
+        </span>
+      ) : (
+        <span className="break-all font-mono text-xs text-slate-700">{url}</span>
+      )}
       <button
         type="button"
         onClick={(e) => {
