@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Check, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Glows, Underlined } from './page-decor';
 
-/** Full-screen greeting shown once the workspace exists. It stays until its button opens the workspace's generated link. */
+/**
+ * Full-screen greeting shown once the workspace exists. Its button opens the workspace's generated link
+ * in a new tab and, at the same time, takes this tab back to the main page (the first step).
+ */
 export function WorkspaceGreeting({
   businessName,
   ownerName,
@@ -18,9 +20,7 @@ export function WorkspaceGreeting({
   link: string;
   onExplore: () => void;
 }) {
-  const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     const el = dialog.current;
@@ -29,9 +29,8 @@ export function WorkspaceGreeting({
   }, []);
 
   function explore() {
-    setLeaving(true);
+    window.open(link, '_blank', 'noopener');
     onExplore();
-    router.push(link);
   }
 
   return (
@@ -63,10 +62,9 @@ export function WorkspaceGreeting({
           <button
             type="button"
             onClick={explore}
-            disabled={leaving}
-            className="mt-12 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-drawlead px-6 py-3 text-base font-medium text-white shadow-lg shadow-drawlead/25 transition-colors hover:bg-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-drawlead disabled:opacity-60 motion-safe:animate-float"
+            className="mt-12 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-drawlead px-6 py-3 text-base font-medium text-white shadow-lg shadow-drawlead/25 transition-colors hover:bg-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-drawlead motion-safe:animate-float"
           >
-            {leaving ? 'Opening your Workspace…' : 'Explore your Workspace in the big screen'}
+            Explore your Workspace in the big screen
           </button>
         </section>
       </div>

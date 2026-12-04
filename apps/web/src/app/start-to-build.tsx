@@ -19,7 +19,7 @@ export const OPEN_START_TO_BUILD = 'drawlead:start-to-build';
 
 /**
  * Main-page button. Opening the popup starts the timer. Every workspace is registered for the BOSS event
- * under its host; the greeting then opens it on this device.
+ * under its host; the greeting opens it in a new tab and this tab goes back to the main page.
  * With `event` (the exhibition tablet) the workspace is never opened here: the tablet shows "Ready" with the registration number, and is back to this page in 5 seconds.
  */
 export function StartToBuild({ event }: { event?: EventKey }) {
@@ -45,6 +45,13 @@ export function StartToBuild({ event }: { event?: EventKey }) {
     setCreated(c);
   }
 
+  // The workspace opened in a new tab: this tab is back on the main page, ready for the next build.
+  function closeGreeting() {
+    savedGreeting.clear();
+    setOpen(false);
+    setCreated(null);
+  }
+
   function onRegistered(r: EventRegistered) {
     setOpen(false);
     setRegistered(r);
@@ -63,7 +70,7 @@ export function StartToBuild({ event }: { event?: EventKey }) {
       {open && !created && (
         <WorkspaceDialog event={event} onClose={() => setOpen(false)} onCreated={onCreated} onRegistered={onRegistered} />
       )}
-      {created && <WorkspaceGreeting {...created} onExplore={savedGreeting.clear} />}
+      {created && <WorkspaceGreeting {...created} onExplore={closeGreeting} />}
       {registered && <EventReady code={registered.code} businessName={registered.businessName} onDone={() => setRegistered(null)} />}
     </>
   );
