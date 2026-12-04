@@ -8,6 +8,7 @@ import { SessionProvider, useSession } from '@/lib/session';
 import { Sidebar } from '@/components/sidebar';
 import { Topbar } from '@/components/topbar';
 import { NavStateProvider } from '@/lib/nav-state';
+import { entryUrl } from '@/lib/entry-url';
 
 /**
  * Sample data for every login: make sure the opened business has its sample
@@ -48,11 +49,30 @@ function useSampleData(userId: string | undefined, businessId: string | null) {
   return !userId || !businessId || readyFor === businessId || done();
 }
 
+/**
+ * Opened from a generated link (/event/boss2026-4821): once the OS home has opened, the
+ * address bar shows that link again. /dashboard first hands over to the industry home
+ * (/agency, /health, …), so on /dashboard this waits a moment for that redirect.
+ */
+function useEntryUrl(pathname: string, rendered: boolean) {
+  useEffect(() => {
+    const path = rendered ? entryUrl.pending() : null;
+    if (!path || pathname === path) return;
+    if (pathname !== '/dashboard') {
+      entryUrl.show(path);
+      return;
+    }
+    const t = setTimeout(() => entryUrl.show(path), 1500);
+    return () => clearTimeout(t);
+  }, [pathname, rendered]);
+}
+
 function AppFrame({ children }: { children: React.ReactNode }) {
   const { ready, user, activeBusinessId } = useSession();
   const router = useRouter();
   const pathname = usePathname();
   const demoReady = useSampleData(user?.id, activeBusinessId);
+  useEntryUrl(pathname, ready && !!user && demoReady);
 
   useEffect(() => {
     // Signed-out visits go to the main page; the Super Admin area goes to its own sign-in page.
