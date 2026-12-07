@@ -42,4 +42,12 @@ describe('automatic registration lead sync', () => {
     finish();
     await first;
   });
+
+  it('sends the registering host with each lead', () => {
+    const service = new EventLeadSyncService({} as any, {} as any);
+    const reg = { customerName: 'Ravi', phone: '9876543210', businessName: 'Ravi Builders', industryLabel: 'Construction',
+      previewPath: '/event/boss2026-1001', accessKey: 'k', source: 'Harish', hostNo: 5 };
+    expect((service as any).lead(reg)).toMatchObject({ phone: '+919876543210', registered_host: 'Harish', host_no: 5 });
+    expect((service as any).lead({ ...reg, source: 'tablet', hostNo: null })).toMatchObject({ registered_host: '', host_no: '' });
+  });
 });

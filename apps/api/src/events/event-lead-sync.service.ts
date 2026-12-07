@@ -225,6 +225,10 @@ export class EventLeadSyncService implements OnModuleInit, OnModuleDestroy {
       category: r.industryLabel,
       // The same link the WhatsApp message carries: it opens the visitor's OS.
       preview_link: `${appBaseUrl()}${r.previewPath}?k=${r.accessKey}`,
+      // The host who registered the visitor ("Harish", host 5): Drawlead OS
+      // filters Pre-sales by it. Registrations from before hosts have none.
+      registered_host: r.hostNo ? r.source : '',
+      host_no: r.hostNo ?? '',
     };
   }
 
