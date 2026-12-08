@@ -5,7 +5,6 @@ import { Check, Copy, LogIn, RotateCw } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import {
   EVENT_API,
-  EventActivityRecord,
   EventRegistrationDetail,
   QUEUE_LABEL,
   WHATSAPP_LABEL,
@@ -18,6 +17,7 @@ import { Button, Modal } from '@/components/ui';
 import { Facts, StatusChip, formatDateTime, stackTable, useRecord } from '../admin-kit';
 import { AdminPreview } from './admin-preview';
 import { CopyUrl } from './copy-url';
+import { ActivityTimeline } from './activity-timeline';
 
 /** Chip colours by queue status (admin-kit tones). */
 export const QUEUE_TONE: Record<string, string> = {
@@ -27,60 +27,6 @@ export const QUEUE_TONE: Record<string, string> = {
   MANUALLY_SERVED: 'ONBOARDING',
   SKIPPED: 'ARCHIVED',
 };
-
-const ACTIVITY: Record<string, string> = {
-  REGISTRATION_STARTED: 'Registration started',
-  REGISTRATION_SUBMITTED: 'Registration submitted',
-  OS_GENERATION_STARTED: 'OS overview generation started',
-  OS_GENERATED: 'OS overview generated',
-  URL_GENERATED: 'Unique URL generated',
-  QUEUED: 'Added to automatic queue',
-  AUTO_SELECTED: 'Selected for the main display',
-  AUTO_PREVIEW_STARTED: 'Main display preview started',
-  AUTO_PREVIEW_ENDED: 'Main display preview ended',
-  MANUALLY_SELECTED: 'Manually selected',
-  MANUAL_PREVIEW_STARTED: 'Manual preview started',
-  MANUAL_PREVIEW_ENDED: 'Manual preview ended',
-  MARKED_MANUALLY_SERVED: 'Manually served: left the automatic queue',
-  ADMIN_PREVIEW_OPENED: 'Opened by Super Admin',
-  ADMIN_PREVIEW_STARTED: 'Super Admin preview started',
-  ADMIN_PREVIEW_ENDED: 'Super Admin preview ended',
-  PREVIEW_CANCELLED: 'Preview closed before it loaded',
-  PREVIEW_FAILED: 'Preview failed to load',
-  SKIPPED_BY_AUTO_QUEUE: 'Passed over by the automatic queue',
-  SKIPPED_BY_ADMIN: 'Skipped by Super Admin',
-  REQUEUED_BY_ADMIN: 'Returned to the queue by Super Admin',
-  RETURNED_TO_QUEUE: 'Taken off the display at the go-live switch',
-  RELEASED_BY_ADMIN: 'Released from the main display by Super Admin',
-  WHATSAPP_CLICKED: 'WhatsApp button clicked',
-  WHATSAPP_NUMBER_CONFIRMED: 'WhatsApp number confirmed',
-  QUEUE_RELEASED: 'Released from the main display',
-  WHATSAPP_REQUESTED: 'WhatsApp message requested',
-  WHATSAPP_SENT: 'WhatsApp message sent',
-  WHATSAPP_FAILED: 'WhatsApp message failed',
-  WHATSAPP_NOT_CONFIGURED: 'WhatsApp not configured: not sent',
-  WHATSAPP_RETRY_REQUESTED: 'WhatsApp retry requested',
-  LINK_OPENED: 'Preview link opened by the customer',
-};
-
-/** Short detail for a timeline entry, from its recorded data. */
-function detail(a: EventActivityRecord): string | null {
-  const d = a.data ?? {};
-  const parts: string[] = [];
-  if (typeof d.formSeconds === 'number') parts.push(`form took ${formatSeconds(d.formSeconds)}`);
-  if (typeof d.durationMs === 'number') parts.push(`${(d.durationMs / 1000).toFixed(1)}s`);
-  if (typeof d.position === 'number') parts.push(`queue position ${d.position}`);
-  if (typeof d.waitedSeconds === 'number') parts.push(`waited ${formatSeconds(d.waitedSeconds)}`);
-  if (typeof d.durationSeconds === 'number') parts.push(`viewed ${formatSeconds(d.durationSeconds)}`);
-  if (typeof d.number === 'string') parts.push(d.number);
-  if (typeof d.attempt === 'number') parts.push(`attempt ${d.attempt}`);
-  if (typeof d.error === 'string') parts.push(d.error);
-  if (typeof d.reason === 'string') parts.push(d.reason);
-  if (typeof d.nextCode === 'string') parts.push(`showed ${d.nextCode}`);
-  if (typeof d.nextRetrySeconds === 'number') parts.push(`auto retry in ${d.nextRetrySeconds}s`);
-  if (a.deviceId) parts.push(a.deviceId);
-  return parts.length ? parts.join(' · ') : null;
-}
 
 function since(from: string | null, to: string | null) {
   if (!from || !to) return null;
@@ -161,7 +107,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
           <div className="space-y-4">
             {actionError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</p>}
 
-            <div role="tablist" aria-label="Registration details" className="flex gap-1 overflow-x-auto border-b border-slate-200">
+            <div role="tablist" aria-label="Registration details" className="flex flex-wrap gap-x-1 border-b border-slate-200">
               {DETAIL_TABS.map((label, index) => (
                 <button
                   key={label}
@@ -291,20 +237,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
             </Section>
 
             <Section title="Activity timeline" active={tab === 'Activity timeline'}>
-              <ol className="relative space-y-3 border-l border-slate-200 pl-4">
-                {r.activities.map((a) => {
-                  const d = detail(a);
-                  return (
-                    <li key={a.id} className="text-sm">
-                      <span className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full bg-brand-600" aria-hidden />
-                      <span className="font-mono text-xs tabular-nums text-slate-500">{formatClock(a.at)}</span>
-                      <span className="mx-1.5 text-slate-300">–</span>
-                      <span className="font-medium text-slate-800">{ACTIVITY[a.type] ?? a.type}</span>
-                      {d && <p className="break-words text-xs text-slate-500">{d}</p>}
-                    </li>
-                  );
-                })}
-              </ol>
+              <ActivityTimeline activities={r.activities} />
             </Section>
           </div>
         )}
