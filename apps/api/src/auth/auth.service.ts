@@ -29,6 +29,19 @@ import { REPAIR_DEMO_BRANCH, REPAIR_DEMO_NAME } from '../sample-data/repair';
 import { LoginDto, QuickWorkspaceDto, RegisterDto } from './auth.dto';
 import { fillBusinessSample, SAMPLE_DATA_VERSION } from '../sample-data';
 
+/** "boss2026-5041" as typed; an old short-year id ("boss26-5041") also finds it. */
+function uniqueIdCandidates(id: string): string[] {
+  const m = /^([a-z]+)26-(\d+)$/.exec(id);
+  return m ? [id, `${m[1]}2026-${m[2]}`] : [id];
+}
+
+/** Same phone number, ignoring spaces, dashes and a country code (last 10 digits). */
+function samePhone(stored: string, given: string): boolean {
+  const a = stored.replace(/\D/g, '').slice(-10);
+  const b = given.replace(/\D/g, '').slice(-10);
+  return a.length >= 6 && a === b;
+}
+
 /** A registration, with the industry typed by hand when it is not in the directory. */
 type WorkspaceInput = RegisterDto & Pick<QuickWorkspaceDto, 'customIndustry'>;
 
@@ -198,15 +211,32 @@ export class AuthService {
     return { user, account, business };
   }
 
+  /**
+   * Email + password, or an event visitor's Unique ID ("boss2026-5041") with
+   * the phone number they registered with as the password.
+   */
   async login(dto: LoginDto, meta: RequestMeta) {
-    const user = await this.prisma.user.findUnique({
-      where: { email: dto.email.toLowerCase() },
-    });
-    const ok = user
-      ? await bcrypt.compare(dto.password, user.passwordHash)
-      : false;
+    const id = dto.email.trim().toLowerCase();
+    let user: User | null;
+    let ok = false;
+    let method: 'PASSWORD' | 'UNIQUE_ID' = 'PASSWORD';
+    if (id.includes('@')) {
+      user = await this.prisma.user.findUnique({ where: { email: id } });
+      ok = user ? await bcrypt.compare(dto.password, user.passwordHash) : false;
+    } else {
+      method = 'UNIQUE_ID';
+      const reg = await this.prisma.eventRegistration.findFirst({
+        where: { uniqueId: { in: uniqueIdCandidates(id) }, userId: { not: null } },
+        include: { user: true },
+      });
+      user = reg?.user ?? null;
+      // Staff accounts never sign in this way.
+      ok = !!reg && !!user && !user.isSuperAdmin && samePhone(reg.phone, dto.password);
+    }
     if (!user || !ok) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException(
+        method === 'UNIQUE_ID' ? 'Invalid user ID or phone number' : 'Invalid email or password',
+      );
     }
     if (user.status !== 'ACTIVE') {
       throw new ForbiddenException('This account is not active');
@@ -216,8 +246,20 @@ export class AuthService {
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
     });
+    await this.recordLogin(user.id, method, meta);
 
     return this.issueSession(user, meta);
+  }
+
+  /** Sign-in history (Super Admin: BOSS Events registration details). Never blocks a sign-in. */
+  async recordLogin(userId: string, method: 'PASSWORD' | 'UNIQUE_ID' | 'PREVIEW_LINK', meta: RequestMeta) {
+    try {
+      await this.prisma.loginLog.create({
+        data: { userId, method, ip: meta.ip ?? null, userAgent: meta.userAgent?.slice(0, 500) ?? null },
+      });
+    } catch {
+      /* logging only */
+    }
   }
 
   /**

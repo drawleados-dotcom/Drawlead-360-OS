@@ -7,7 +7,7 @@ import { apiGlobal, tokens } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
 import { Button, Input, Label, PasswordInput } from '@/components/ui';
 
-/** Email + password sign-in form shared by /superadmin and /demoac/[industry]. */
+/** Email + password sign-in form shared by /login, /superadmin and /demoac/[industry]. */
 export function LoginForm({
   title = 'Welcome back',
   subtitle = 'Sign in to your workspace.',
@@ -16,6 +16,7 @@ export function LoginForm({
   footer,
   redirectTo = '/dashboard',
   superAdminOnly = false,
+  allowUserId = false,
 }: {
   title?: string;
   subtitle?: string;
@@ -25,6 +26,8 @@ export function LoginForm({
   redirectTo?: string;
   /** Reject (and sign straight out of) any account that isn't a platform admin. */
   superAdminOnly?: boolean;
+  /** Also accept an event visitor's Unique ID (e.g. boss2026-5041) in place of the email. */
+  allowUserId?: boolean;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState(defaultEmail);
@@ -67,15 +70,17 @@ export function LoginForm({
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         <div>
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{allowUserId ? 'Email or User ID' : 'Email'}</Label>
           <Input
             id="email"
-            type="email"
-            autoComplete="email"
+            type={allowUserId ? 'text' : 'email'}
+            autoComplete={allowUserId ? 'username' : 'email'}
+            autoCapitalize="none"
+            spellCheck={false}
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@company.com"
+            placeholder={allowUserId ? 'you@company.com or boss2026-1234' : 'you@company.com'}
           />
         </div>
         <div>

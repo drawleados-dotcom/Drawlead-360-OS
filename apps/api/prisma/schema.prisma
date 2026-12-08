@@ -174,6 +174,7 @@ model User {
   ownedAccounts      Account[]           @relation("AccountOwner")
   memberships        Membership[]
   refreshTokens      RefreshToken[]
+  loginLogs          LoginLog[]
   auditLogs          AuditLog[]          @relation("AuditActor")
   ownedLeads         Lead[]
   salesActivities    Activity[]
@@ -194,6 +195,21 @@ model User {
 
   @@index([status])
   @@map("users")
+}
+
+/// One row per sign-in (login form or a customer's own preview link), with the device it came from.
+model LoginLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  method    String // PASSWORD | UNIQUE_ID | PREVIEW_LINK
+  ip        String?
+  userAgent String?
+  at        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at])
+  @@map("login_logs")
 }
 
 model RefreshToken {

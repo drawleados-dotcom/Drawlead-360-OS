@@ -209,7 +209,10 @@ export class EventsService {
     if (!reg || !sameSecret(reg.accessKey, dto.key)) throw new NotFoundException('This preview link is not valid');
     if (!reg.userId || !reg.businessId) throw new NotFoundException('This Business OS is no longer available');
     const session = await this.auth.sessionForUser(reg.userId, meta);
-    if (dto.via === 'link') await this.log(this.prisma, reg.id, 'LINK_OPENED');
+    if (dto.via === 'link') {
+      await this.log(this.prisma, reg.id, 'LINK_OPENED');
+      await this.auth.recordLogin(reg.userId, 'PREVIEW_LINK', meta);
+    }
     return { ...session, defaultBusinessId: reg.businessId, previewPath: reg.previewPath };
   }
 
@@ -581,11 +584,26 @@ export class EventsService {
             where: { eventKey: reg.eventKey, isDemo: reg.isDemo, queueStatus: 'WAITING', seq: { lt: reg.seq } },
           })) + 1
         : null;
+    const [user, logins] = reg.userId
+      ? await Promise.all([
+          this.prisma.user.findUnique({ where: { id: reg.userId }, select: { lastLoginAt: true } }),
+          this.prisma.loginLog.findMany({ where: { userId: reg.userId }, orderBy: { at: 'desc' }, take: 30 }),
+        ])
+      : [null, []];
     return {
       ...this.adminView(reg),
       queuePosition: position,
       previews: reg.previews,
       activities: reg.activities,
+      // Sign in at /login with the Unique ID as user ID and the registered phone number as password.
+      login: reg.userId
+        ? {
+            userId: reg.uniqueId,
+            password: reg.phone,
+            lastLoginAt: logins[0]?.at ?? user?.lastLoginAt ?? null,
+            logs: logins.map((l) => ({ id: l.id, at: l.at, method: l.method, ip: l.ip, userAgent: l.userAgent })),
+          }
+        : null,
     };
   }
 

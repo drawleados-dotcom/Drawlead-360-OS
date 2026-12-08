@@ -94,7 +94,10 @@ export class QuickWorkspaceDto extends BuildTimed {
 }
 
 export class LoginDto {
-  @IsEmail()
+  /** An email, or an event visitor's Unique ID (e.g. "boss2026-5041"). */
+  @IsString()
+  @MinLength(3)
+  @MaxLength(254)
   email!: string;
 
   @IsString()

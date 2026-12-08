@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { RotateCw } from 'lucide-react';
+import { Check, Copy, LogIn, RotateCw } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import {
   EVENT_API,
@@ -9,6 +9,7 @@ import {
   EventRegistrationDetail,
   QUEUE_LABEL,
   WHATSAPP_LABEL,
+  describeDevice,
   formatClock,
   formatSeconds,
   hostLabel,
@@ -86,7 +87,7 @@ function since(from: string | null, to: string | null) {
   return formatSeconds(Math.round((new Date(to).getTime() - new Date(from).getTime()) / 1000));
 }
 
-const DETAIL_TABS = ['Registration', 'URL generation', 'Preview activity', 'WhatsApp', 'Activity timeline'] as const;
+const DETAIL_TABS = ['Registration', 'URL generation', 'Login', 'Preview activity', 'WhatsApp', 'Activity timeline'] as const;
 type DetailTab = (typeof DETAIL_TABS)[number];
 
 /** Everything recorded for one registration, with its activity timeline. */
@@ -218,12 +219,22 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
                 items={[
                   ['Customer URL', <CopyUrl key="u" url={r.previewUrl} copy={r.shareUrl} />],
                   ['URL status', r.urlStatus === 'GENERATED' ? 'Generated' : r.urlStatus],
-                  ['URL generated', formatClock(r.urlGeneratedAt)],
+                  ['URL created', r.urlGeneratedAt ? `${formatDateTime(r.urlGeneratedAt)} (${formatClock(r.urlGeneratedAt)})` : '—'],
+                  ['Form completion', formatSeconds(r.formSeconds)],
+                  ['URL created after submit', since(r.submittedAt, r.urlGeneratedAt) ?? '—'],
                   ['OS generation start', formatClock(r.osStartedAt)],
                   ['OS generation complete', formatClock(r.osCompletedAt)],
                   ['Generation duration', r.osGenerationMs !== null ? `${(r.osGenerationMs / 1000).toFixed(1)}s` : '—'],
                 ]}
               />
+            </Section>
+
+            <Section title="Login" active={tab === 'Login'}>
+              {r.login ? (
+                <LoginDetails login={r.login} />
+              ) : (
+                <p className="text-sm text-slate-500">This registration has no Business OS workspace to sign in to.</p>
+              )}
             </Section>
 
             <Section title="Preview activity" active={tab === 'Preview activity'}>
@@ -324,5 +335,85 @@ function Section({ title, active, children }: { title: DetailTab; active: boolea
       <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">{title}</h4>
       {children}
     </section>
+  );
+}
+
+const LOGIN_METHOD: Record<string, string> = {
+  UNIQUE_ID: 'User ID + phone',
+  PASSWORD: 'Email + password',
+  PREVIEW_LINK: 'Preview link',
+};
+
+/** User ID / password to sign in with, a Login button, and every sign-in with its device. */
+function LoginDetails({ login }: { login: NonNullable<EventRegistrationDetail['login']> }) {
+  return (
+    <div className="space-y-4">
+      <Facts
+        items={[
+          ['User ID', <CopyText key="id" text={login.userId} />],
+          ['Password', <CopyText key="pw" text={login.password} />],
+          ['Last login', login.lastLoginAt ? `${formatDateTime(login.lastLoginAt)} (${formatClock(login.lastLoginAt)})` : 'Never signed in'],
+          ['Logins', String(login.logs.length)],
+        ]}
+      />
+      <a
+        href={`/login?id=${encodeURIComponent(login.userId)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+      >
+        <LogIn className="h-4 w-4" /> Login
+      </a>
+      <p className="text-xs text-slate-500">
+        Opens the sign-in page in a new tab with the User ID filled in; the password is the phone number above.
+        That tab signs in as the customer, and this one stays signed in as Super Admin.
+      </p>
+      {login.logs.length > 0 && (
+        <div className="overflow-x-auto rounded-lg border border-slate-100">
+          <table {...stackTable(['When', 'Device', 'Method', 'IP'], 'text-xs')}>
+            <thead className="bg-slate-50 text-left uppercase tracking-wide text-slate-400">
+              <tr>
+                {['When', 'Device', 'Method', 'IP'].map((h) => (
+                  <th key={h} className="px-3 py-2 font-medium">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {login.logs.map((l) => (
+                <tr key={l.id} className="border-t border-slate-50">
+                  <td className="whitespace-nowrap px-3 py-2">{formatDateTime(l.at)}</td>
+                  <td className="px-3 py-2" title={l.userAgent ?? undefined}>{describeDevice(l.userAgent)}</td>
+                  <td className="px-3 py-2">{LOGIN_METHOD[l.method] ?? l.method}</td>
+                  <td className="px-3 py-2 font-mono text-slate-500">{l.ip ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CopyText({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="font-mono">{text}</span>
+      <button
+        type="button"
+        aria-label={`Copy ${text}`}
+        title="Copy"
+        onClick={() => {
+          void navigator.clipboard?.writeText(text).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          });
+        }}
+        className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+      >
+        {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
+      </button>
+    </span>
   );
 }

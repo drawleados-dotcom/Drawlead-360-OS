@@ -156,9 +156,41 @@ export interface EventActivityRecord {
   data: Record<string, unknown> | null;
 }
 
+export interface LoginLogRecord {
+  id: string;
+  at: string;
+  method: 'PASSWORD' | 'UNIQUE_ID' | 'PREVIEW_LINK' | string;
+  ip: string | null;
+  userAgent: string | null;
+}
+
 export interface EventRegistrationDetail extends EventRegistration {
   previews: EventPreviewRecord[];
   activities: EventActivityRecord[];
+  /** Sign-in details (null when the workspace is gone): User ID = Unique ID, password = registered phone. */
+  login: { userId: string; password: string; lastLoginAt: string | null; logs: LoginLogRecord[] } | null;
+}
+
+/** "Chrome on Windows", "Safari on iPhone"… from a browser's user agent. */
+export function describeDevice(ua: string | null | undefined): string {
+  if (!ua) return 'Unknown device';
+  const os = /iPhone/.test(ua) ? 'iPhone'
+    : /iPad/.test(ua) ? 'iPad'
+    : /Android/.test(ua) ? (/Mobile/.test(ua) ? 'Android phone' : 'Android tablet')
+    : /Windows/.test(ua) ? 'Windows'
+    : /Mac OS X|Macintosh/.test(ua) ? 'Mac'
+    : /CrOS/.test(ua) ? 'Chromebook'
+    : /Linux/.test(ua) ? 'Linux'
+    : null;
+  const browser = /Edg\//.test(ua) ? 'Edge'
+    : /OPR\/|Opera/.test(ua) ? 'Opera'
+    : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+    : /Firefox|FxiOS/.test(ua) ? 'Firefox'
+    : /Chrome|CriOS/.test(ua) ? 'Chrome'
+    : /Safari/.test(ua) ? 'Safari'
+    : null;
+  if (browser && os) return `${browser} on ${os}`;
+  return browser ?? os ?? 'Unknown device';
 }
 
 export interface EventQueue {
