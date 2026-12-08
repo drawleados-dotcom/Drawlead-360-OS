@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { LoginForm } from '@/components/login-form';
+import SignInPage from '../sign-in/page';
 
 export const metadata: Metadata = {
   title: 'Sign in — Drawlead 360 OS',
@@ -7,17 +7,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Customer sign-in. Event visitors use their Unique ID (e.g. boss2026-5041) as
- * the user ID and the phone number they registered with as the password.
- * ?id= prefills the user ID (Super Admin: BOSS Events > registration > Login).
+ * Old address of the customer sign-in page, kept so existing links still work.
+ * Links point to /sign-in: browsers that opened /login while it was a permanent
+ * redirect to the main page keep replaying that saved redirect for this URL.
  */
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ id?: string | string[] }> }) {
-  const { id } = await searchParams;
-  return (
-    <LoginForm
-      subtitle="Sign in with your email, or the User ID from your BOSS registration."
-      defaultEmail={typeof id === 'string' ? id.slice(0, 254) : ''}
-      allowUserId
-    />
-  );
-}
+export default SignInPage;
