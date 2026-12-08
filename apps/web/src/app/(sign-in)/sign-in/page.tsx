@@ -18,6 +18,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       subtitle="Sign in with your email, or the User ID from your BOSS registration."
       defaultEmail={typeof id === 'string' ? id.slice(0, 254) : ''}
       allowUserId
+      tone="landing"
+      footer={null}
     />
   );
 }
