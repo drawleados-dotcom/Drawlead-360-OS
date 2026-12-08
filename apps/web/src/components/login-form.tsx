@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { apiGlobal, tokens } from '@/lib/api';
+import { activeBusiness, apiGlobal, tokens } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
 import { Button, Input, Label, PasswordInput } from '@/components/ui';
 
@@ -55,7 +55,8 @@ export function LoginForm({
         tokens.clear();
         throw new Error('This account does not have Super Admin access.');
       }
-      router.push(redirectTo);
+      if (res.defaultBusinessId) activeBusiness.set(res.defaultBusinessId);
+      router.replace(redirectTo);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {

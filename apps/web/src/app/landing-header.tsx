@@ -65,6 +65,12 @@ export function LandingHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <a
+            href="/login"
+            className="hidden h-11 items-center rounded-full px-4 text-sm font-semibold text-slate-700 transition hover:bg-drawlead-mint hover:text-drawlead sm:inline-flex"
+          >
+            Login
+          </a>
           <StartCta className="hidden sm:inline-flex" />
           <button
             type="button"
@@ -91,6 +97,12 @@ export function LandingHeader() {
               {n.label}
             </a>
           ))}
+          <a
+            href="/login"
+            className="block rounded-lg px-3 py-2.5 text-base font-medium text-slate-700 hover:bg-drawlead-mint hover:text-drawlead"
+          >
+            Login
+          </a>
           <StartCta className="mt-3 w-full sm:hidden" />
         </nav>
       )}

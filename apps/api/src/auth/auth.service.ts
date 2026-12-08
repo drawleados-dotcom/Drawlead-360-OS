@@ -220,6 +220,7 @@ export class AuthService {
     let user: User | null;
     let ok = false;
     let method: 'PASSWORD' | 'UNIQUE_ID' = 'PASSWORD';
+    let businessId: string | null = null;
     if (id.includes('@')) {
       user = await this.prisma.user.findUnique({ where: { email: id } });
       ok = user ? await bcrypt.compare(dto.password, user.passwordHash) : false;
@@ -230,6 +231,7 @@ export class AuthService {
         include: { user: true },
       });
       user = reg?.user ?? null;
+      businessId = reg?.businessId ?? null;
       // Staff accounts never sign in this way.
       ok = !!reg && !!user && !user.isSuperAdmin && samePhone(reg.phone, dto.password);
     }
@@ -248,7 +250,9 @@ export class AuthService {
     });
     await this.recordLogin(user.id, method, meta);
 
-    return this.issueSession(user, meta);
+    const session = await this.issueSession(user, meta);
+    // An event visitor lands on the Business OS made from their registration.
+    return businessId ? { ...session, defaultBusinessId: businessId } : session;
   }
 
   /** Sign-in history (Super Admin: BOSS Events registration details). Never blocks a sign-in. */
