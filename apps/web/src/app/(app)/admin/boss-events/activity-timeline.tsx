@@ -109,11 +109,19 @@ const dayLabel = (iso: string) => {
   if (d.toDateString() === yesterday.toDateString()) return `Yesterday · ${date}`;
   return date;
 };
-const timeLabel = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+/** "8 Dec 2026 · 7:10:22 PM": every entry carries its date, so steps from different days never look out of order. */
+const timeLabel = (iso: string) => {
+  const d = new Date(iso);
+  const date = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  return `${date} · ${time}`;
+};
 
 /** Everything that happened to one registration, oldest first, grouped by day, in plain language. */
-export function ActivityTimeline({ activities }: { activities: EventActivityRecord[] }) {
-  if (!activities.length) return <p className="text-sm text-slate-500">Nothing recorded yet.</p>;
+export function ActivityTimeline({ activities: raw }: { activities: EventActivityRecord[] }) {
+  if (!raw.length) return <p className="text-sm text-slate-500">Nothing recorded yet.</p>;
+  // Oldest first, whatever order they arrive in (stable sort keeps same-instant steps in recorded order).
+  const activities = [...raw].sort((x, y) => new Date(x.at).getTime() - new Date(y.at).getTime());
 
   const opens = activities.filter((a) => a.type === 'LINK_OPENED');
   const days: { key: string; items: { a: EventActivityRecord; prev?: string; nth: number }[] }[] = [];
