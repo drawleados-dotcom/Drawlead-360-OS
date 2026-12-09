@@ -301,6 +301,7 @@ function LoginDetails({ login }: { login: NonNullable<EventRegistrationDetail['l
         Opens the sign-in page in a new tab with the User ID filled in; the password is the phone number above.
         That tab signs in as the customer, and this one stays signed in as Super Admin.
       </p>
+      <LoginTemplate userId={login.userId} password={login.password} />
       {login.logs.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-slate-100">
           <table {...stackTable(['When', 'Device', 'Method', 'IP'], 'text-xs')}>
@@ -324,6 +325,38 @@ function LoginDetails({ login }: { login: NonNullable<EventRegistrationDetail['l
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Ready-to-paste sign-in message (link, User ID, password) for sending on WhatsApp. */
+function LoginTemplate({ userId, password }: { userId: string; password: string }) {
+  const [copied, setCopied] = useState(false);
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  const message = [
+    `Sign-in link: ${origin}/sign-in?id=${encodeURIComponent(userId)}`,
+    `User ID: ${userId}`,
+    `Password: ${password}`,
+  ].join('\n');
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Login message</span>
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(message).then(() => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            });
+          }}
+          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+        >
+          {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
+          {copied ? 'Copied' : 'Copy message'}
+        </button>
+      </div>
+      <pre className="whitespace-pre-wrap break-all font-mono text-sm text-slate-800">{message}</pre>
     </div>
   );
 }
