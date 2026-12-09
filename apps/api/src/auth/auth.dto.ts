@@ -117,3 +117,39 @@ export class DemoLoginDto {
   @MaxLength(120)
   industryKey!: string;
 }
+
+/** Signed-in user's own name and phone (Profile → Account details). */
+export class UpdateProfileDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  firstName!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  lastName!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  phone?: string;
+}
+
+/** Profile → Security: the old password must match before the new one is saved. */
+export class ChangePasswordDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(72)
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(72) // bcrypt max input
+  newPassword!: string;
+
+  /** The caller's own refresh token, so this session stays signed in. */
+  @IsOptional()
+  @IsString()
+  refreshToken?: string;
+}

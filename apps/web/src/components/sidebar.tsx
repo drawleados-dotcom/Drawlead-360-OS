@@ -181,6 +181,7 @@ const ADMIN_NAV: GroupChild[] = [
   { href: '/admin/subscriptions', label: 'Subscriptions', icon: 'BadgeIndianRupee' },
   { href: '/admin/os-config', label: 'OS Configuration', icon: 'Settings2' },
   { href: '/admin/boss-events', label: 'BOSS Events', icon: 'CalendarDays' },
+  { href: '/admin/profile', label: 'My profile', icon: 'CircleUser' },
 ];
 
 function NavLink({ item, active, nested }: { item: NavItem; active: boolean; nested?: boolean }) {

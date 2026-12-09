@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -500,6 +501,64 @@ export class AuthService {
       where: { tokenHash, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+  }
+
+  /** Profile → Account details: the signed-in user's own name and phone. */
+  async updateProfile(userId: string, dto: { firstName: string; lastName: string; phone?: string }) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        firstName: dto.firstName.trim(),
+        lastName: dto.lastName.trim(),
+        phone: dto.phone?.trim() || null,
+      },
+      select: { id: true, email: true, firstName: true, lastName: true, phone: true },
+    });
+  }
+
+  /**
+   * Profile → Security. The current password must match; the new one is
+   * saved and every other signed-in session is ended (this one stays).
+   */
+  async changePassword(
+    userId: string,
+    dto: { currentPassword: string; newPassword: string; refreshToken?: string },
+    meta: RequestMeta,
+  ) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const matches = user?.passwordHash
+      ? await bcrypt.compare(dto.currentPassword, user.passwordHash)
+      : false;
+    if (!user || !matches) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException('New password must be different from the current one');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    const keepHash = dto.refreshToken ? this.hashToken(dto.refreshToken) : null;
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+      this.prisma.refreshToken.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+          ...(keepHash ? { NOT: { tokenHash: keepHash } } : {}),
+        },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+
+    await this.audit.log({
+      action: 'user.password_changed',
+      entityType: 'User',
+      entityId: userId,
+      actorUserId: userId,
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return { ok: true };
   }
 
   // ── Internals ────────────────────────────────────────────────────────────
