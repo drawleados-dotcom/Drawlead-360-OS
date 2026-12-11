@@ -335,6 +335,8 @@ model EventRegistration {
   waSentAt         DateTime?
   waAttempts       Int                 @default(0)
   waLastError      String?
+  // Super Admin ticked "sent" after sending the login message by hand (WhatsApp button / copy).
+  loginMessageSentAt DateTime?
   waMessageId      String?
   leadSyncStatus   String? // null = not sent yet, SENT, FAILED (Drawlead OS lead sync)
   leadSyncedAt     DateTime?

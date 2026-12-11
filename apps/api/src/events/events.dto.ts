@@ -134,6 +134,11 @@ export class LoginMessageDto {
   template?: string | null;
 }
 
+export class LoginMessageSentDto {
+  @IsBoolean()
+  sent!: boolean;
+}
+
 export class ScheduleDto {
   /** Go-live time (ISO); null clears the schedule, so every registration is real. */
   @IsOptional()

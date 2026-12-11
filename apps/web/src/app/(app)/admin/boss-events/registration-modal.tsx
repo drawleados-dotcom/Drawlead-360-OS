@@ -1,26 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Copy, LogIn, MessageCircle, Pencil, RotateCw } from 'lucide-react';
+import { Check, Copy, LogIn, Pencil, RotateCw } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import {
   EVENT_API,
   EventRegistrationDetail,
-  LoginMessageConfig,
   QUEUE_LABEL,
   WHATSAPP_LABEL,
   describeDevice,
-  fillLoginMessage,
   formatClock,
   formatSeconds,
   hostLabel,
-  whatsappDigits,
 } from '@/lib/events';
 import { Button, Modal } from '@/components/ui';
 import { Facts, StatusChip, formatDateTime, stackTable, useRecord } from '../admin-kit';
 import { AdminPreview } from './admin-preview';
 import { CopyUrl } from './copy-url';
 import { ActivityTimeline } from './activity-timeline';
+import { LoginMessageActions, loginMessageFor, useLoginTemplate } from './login-message';
 
 /** Chip colours by queue status (admin-kit tones). */
 export const QUEUE_TONE: Record<string, string> = {
@@ -68,9 +66,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
     }
   }
 
-  const loginMessage = r?.login && template ? buildLoginMessage(r, r.login, template) : null;
-  // Prefer the number confirmed on the WhatsApp step, else the registered phone.
-  const waTo = r ? whatsappDigits(r.waNumber) ?? whatsappDigits(r.phone) : null;
+  const loginMessage = r?.login && template ? loginMessageFor(r, template) : null;
 
   const viewed = r?.previews.reduce((sum, p) => sum + (p.durationSeconds ?? 0), 0) ?? 0;
 
@@ -105,17 +101,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
                 </Button>
               )}
               <Button onClick={() => setPreviewing(true)}>Open preview</Button>
-              {loginMessage && (
-                <a
-                  href={`https://wa.me/${waTo ?? ''}?text=${encodeURIComponent(loginMessage)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={waTo ? `Send the login message to +${waTo} on WhatsApp` : 'Number not recognised: pick the chat in WhatsApp'}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#25D366] px-4 text-sm font-medium text-white hover:bg-[#1ebe5a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
-                >
-                  <MessageCircle className="h-4 w-4" /> WhatsApp
-                </a>
-              )}
+              {r.login && <LoginMessageActions reg={r} template={template} onSentChange={() => onChanged?.()} />}
             </>
           )
         }
@@ -346,37 +332,6 @@ function LoginDetails({ login, message }: { login: NonNullable<EventRegistration
       )}
     </div>
   );
-}
-
-/** The event's login message template; re-read when the tab regains focus (it is edited in Config). */
-function useLoginTemplate() {
-  const [template, setTemplate] = useState<string | null>(null);
-  useEffect(() => {
-    const load = () =>
-      apiGlobal<LoginMessageConfig>(`${EVENT_API}/login-message`)
-        .then((c) => setTemplate(c.template))
-        .catch(() => undefined);
-    void load();
-    window.addEventListener('focus', load);
-    return () => window.removeEventListener('focus', load);
-  }, []);
-  return template;
-}
-
-function buildLoginMessage(
-  r: EventRegistrationDetail,
-  login: NonNullable<EventRegistrationDetail['login']>,
-  template: string,
-) {
-  const origin = typeof window === 'undefined' ? '' : window.location.origin;
-  return fillLoginMessage(template, {
-    name: r.customerName,
-    business: r.businessName,
-    industry: r.industryLabel,
-    link: `${origin}/sign-in?id=${encodeURIComponent(login.userId)}`,
-    userId: login.userId,
-    password: login.password,
-  });
 }
 
 /** Ready-to-paste login message (from the Config template) for sending on WhatsApp. */

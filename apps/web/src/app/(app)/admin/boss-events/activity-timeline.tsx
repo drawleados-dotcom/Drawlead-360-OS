@@ -49,6 +49,8 @@ const STEP: Record<string, { title: string; actor: Actor; explain?: string }> = 
   WHATSAPP_FAILED: { title: 'WhatsApp message failed', actor: 'problem' },
   WHATSAPP_NOT_CONFIGURED: { title: 'WhatsApp message not sent', actor: 'problem', explain: 'WhatsApp sending is not set up.' },
   WHATSAPP_RETRY_REQUESTED: { title: 'WhatsApp message re-sent', actor: 'admin' },
+  LOGIN_MESSAGE_MARKED_SENT: { title: 'Login message marked sent', actor: 'admin' },
+  LOGIN_MESSAGE_UNMARKED: { title: 'Login message unmarked', actor: 'admin' },
   LINK_OPENED: { title: 'Opened their Business OS', actor: 'customer', explain: 'From their personal link.' },
 };
 

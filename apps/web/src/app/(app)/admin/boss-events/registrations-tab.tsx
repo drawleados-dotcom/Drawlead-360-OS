@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { AdminTable, FilterSelect, ListState, Pager, SearchBox, cellClass, formatDay, rowClass, usePagedList } from '../admin-kit';
 import { RegistrationModal } from './registration-modal';
 import { CopyUrl } from './copy-url';
+import { LoginMessageActions, useLoginTemplate } from './login-message';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All registrations' },
@@ -30,6 +31,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const rows = list.data?.rows ?? [];
+  const template = useLoginTemplate();
   const regs = rows.filter((r) => !('website' in r)) as EventRegistration[];
   const [selected, setSelected] = useState<Set<string>>(new Set());
   useEffect(() => { setSelected(new Set()); }, [list.page, list.q, status, host, demo]);
@@ -96,7 +98,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
           onRetry={list.reload}
         >
           <AdminTable
-            minWidth={1100}
+            minWidth={1240}
             head={[
               ...(canDelete ? ['Select'] : []),
               'Registered',
@@ -109,6 +111,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
               'Industry',
               'Host',
               'Preview Link',
+              'Login message',
               ...(canDelete ? [''] : []),
             ]}
           >
@@ -134,6 +137,9 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
                 <td className={`${cellClass} max-w-[200px]`}>
                   {demo && <OpenOs query={`code=${encodeURIComponent(r.code)}`} />}
                   <CopyUrl url={r.previewUrl} copy={r.shareUrl} short />
+                </td>
+                <td className={cellClass}>
+                  <LoginMessageActions reg={r} template={template} compact />
                 </td>
                 {canDelete && <td className={`${cellClass} text-right`}>
                   <button
@@ -229,6 +235,7 @@ function WebsiteRow({ user, selectable }: { user: WebsiteSignup; selectable: boo
       <td className={`${cellClass} text-slate-700`}>{user.industryLabel}</td>
       <td className={`${cellClass} whitespace-nowrap text-slate-700`}>Website</td>
       {user.businessId ? <td className={cellClass}><OpenOs query={`user=${user.id}`} /></td> : none}
+      {none}
       {selectable && <td className={cellClass} />}
     </tr>
   );

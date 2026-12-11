@@ -687,6 +687,15 @@ export class EventsService {
     return { waStatus };
   }
 
+  /** Ticks (or unticks) "login message sent" for a registration; logged on its timeline. */
+  async setLoginMessageSent(eventKey: string, rawCode: string, sent: boolean, adminId: string) {
+    const reg = await this.findByCode(eventKey, rawCode);
+    const loginMessageSentAt = sent ? reg.loginMessageSentAt ?? new Date() : null;
+    await this.prisma.eventRegistration.update({ where: { id: reg.id }, data: { loginMessageSentAt } });
+    await this.log(this.prisma, reg.id, sent ? 'LOGIN_MESSAGE_MARKED_SENT' : 'LOGIN_MESSAGE_UNMARKED', { data: { adminId } });
+    return { loginMessageSentAt };
+  }
+
   // ── Go-live schedule and demo registrations ──────────────────────────────────
 
   async schedule(eventKey: string) {

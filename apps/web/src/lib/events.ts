@@ -113,6 +113,10 @@ export interface EventRegistration {
   waSentAt: string | null;
   waAttempts: number;
   waLastError: string | null;
+  /** Business OS user; null when the workspace is gone (no login message then). */
+  userId: string | null;
+  /** When Super Admin ticked "sent" for the login message. */
+  loginMessageSentAt: string | null;
   createdAt: string;
   queuePosition?: number | null;
 }

@@ -13,6 +13,7 @@ import {
   HostsDto,
   LeadSyncConfigDto,
   LoginMessageDto,
+  LoginMessageSentDto,
   OpenPreviewDto,
   PreviewFailedDto,
   PreviewSessionDto,
@@ -291,6 +292,16 @@ export class EventsStaffController {
   @HttpCode(200)
   requeue(@Param('eventKey') eventKey: string, @Param('code') code: string, @CurrentUser() user: AuthUser) {
     return this.events.adminRequeue(eventKey, code, user.id);
+  }
+
+  @Put('registrations/:code/login-message-sent')
+  setLoginMessageSent(
+    @Param('eventKey') eventKey: string,
+    @Param('code') code: string,
+    @Body() dto: LoginMessageSentDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.events.setLoginMessageSent(eventKey, code, dto.sent, user.id);
   }
 
   @Post('registrations/:code/whatsapp/retry')
