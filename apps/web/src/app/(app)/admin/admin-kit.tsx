@@ -395,14 +395,36 @@ export function stackTable(head: string[], className?: string, minWidth?: number
 }
 
 /** Table shell with the standard header styling. */
-export function AdminTable({ head, minWidth = 900, children }: { head: string[]; minWidth?: number; children: React.ReactNode }) {
+/** Pinned to the right edge while the table scrolls sideways (use on the matching cells too). */
+export const stickyRightClass = 'sticky right-0 z-[1] bg-white shadow-[-6px_0_8px_-6px_rgba(15,23,42,0.12)]';
+
+/**
+ * `dense` tightens the cell padding (use denseCellClass in rows);
+ * `stickyRight` names the header that stays pinned to the right edge.
+ */
+export function AdminTable({
+  head,
+  minWidth = 900,
+  dense = false,
+  stickyRight,
+  children,
+}: {
+  head: string[];
+  minWidth?: number;
+  dense?: boolean;
+  stickyRight?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="overflow-x-auto">
       <table {...stackTable(head, undefined, minWidth)}>
         <thead>
           <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
             {head.map((h, i) => (
-              <th key={i} className={cn('px-5 py-3 font-medium', !h && 'w-px')}>
+              <th
+                key={i}
+                className={cn(dense ? 'px-3 py-3 font-medium' : 'px-5 py-3 font-medium', !h && 'w-px', h && h === stickyRight && stickyRightClass)}
+              >
                 {h || <span className="sr-only">Actions</span>}
               </th>
             ))}
@@ -416,3 +438,4 @@ export function AdminTable({ head, minWidth = 900, children }: { head: string[];
 
 export const rowClass = 'border-b border-slate-50 align-top last:border-0';
 export const cellClass = 'px-5 py-3';
+export const denseCellClass = 'px-3 py-3';

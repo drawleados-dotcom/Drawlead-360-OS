@@ -6,7 +6,7 @@ import { apiGlobal } from '@/lib/api';
 import { EVENT_API, EventRegistration, EventRegistrationList, QUEUE_LABEL, WebsiteSignup, formatCount, formatSeconds, hostLabel } from '@/lib/events';
 import { Button, Card, Modal } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import { AdminTable, FilterSelect, ListState, Pager, SearchBox, cellClass, formatDay, rowClass, usePagedList } from '../admin-kit';
+import { AdminTable, FilterSelect, ListState, Pager, SearchBox, denseCellClass as cellClass, formatDay, rowClass, stickyRightClass, usePagedList } from '../admin-kit';
 import { RegistrationModal } from './registration-modal';
 import { CopyUrl } from './copy-url';
 import { LoginMessageActions, useLoginTemplate } from './login-message';
@@ -99,6 +99,8 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
         >
           <AdminTable
             minWidth={1240}
+            dense
+            stickyRight={canDelete ? undefined : 'Login message'}
             head={[
               ...(canDelete ? ['Select'] : []),
               'Registered',
@@ -119,7 +121,7 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
               <tr
                 key={r.id}
                 onClick={() => setOpen(r.code)}
-                className={`${rowClass} cursor-pointer hover:bg-slate-50`}
+                className={`${rowClass} group cursor-pointer hover:bg-slate-50`}
               >
                 {canDelete && <td className={cellClass} onClick={(e) => e.stopPropagation()}>
                   <input type="checkbox" aria-label={`Select ${r.code}`} checked={selected.has(r.id)} disabled={deleting}
@@ -134,11 +136,11 @@ export function RegistrationsTab({ demo = false, emptyText }: { demo?: boolean; 
                 <td className={`${cellClass} text-slate-700`}>{r.businessName}</td>
                 <td className={`${cellClass} text-slate-700`}>{r.industryLabel}</td>
                 <td className={`${cellClass} whitespace-nowrap text-slate-700`}>{hostLabel(r)}</td>
-                <td className={`${cellClass} max-w-[200px]`}>
+                <td className={`${cellClass} max-w-[170px]`}>
                   {demo && <OpenOs query={`code=${encodeURIComponent(r.code)}`} />}
                   <CopyUrl url={r.previewUrl} copy={r.shareUrl} short />
                 </td>
-                <td className={cellClass}>
+                <td className={cn(cellClass, !canDelete && `${stickyRightClass} group-hover:bg-slate-50`)}>
                   <LoginMessageActions reg={r} template={template} compact />
                 </td>
                 {canDelete && <td className={`${cellClass} text-right`}>
