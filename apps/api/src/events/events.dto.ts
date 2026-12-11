@@ -126,6 +126,14 @@ export class HostsDto {
   names?: string[];
 }
 
+export class LoginMessageDto {
+  /** Template with {name}, {business}, {industry}, {link}, {userId}, {password}; null/empty = built-in default. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  template?: string | null;
+}
+
 export class ScheduleDto {
   /** Go-live time (ISO); null clears the schedule, so every registration is real. */
   @IsOptional()

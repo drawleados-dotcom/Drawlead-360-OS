@@ -40,6 +40,12 @@ export default function BossEventPage() {
   const [schedule, setSchedule] = useState<EventSchedule | null>(null);
   const [scheduleError, setScheduleError] = useState(false);
 
+  // ?tab=config (from the registration popup's "Edit format" link) opens that tab.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    if (wanted && TABS.some((t) => t.key === wanted)) setTab(wanted as TabKey);
+  }, []);
+
   useEffect(() => {
     apiGlobal<RegistrationPage>(`${EVENT_API}/registration-page`)
       .then(setPage)

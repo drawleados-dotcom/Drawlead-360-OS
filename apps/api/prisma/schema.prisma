@@ -283,6 +283,8 @@ model EventState {
   // Host names for numbers 1-10 ("" = number not in use). Empty list = the built-in names.
   hostNames            String[] @default([])
   hostsLocked          Boolean  @default(false)
+  // Login message Super Admin sends on WhatsApp, with {name}/{link}/... placeholders. Null = built-in default.
+  loginMessage         String?
   updatedAt            DateTime @updatedAt
 
   @@map("event_states")

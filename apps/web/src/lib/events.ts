@@ -290,3 +290,43 @@ export interface LeadSyncConfig {
   counts: { total: number; sent: number; failed: number; unsent: number };
   lastError: { code: string; error: string | null } | null;
 }
+
+/** Config tab: the WhatsApp login message (placeholders are filled per registration). */
+export interface LoginMessageConfig {
+  template: string;
+  defaultTemplate: string;
+  isDefault: boolean;
+}
+
+/** Placeholders the login message can use, with what each is filled with. */
+export const LOGIN_MESSAGE_FIELDS = [
+  ['{name}', 'Customer name'],
+  ['{business}', 'Business name'],
+  ['{industry}', 'Industry'],
+  ['{link}', 'Sign-in link'],
+  ['{userId}', 'User ID'],
+  ['{password}', 'Password'],
+] as const;
+
+export type LoginMessageValues = Record<'name' | 'business' | 'industry' | 'link' | 'userId' | 'password', string>;
+
+/** Replaces {name}, {link}, ... in the template; unknown placeholders are left as typed. */
+export function fillLoginMessage(template: string, values: LoginMessageValues): string {
+  return template.replace(/\{(\w+)\}/g, (whole, key: string) =>
+    key in values ? values[key as keyof LoginMessageValues] : whole,
+  );
+}
+
+/**
+ * Digits for wa.me: Indian 10-digit mobiles get 91 in front (a leading 0 is dropped);
+ * numbers typed with + or 91 keep their country code. Null when it is not a usable number.
+ */
+export function whatsappDigits(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, '');
+  if (phone.trim().startsWith('+')) return digits.length >= 8 && digits.length <= 15 ? digits : null;
+  const local = digits.replace(/^0+/, '');
+  if (/^[6-9]\d{9}$/.test(local)) return `91${local}`;
+  if (/^91[6-9]\d{9}$/.test(local)) return local;
+  return null;
+}

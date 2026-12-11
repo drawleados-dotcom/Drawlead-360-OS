@@ -12,6 +12,7 @@ import {
   EventRegistrationDto,
   HostsDto,
   LeadSyncConfigDto,
+  LoginMessageDto,
   OpenPreviewDto,
   PreviewFailedDto,
   PreviewSessionDto,
@@ -177,6 +178,24 @@ export class EventsStaffController {
     @Req() req: RequestWithUser,
   ) {
     return this.events.setHosts(eventKey, dto, user.id, requestMeta(req));
+  }
+
+  // ── Super Admin: Config (login message sent on WhatsApp) ──
+  @Get('login-message')
+  @PlatformCan('view')
+  loginMessage(@Param('eventKey') eventKey: string) {
+    return this.events.loginMessage(eventKey);
+  }
+
+  @Put('login-message')
+  @PlatformCan('catalog')
+  setLoginMessage(
+    @Param('eventKey') eventKey: string,
+    @Body() dto: LoginMessageDto,
+    @CurrentUser() user: AuthUser,
+    @Req() req: RequestWithUser,
+  ) {
+    return this.events.setLoginMessage(eventKey, dto.template, user.id, requestMeta(req));
   }
 
   // ── Super Admin: Config (lead sync to Drawlead OS) ──

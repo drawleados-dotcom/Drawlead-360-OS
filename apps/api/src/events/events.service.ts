@@ -57,6 +57,17 @@ const OPEN = { in: ['LOADING', 'ACTIVE'] as ('LOADING' | 'ACTIVE')[] };
  * one registration at most is ACTIVE, and a manual preview, a release and a
  * claim can never interleave. Every transition is written to event_activities.
  */
+/** Built-in login message; placeholders are filled per registration in the Super Admin popup. */
+export const DEFAULT_LOGIN_MESSAGE = [
+  'Hi {name},',
+  '',
+  'We are Drawlead. We met at the BOSS event. Try and explore your {industry} Business OS now:',
+  '',
+  'Sign-in link: {link}',
+  'User ID: {userId}',
+  'Password: {password}',
+].join('\n');
+
 @Injectable()
 export class EventsService {
   private readonly logger = new Logger(EventsService.name);
@@ -774,6 +785,46 @@ export class EventsService {
       userAgent: meta.userAgent,
     });
     return this.hosts(event.key);
+  }
+
+  // ── Login message (sent on WhatsApp from the registration popup) ────────────
+
+  /** The saved template, or the built-in default when none is saved. */
+  async loginMessage(eventKey: string) {
+    const event = eventByKey(eventKey);
+    const state = await this.prisma.eventState.findUnique({
+      where: { eventKey: event.key },
+      select: { loginMessage: true, updatedAt: true },
+    });
+    return this.loginMessageView(state?.loginMessage ?? null);
+  }
+
+  /** Saves the template; null, blank or the default text goes back to the default. */
+  async setLoginMessage(eventKey: string, raw: string | null | undefined, adminId: string, meta: RequestMeta) {
+    const event = eventByKey(eventKey);
+    const text = raw?.replace(/\r\n/g, '\n').trim() || null;
+    const template = text === DEFAULT_LOGIN_MESSAGE ? null : text;
+    if (template && !template.includes('{link}')) {
+      throw new BadRequestException('Keep the {link} placeholder so the customer can sign in');
+    }
+    await this.prisma.eventState.upsert({
+      where: { eventKey: event.key },
+      create: { eventKey: event.key, loginMessage: template },
+      update: { loginMessage: template },
+    });
+    await this.audit.log({
+      action: 'platform.event.login_message_changed',
+      entityType: 'Event',
+      actorUserId: adminId,
+      metadata: { event: event.key, isDefault: template === null },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return this.loginMessageView(template);
+  }
+
+  private loginMessageView(saved: string | null) {
+    return { template: saved ?? DEFAULT_LOGIN_MESSAGE, defaultTemplate: DEFAULT_LOGIN_MESSAGE, isDefault: saved === null };
   }
 
   // ── Registration page URL ───────────────────────────────────────────────────

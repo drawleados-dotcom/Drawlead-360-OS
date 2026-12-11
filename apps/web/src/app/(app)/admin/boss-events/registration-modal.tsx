@@ -1,17 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Copy, LogIn, RotateCw } from 'lucide-react';
+import { Check, Copy, LogIn, MessageCircle, Pencil, RotateCw } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import {
   EVENT_API,
   EventRegistrationDetail,
+  LoginMessageConfig,
   QUEUE_LABEL,
   WHATSAPP_LABEL,
   describeDevice,
+  fillLoginMessage,
   formatClock,
   formatSeconds,
   hostLabel,
+  whatsappDigits,
 } from '@/lib/events';
 import { Button, Modal } from '@/components/ui';
 import { Facts, StatusChip, formatDateTime, stackTable, useRecord } from '../admin-kit';
@@ -43,6 +46,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
   const [actionError, setActionError] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [tab, setTab] = useState<DetailTab>('Registration');
+  const template = useLoginTemplate();
 
   useEffect(() => {
     setTab('Registration');
@@ -63,6 +67,10 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
       setBusy(null);
     }
   }
+
+  const loginMessage = r?.login && template ? buildLoginMessage(r, r.login, template) : null;
+  // Prefer the number confirmed on the WhatsApp step, else the registered phone.
+  const waTo = r ? whatsappDigits(r.waNumber) ?? whatsappDigits(r.phone) : null;
 
   const viewed = r?.previews.reduce((sum, p) => sum + (p.durationSeconds ?? 0), 0) ?? 0;
 
@@ -97,6 +105,17 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
                 </Button>
               )}
               <Button onClick={() => setPreviewing(true)}>Open preview</Button>
+              {loginMessage && (
+                <a
+                  href={`https://wa.me/${waTo ?? ''}?text=${encodeURIComponent(loginMessage)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={waTo ? `Send the login message to +${waTo} on WhatsApp` : 'Number not recognised: pick the chat in WhatsApp'}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#25D366] px-4 text-sm font-medium text-white hover:bg-[#1ebe5a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
+                >
+                  <MessageCircle className="h-4 w-4" /> WhatsApp
+                </a>
+              )}
             </>
           )
         }
@@ -177,7 +196,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
 
             <Section title="Login" active={tab === 'Login'}>
               {r.login ? (
-                <LoginDetails login={r.login} />
+                <LoginDetails login={r.login} message={loginMessage} />
               ) : (
                 <p className="text-sm text-slate-500">This registration has no Business OS workspace to sign in to.</p>
               )}
@@ -278,7 +297,7 @@ const LOGIN_METHOD: Record<string, string> = {
 };
 
 /** User ID / password to sign in with, a Login button, and every sign-in with its device. */
-function LoginDetails({ login }: { login: NonNullable<EventRegistrationDetail['login']> }) {
+function LoginDetails({ login, message }: { login: NonNullable<EventRegistrationDetail['login']>; message: string | null }) {
   return (
     <div className="space-y-4">
       <Facts
@@ -301,7 +320,7 @@ function LoginDetails({ login }: { login: NonNullable<EventRegistrationDetail['l
         Opens the sign-in page in a new tab with the User ID filled in; the password is the phone number above.
         That tab signs in as the customer, and this one stays signed in as Super Admin.
       </p>
-      <LoginTemplate userId={login.userId} password={login.password} />
+      {message && <LoginTemplate message={message} />}
       {login.logs.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-slate-100">
           <table {...stackTable(['When', 'Device', 'Method', 'IP'], 'text-xs')}>
@@ -329,34 +348,70 @@ function LoginDetails({ login }: { login: NonNullable<EventRegistrationDetail['l
   );
 }
 
-/** Ready-to-paste sign-in message (link, User ID, password) for sending on WhatsApp. */
-function LoginTemplate({ userId, password }: { userId: string; password: string }) {
-  const [copied, setCopied] = useState(false);
+/** The event's login message template; re-read when the tab regains focus (it is edited in Config). */
+function useLoginTemplate() {
+  const [template, setTemplate] = useState<string | null>(null);
+  useEffect(() => {
+    const load = () =>
+      apiGlobal<LoginMessageConfig>(`${EVENT_API}/login-message`)
+        .then((c) => setTemplate(c.template))
+        .catch(() => undefined);
+    void load();
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
+  }, []);
+  return template;
+}
+
+function buildLoginMessage(
+  r: EventRegistrationDetail,
+  login: NonNullable<EventRegistrationDetail['login']>,
+  template: string,
+) {
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
-  const message = [
-    `Sign-in link: ${origin}/sign-in?id=${encodeURIComponent(userId)}`,
-    `User ID: ${userId}`,
-    `Password: ${password}`,
-  ].join('\n');
+  return fillLoginMessage(template, {
+    name: r.customerName,
+    business: r.businessName,
+    industry: r.industryLabel,
+    link: `${origin}/sign-in?id=${encodeURIComponent(login.userId)}`,
+    userId: login.userId,
+    password: login.password,
+  });
+}
+
+/** Ready-to-paste login message (from the Config template) for sending on WhatsApp. */
+function LoginTemplate({ message }: { message: string }) {
+  const [copied, setCopied] = useState(false);
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Login message</span>
-        <button
-          type="button"
-          onClick={() => {
-            void navigator.clipboard?.writeText(message).then(() => {
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            });
-          }}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-        >
-          {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
-          {copied ? 'Copied' : 'Copy message'}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <a
+            href="/admin/boss-events?tab=config"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Edit the message format for every registration (BOSS Events › Config)"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            <Pencil className="h-3.5 w-3.5" /> Edit format
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(message).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              });
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? 'Copied' : 'Copy message'}
+          </button>
+        </div>
       </div>
-      <pre className="whitespace-pre-wrap break-all font-mono text-sm text-slate-800">{message}</pre>
+      <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-slate-800">{message}</pre>
     </div>
   );
 }
