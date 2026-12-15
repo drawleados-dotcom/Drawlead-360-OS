@@ -66,6 +66,8 @@ export const DEFAULT_LOGIN_MESSAGE = [
   'Sign-in link: {link}',
   'User ID: {userId}',
   'Password: {password}',
+  '',
+  'Book a Consultant: https://drawlead.com/strategy-call',
 ].join('\n');
 
 @Injectable()
