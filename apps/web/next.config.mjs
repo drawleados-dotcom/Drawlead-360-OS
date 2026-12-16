@@ -7,7 +7,6 @@ const nextConfig = {
     return [
       { source: '/Home', destination: '/', permanent: true },
       { source: '/Landingpage', destination: '/', permanent: true },
-      { source: '/Login', destination: '/', permanent: true },
       // The sign-in page was removed; old links and bookmarks land on the main page.
       { source: '/signin', destination: '/', permanent: false },
     ];

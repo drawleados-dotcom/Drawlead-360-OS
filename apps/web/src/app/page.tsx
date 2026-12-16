@@ -1,10 +1,9 @@
-import { redirect } from 'next/navigation';
+import { MainPage } from './main-page';
 
 /**
- * app.drawlead.com/ opens the Super Admin sign-in (already signed-in admins
- * go straight on to /admin). The "Build Your Business Overview" page now
- * lives only at /event/boss-2026.
+ * app.drawlead.com/ is the seven-section landing page. Super Admin signs in at
+ * /superadmin; the exhibition tablet is /event/boss-2026.
  */
 export default function IndexPage() {
-  redirect('/superadmin');
+  return <MainPage />;
 }

@@ -6,7 +6,7 @@ import { apiGlobal } from '@/lib/api';
 import { AdminSignup, SignupReview, displayEmail, formatBuildTime } from '@/lib/types';
 import { cn } from '@/lib/cn';
 import { Button, Card, Input, Modal } from '@/components/ui';
-import { ConfirmAction, StatusChip, formatDateTime } from '../admin-kit';
+import { AdminTable, ConfirmAction, StatusChip, formatDateTime } from '../admin-kit';
 import { CopyUrl } from '../boss-events/copy-url';
 
 const REVIEW_TABS: { value: SignupReview | ''; label: string }[] = [
@@ -163,7 +163,7 @@ export default function AdminSignupsPage() {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-0 flex-1 sm:max-w-sm">
+        <div className="relative min-w-0 flex-1 basis-full sm:max-w-sm sm:basis-0">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
             className="pl-9"
@@ -195,124 +195,105 @@ export default function AdminSignupsPage() {
             {rows.length === 0 ? 'No one has created a workspace yet.' : 'No signups match these filters.'}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1240px] text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
-                  <th className="px-5 py-3 font-medium">Name</th>
-                  <th className="px-5 py-3 font-medium">Contact</th>
-                  <th className="px-5 py-3 font-medium">Workspace</th>
-                  <th className="px-5 py-3 font-medium">Business · Industry</th>
-                  <th className="px-5 py-3 font-medium">Created</th>
-                  <th className="px-5 py-3 font-medium">Build time</th>
-                  <th className="px-5 py-3 font-medium">Last login</th>
-                  <th className="px-5 py-3 font-medium">Review</th>
-                  <th className="px-5 py-3 font-medium">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((s) => {
-                  const businesses = s.accounts.flatMap((a) => a.businesses);
-                  return (
-                    <tr key={s.id} className="border-b border-slate-50 align-top last:border-0">
-                      <td className="px-5 py-3 font-medium text-slate-800">
-                        {s.firstName} {s.lastName}
-                      </td>
-                      <td className="px-5 py-3">
-                        <div className="text-slate-700">{displayEmail(s.email)}</div>
-                        <div className="text-slate-500">
-                          {s.phone ? (
-                            <a href={`tel:${s.phone.replace(/\s/g, '')}`} className="hover:underline">
-                              {s.phone}
-                            </a>
-                          ) : (
-                            '—'
-                          )}
-                        </div>
-                      </td>
-                      <td className="max-w-[320px] px-5 py-3 text-slate-700">
-                        {s.accounts.length === 0
-                          ? '—'
-                          : s.accounts.map((a) => (
-                              <div key={a.id}>
-                                <div>{a.name}</div>
-                                {a.workspaceUrl && <CopyUrl url={a.workspaceUrl} />}
-                              </div>
-                            ))}
-                      </td>
-                      <td className="px-5 py-3">
-                        {businesses.length === 0
-                          ? '—'
-                          : businesses.map((b) => (
-                              <div key={b.id}>
-                                <span className="text-slate-700">{b.name}</span>
-                                {b.industryLabel && (
-                                  <span className="text-slate-400"> · {b.industryLabel}</span>
-                                )}
-                              </div>
-                            ))}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-3 text-slate-600">
-                        {formatDateTime(s.createdAt)}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-3 font-medium text-slate-700">
-                        {formatBuildTime(s.signupSeconds)}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-3 text-slate-400">
-                        {s.lastLoginAt ? formatDateTime(s.lastLoginAt) : '—'}
-                      </td>
-                      <td className="px-5 py-3">
-                        <StatusChip status={s.signupReview} />
-                        {s.signupReviewNote && (
-                          <div
-                            className="mt-1 max-w-[12rem] truncate text-xs text-slate-400"
-                            title={s.signupReviewNote}
-                          >
-                            {s.signupReviewNote}
+          <AdminTable minWidth={1240} head={['Name', 'Contact', 'Workspace', 'Business · Industry', 'Created', 'Build time', 'Last login', 'Review', '']}>
+            {filtered.map((s) => {
+              const businesses = s.accounts.flatMap((a) => a.businesses);
+              return (
+                <tr key={s.id} className="border-b border-slate-50 align-top last:border-0">
+                  <td className="px-5 py-3 font-medium text-slate-800">
+                    {s.firstName} {s.lastName}
+                  </td>
+                  <td className="px-5 py-3">
+                    <div className="text-slate-700">{displayEmail(s.email)}</div>
+                    <div className="text-slate-500">
+                      {s.phone ? (
+                        <a href={`tel:${s.phone.replace(/\s/g, '')}`} className="hover:underline">
+                          {s.phone}
+                        </a>
+                      ) : (
+                        '—'
+                      )}
+                    </div>
+                  </td>
+                  <td className="max-w-[320px] px-5 py-3 text-slate-700">
+                    {s.accounts.length === 0
+                      ? '—'
+                      : s.accounts.map((a) => (
+                          <div key={a.id}>
+                            <div>{a.name}</div>
+                            {a.workspaceUrl && <CopyUrl url={a.workspaceUrl} />}
                           </div>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-3 text-right">
-                        <div className="inline-flex gap-2">
-                          {s.signupReview !== 'APPROVED' && (
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              className="border-green-200 text-green-700 hover:bg-green-50"
-                              onClick={() => setDecision({ signup: s, to: 'APPROVED' })}
-                            >
-                              Approve
-                            </Button>
-                          )}
-                          {s.signupReview !== 'REJECTED' && (
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              className="border-red-200 text-red-600 hover:bg-red-50"
-                              onClick={() => setDecision({ signup: s, to: 'REJECTED' })}
-                            >
-                              Reject
-                            </Button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setToDelete(s)}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-200 px-2.5 text-xs font-medium text-red-600 hover:bg-red-50"
-                            aria-label={`Permanently delete ${s.firstName} ${s.lastName}`}
-                            title="Permanently delete"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" /> Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        ))}
+                  </td>
+                  <td className="px-5 py-3">
+                    {businesses.length === 0
+                      ? '—'
+                      : businesses.map((b) => (
+                          <div key={b.id}>
+                            <span className="text-slate-700">{b.name}</span>
+                            {b.industryLabel && (
+                              <span className="text-slate-400"> · {b.industryLabel}</span>
+                            )}
+                          </div>
+                        ))}
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-3 text-slate-600">
+                    {formatDateTime(s.createdAt)}
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-3 font-medium text-slate-700">
+                    {formatBuildTime(s.signupSeconds)}
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-3 text-slate-400">
+                    {s.lastLoginAt ? formatDateTime(s.lastLoginAt) : '—'}
+                  </td>
+                  <td className="px-5 py-3">
+                    <StatusChip status={s.signupReview} />
+                    {s.signupReviewNote && (
+                      <div
+                        className="mt-1 max-w-[12rem] truncate text-xs text-slate-400"
+                        title={s.signupReviewNote}
+                      >
+                        {s.signupReviewNote}
+                      </div>
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right">
+                    <div className="inline-flex gap-2">
+                      {s.signupReview !== 'APPROVED' && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="border-green-200 text-green-700 hover:bg-green-50"
+                          onClick={() => setDecision({ signup: s, to: 'APPROVED' })}
+                        >
+                          Approve
+                        </Button>
+                      )}
+                      {s.signupReview !== 'REJECTED' && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="border-red-200 text-red-600 hover:bg-red-50"
+                          onClick={() => setDecision({ signup: s, to: 'REJECTED' })}
+                        >
+                          Reject
+                        </Button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setToDelete(s)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-red-200 px-2.5 text-xs font-medium text-red-600 hover:bg-red-50"
+                        aria-label={`Permanently delete ${s.firstName} ${s.lastName}`}
+                        title="Permanently delete"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </AdminTable>
         )}
       </Card>
 

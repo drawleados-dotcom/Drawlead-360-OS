@@ -6,10 +6,12 @@ export interface EventConfig {
   /** URL and data key: /event/{key}, /{key}/{industry}/{customer}/{code}. */
   key: string;
   name: string;
-  /** Registration numbers: BOSS-001, BOSS-002… */
+  /** Registration numbers: BOSS-0001, BOSS-0002… */
   codePrefix: string;
   /** Older prefixes still read back (links already sent as "BOS-0001"). */
   legacyCodePrefixes?: string[];
+  /** Demo registrations (before the scheduled go-live): DEMO-0001, DEMO-0002… */
+  demoCodePrefix: string;
   /** Unique ids and preview links: "boss2026-4821" → /event/boss2026-4821. */
   uniquePrefix: string;
   /** Older unique-id prefixes still read back (links already sent as "boss26-4821"). */
@@ -21,28 +23,29 @@ export const BOSS_2026: EventConfig = {
   name: 'BNI BOSS 2026',
   codePrefix: 'BOSS',
   legacyCodePrefixes: ['BOS'],
+  demoCodePrefix: 'DEMO',
   uniquePrefix: 'boss2026',
   legacyUniquePrefixes: ['boss26'],
 };
 
-/** Who brought the visitor in. The tablet shows only the number; the name is what is saved. */
-export const EVENT_SOURCES = [
-  { code: '01', name: 'Anbarasan' },
-  { code: '02', name: 'Harini' },
-  { code: '03', name: 'Praveen' },
-  { code: '04', name: 'Nirmal' },
-  { code: '05', name: 'Harish' },
-  { code: '06', name: 'Bala Mani' },
-  { code: '07', name: 'Vinoth Kumar' },
-  { code: '08', name: 'Swathi' },
-  { code: '09', name: 'Santhosh' },
-] as const;
+/** Hosts register the visitors. Each has a number, 1-10; the popup shows only the number. */
+export const HOST_COUNT = 10;
 
-export const EVENT_SOURCE_CODES: string[] = EVENT_SOURCES.map((s) => s.code);
+/** Names until Super Admin sets their own in Config; "" = number not in use. */
+const DEFAULT_HOST_NAMES = ['Anbarasan', 'Harini', 'Praveen', 'Nirmal', 'Harish', 'Bala Mani', 'Vinoth Kumar', 'Swathi', 'Santhosh', ''];
 
-/** "05" → "Harish", or null for an unknown number. */
-export function sourceName(code: string | null | undefined): string | null {
-  return EVENT_SOURCES.find((s) => s.code === code)?.name ?? null;
+/** What the popup sends: "01"-"10". */
+export const HOST_CODES = DEFAULT_HOST_NAMES.map((_, i) => String(i + 1).padStart(2, '0'));
+
+export interface EventHost {
+  no: number;
+  name: string;
+}
+
+/** All ten hosts, from the saved names or the built-in ones. */
+export function eventHosts(saved: string[] | null | undefined): EventHost[] {
+  const names = saved?.length ? saved : DEFAULT_HOST_NAMES;
+  return DEFAULT_HOST_NAMES.map((_, i) => ({ no: i + 1, name: names[i] ?? '' }));
 }
 
 /**
@@ -87,9 +90,9 @@ export function eventByKey(key: string): EventConfig {
   return event;
 }
 
-/** 1 → "BOSS-001"; past 999 it simply grows ("BOSS-1000"). */
+/** 1 → "BOSS-0001"; past 9999 it simply grows ("BOSS-10000"). */
 export function formatCode(prefix: string, seq: number): string {
-  return `${prefix}-${String(seq).padStart(3, '0')}`;
+  return `${prefix}-${String(seq).padStart(4, '0')}`;
 }
 
 /**
@@ -103,13 +106,25 @@ export function normalizeCode(prefix: string, input: string, legacy: string[] = 
   return n > 0 ? formatCode(prefix, n) : null;
 }
 
+/** A typed real ("BOSS-2", "2") or demo ("DEMO-2", "demo2") number as the stored code, or null. */
+export function eventCode(event: EventConfig, input: string): string | null {
+  return input.trim().toUpperCase().startsWith(event.demoCodePrefix)
+    ? normalizeCode(event.demoCodePrefix, input)
+    : normalizeCode(event.codePrefix, input, event.legacyCodePrefixes);
+}
+
+/** Demo while a go-live is scheduled and has not yet come. */
+export function isDemoMode(goLiveAt: Date | null | undefined, now = new Date()): boolean {
+  return !!goLiveAt && now < goLiveAt;
+}
+
 /** URL segment for the industry: the directory category ("construction.builders" → "construction"), else the typed name. */
 export function industrySlug(industryKey: string | null | undefined, customIndustry?: string | null): string {
   if (industryKey) return slugify(industryKey.split('.')[0]);
   return customIndustry?.trim() ? slugify(customIndustry) : 'business';
 }
 
-/** The preview link's path: "/event/boss2026-4821". */
+/** The preview link's path: "/event/boss26-4821". */
 export function previewPath(uniqueId: string): string {
   return `/event/${uniqueId}`;
 }

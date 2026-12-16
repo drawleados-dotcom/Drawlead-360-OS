@@ -1,22 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { RotateCw } from 'lucide-react';
+import { Check, Copy, LogIn, Pencil, RotateCw } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
 import {
   EVENT_API,
-  EventActivityRecord,
   EventRegistrationDetail,
   QUEUE_LABEL,
   WHATSAPP_LABEL,
+  describeDevice,
   formatClock,
   formatSeconds,
-  sourceLabel,
+  hostLabel,
 } from '@/lib/events';
 import { Button, Modal } from '@/components/ui';
-import { Facts, StatusChip, formatDateTime, useRecord } from '../admin-kit';
+import { Facts, StatusChip, formatDateTime, stackTable, useRecord } from '../admin-kit';
 import { AdminPreview } from './admin-preview';
 import { CopyUrl } from './copy-url';
+import { ActivityTimeline } from './activity-timeline';
+import { LoginMessageActions, loginMessageFor, useLoginTemplate } from './login-message';
 
 /** Chip colours by queue status (admin-kit tones). */
 export const QUEUE_TONE: Record<string, string> = {
@@ -27,65 +29,12 @@ export const QUEUE_TONE: Record<string, string> = {
   SKIPPED: 'ARCHIVED',
 };
 
-const ACTIVITY: Record<string, string> = {
-  REGISTRATION_STARTED: 'Registration started',
-  REGISTRATION_SUBMITTED: 'Registration submitted',
-  OS_GENERATION_STARTED: 'OS overview generation started',
-  OS_GENERATED: 'OS overview generated',
-  URL_GENERATED: 'Unique URL generated',
-  QUEUED: 'Added to automatic queue',
-  AUTO_SELECTED: 'Selected for the main display',
-  AUTO_PREVIEW_STARTED: 'Main display preview started',
-  AUTO_PREVIEW_ENDED: 'Main display preview ended',
-  MANUALLY_SELECTED: 'Manually selected',
-  MANUAL_PREVIEW_STARTED: 'Manual preview started',
-  MANUAL_PREVIEW_ENDED: 'Manual preview ended',
-  MARKED_MANUALLY_SERVED: 'Manually served: left the automatic queue',
-  ADMIN_PREVIEW_OPENED: 'Opened by Super Admin',
-  ADMIN_PREVIEW_STARTED: 'Super Admin preview started',
-  ADMIN_PREVIEW_ENDED: 'Super Admin preview ended',
-  PREVIEW_CANCELLED: 'Preview closed before it loaded',
-  PREVIEW_FAILED: 'Preview failed to load',
-  SKIPPED_BY_AUTO_QUEUE: 'Passed over by the automatic queue',
-  SKIPPED_BY_ADMIN: 'Skipped by Super Admin',
-  REQUEUED_BY_ADMIN: 'Returned to the queue by Super Admin',
-  RELEASED_BY_ADMIN: 'Released from the main display by Super Admin',
-  WHATSAPP_CLICKED: 'WhatsApp button clicked',
-  WHATSAPP_NUMBER_CONFIRMED: 'WhatsApp number confirmed',
-  QUEUE_RELEASED: 'Released from the main display',
-  WHATSAPP_REQUESTED: 'WhatsApp message requested',
-  WHATSAPP_SENT: 'WhatsApp message sent',
-  WHATSAPP_FAILED: 'WhatsApp message failed',
-  WHATSAPP_NOT_CONFIGURED: 'WhatsApp not configured: not sent',
-  WHATSAPP_RETRY_REQUESTED: 'WhatsApp retry requested',
-  LINK_OPENED: 'Preview link opened by the customer',
-};
-
-/** Short detail for a timeline entry, from its recorded data. */
-function detail(a: EventActivityRecord): string | null {
-  const d = a.data ?? {};
-  const parts: string[] = [];
-  if (typeof d.formSeconds === 'number') parts.push(`form took ${formatSeconds(d.formSeconds)}`);
-  if (typeof d.durationMs === 'number') parts.push(`${(d.durationMs / 1000).toFixed(1)}s`);
-  if (typeof d.position === 'number') parts.push(`queue position ${d.position}`);
-  if (typeof d.waitedSeconds === 'number') parts.push(`waited ${formatSeconds(d.waitedSeconds)}`);
-  if (typeof d.durationSeconds === 'number') parts.push(`viewed ${formatSeconds(d.durationSeconds)}`);
-  if (typeof d.number === 'string') parts.push(d.number);
-  if (typeof d.attempt === 'number') parts.push(`attempt ${d.attempt}`);
-  if (typeof d.error === 'string') parts.push(d.error);
-  if (typeof d.reason === 'string') parts.push(d.reason);
-  if (typeof d.nextCode === 'string') parts.push(`showed ${d.nextCode}`);
-  if (typeof d.nextRetrySeconds === 'number') parts.push(`auto retry in ${d.nextRetrySeconds}s`);
-  if (a.deviceId) parts.push(a.deviceId);
-  return parts.length ? parts.join(' · ') : null;
-}
-
 function since(from: string | null, to: string | null) {
   if (!from || !to) return null;
   return formatSeconds(Math.round((new Date(to).getTime() - new Date(from).getTime()) / 1000));
 }
 
-const DETAIL_TABS = ['Registration', 'URL generation', 'Preview activity', 'WhatsApp', 'Activity timeline'] as const;
+const DETAIL_TABS = ['Registration', 'URL generation', 'Login', 'Preview activity', 'WhatsApp', 'Activity timeline'] as const;
 type DetailTab = (typeof DETAIL_TABS)[number];
 
 /** Everything recorded for one registration, with its activity timeline. */
@@ -95,6 +44,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
   const [actionError, setActionError] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [tab, setTab] = useState<DetailTab>('Registration');
+  const template = useLoginTemplate();
 
   useEffect(() => {
     setTab('Registration');
@@ -115,6 +65,8 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
       setBusy(null);
     }
   }
+
+  const loginMessage = r?.login && template ? loginMessageFor(r, template) : null;
 
   const viewed = r?.previews.reduce((sum, p) => sum + (p.durationSeconds ?? 0), 0) ?? 0;
 
@@ -149,6 +101,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
                 </Button>
               )}
               <Button onClick={() => setPreviewing(true)}>Open preview</Button>
+              {r.login && <LoginMessageActions reg={r} template={template} onSentChange={() => onChanged?.()} />}
             </>
           )
         }
@@ -159,7 +112,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
           <div className="space-y-4">
             {actionError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</p>}
 
-            <div role="tablist" aria-label="Registration details" className="flex gap-1 overflow-x-auto border-b border-slate-200">
+            <div role="tablist" aria-label="Registration details" className="flex flex-wrap gap-x-1 border-b border-slate-200">
               {DETAIL_TABS.map((label, index) => (
                 <button
                   key={label}
@@ -197,7 +150,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
                   ['WhatsApp Number', r.phone],
                   ['Email', r.email ?? '—'],
                   ['Industry', r.industryLabel],
-                  ['Source', sourceLabel(r.source)],
+                  ['Host', hostLabel(r)],
                   ['Started', r.startedAt ? formatDateTime(r.startedAt) + ` (${formatClock(r.startedAt)})` : '—'],
                   ['Submitted', `${formatDateTime(r.submittedAt)} (${formatClock(r.submittedAt)})`],
                   ['Form completion', formatSeconds(r.formSeconds)],
@@ -217,12 +170,22 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
                 items={[
                   ['Customer URL', <CopyUrl key="u" url={r.previewUrl} copy={r.shareUrl} />],
                   ['URL status', r.urlStatus === 'GENERATED' ? 'Generated' : r.urlStatus],
-                  ['URL generated', formatClock(r.urlGeneratedAt)],
+                  ['URL created', r.urlGeneratedAt ? `${formatDateTime(r.urlGeneratedAt)} (${formatClock(r.urlGeneratedAt)})` : '—'],
+                  ['Form completion', formatSeconds(r.formSeconds)],
+                  ['URL created after submit', since(r.submittedAt, r.urlGeneratedAt) ?? '—'],
                   ['OS generation start', formatClock(r.osStartedAt)],
                   ['OS generation complete', formatClock(r.osCompletedAt)],
                   ['Generation duration', r.osGenerationMs !== null ? `${(r.osGenerationMs / 1000).toFixed(1)}s` : '—'],
                 ]}
               />
+            </Section>
+
+            <Section title="Login" active={tab === 'Login'}>
+              {r.login ? (
+                <LoginDetails login={r.login} message={loginMessage} />
+              ) : (
+                <p className="text-sm text-slate-500">This registration has no Business OS workspace to sign in to.</p>
+              )}
             </Section>
 
             <Section title="Preview activity" active={tab === 'Preview activity'}>
@@ -236,7 +199,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
               />
               {r.previews.length > 0 && (
                 <div className="mt-3 overflow-x-auto rounded-lg border border-slate-100">
-                  <table className="w-full text-xs">
+                  <table {...stackTable(['Type', 'Screen', 'Start', 'End', 'Viewed', 'Status'], 'text-xs')}>
                     <thead className="bg-slate-50 text-left uppercase tracking-wide text-slate-400">
                       <tr>
                         {['Type', 'Screen', 'Start', 'End', 'Viewed', 'Status'].map((h) => (
@@ -279,20 +242,7 @@ export function RegistrationModal({ code, onClose, onChanged }: { code: string |
             </Section>
 
             <Section title="Activity timeline" active={tab === 'Activity timeline'}>
-              <ol className="relative space-y-3 border-l border-slate-200 pl-4">
-                {r.activities.map((a) => {
-                  const d = detail(a);
-                  return (
-                    <li key={a.id} className="text-sm">
-                      <span className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full bg-brand-600" aria-hidden />
-                      <span className="font-mono text-xs tabular-nums text-slate-500">{formatClock(a.at)}</span>
-                      <span className="mx-1.5 text-slate-300">–</span>
-                      <span className="font-medium text-slate-800">{ACTIVITY[a.type] ?? a.type}</span>
-                      {d && <p className="break-words text-xs text-slate-500">{d}</p>}
-                    </li>
-                  );
-                })}
-              </ol>
+              <ActivityTimeline activities={r.activities} />
             </Section>
           </div>
         )}
@@ -323,5 +273,123 @@ function Section({ title, active, children }: { title: DetailTab; active: boolea
       <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">{title}</h4>
       {children}
     </section>
+  );
+}
+
+const LOGIN_METHOD: Record<string, string> = {
+  UNIQUE_ID: 'User ID + phone',
+  PASSWORD: 'Email + password',
+  PREVIEW_LINK: 'Preview link',
+};
+
+/** User ID / password to sign in with, a Login button, and every sign-in with its device. */
+function LoginDetails({ login, message }: { login: NonNullable<EventRegistrationDetail['login']>; message: string | null }) {
+  return (
+    <div className="space-y-4">
+      <Facts
+        items={[
+          ['User ID', <CopyText key="id" text={login.userId} />],
+          ['Password', <CopyText key="pw" text={login.password} />],
+          ['Last login', login.lastLoginAt ? `${formatDateTime(login.lastLoginAt)} (${formatClock(login.lastLoginAt)})` : 'Never signed in'],
+          ['Logins', String(login.logs.length)],
+        ]}
+      />
+      <a
+        href={`/sign-in?id=${encodeURIComponent(login.userId)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+      >
+        <LogIn className="h-4 w-4" /> Login
+      </a>
+      <p className="text-xs text-slate-500">
+        Opens the sign-in page in a new tab with the User ID filled in; the password is the phone number above.
+        That tab signs in as the customer, and this one stays signed in as Super Admin.
+      </p>
+      {message && <LoginTemplate message={message} />}
+      {login.logs.length > 0 && (
+        <div className="overflow-x-auto rounded-lg border border-slate-100">
+          <table {...stackTable(['When', 'Device', 'Method', 'IP'], 'text-xs')}>
+            <thead className="bg-slate-50 text-left uppercase tracking-wide text-slate-400">
+              <tr>
+                {['When', 'Device', 'Method', 'IP'].map((h) => (
+                  <th key={h} className="px-3 py-2 font-medium">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {login.logs.map((l) => (
+                <tr key={l.id} className="border-t border-slate-50">
+                  <td className="whitespace-nowrap px-3 py-2">{formatDateTime(l.at)}</td>
+                  <td className="px-3 py-2" title={l.userAgent ?? undefined}>{describeDevice(l.userAgent)}</td>
+                  <td className="px-3 py-2">{LOGIN_METHOD[l.method] ?? l.method}</td>
+                  <td className="px-3 py-2 font-mono text-slate-500">{l.ip ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Ready-to-paste login message (from the Config template) for sending on WhatsApp. */
+function LoginTemplate({ message }: { message: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Login message</span>
+        <div className="flex items-center gap-1.5">
+          <a
+            href="/admin/boss-events?tab=config"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Edit the message format for every registration (BOSS Events › Config)"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            <Pencil className="h-3.5 w-3.5" /> Edit format
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(message).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+              });
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? 'Copied' : 'Copy message'}
+          </button>
+        </div>
+      </div>
+      <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-slate-800">{message}</pre>
+    </div>
+  );
+}
+
+function CopyText({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="font-mono">{text}</span>
+      <button
+        type="button"
+        aria-label={`Copy ${text}`}
+        title="Copy"
+        onClick={() => {
+          void navigator.clipboard?.writeText(text).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          });
+        }}
+        className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+      >
+        {copied ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
+      </button>
+    </span>
   );
 }

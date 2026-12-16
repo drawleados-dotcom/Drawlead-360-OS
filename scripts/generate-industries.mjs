@@ -248,14 +248,20 @@ export function industryByKey(key: string | null | undefined): IndustryItem | un
   return key ? BY_KEY.get(key) : undefined;
 }
 
-export function searchIndustries(query: string, limit = 50): IndustryItem[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return INDUSTRIES.slice(0, limit);
-  const terms = q.split(/\\s+/);
-  return INDUSTRIES.filter((i) => {
-    const hay = i.label.toLowerCase();
-    return terms.every((t) => hay.includes(t));
-  }).slice(0, limit);
+/** A category's "Other": the owner names the industry themselves. */
+export function isOtherIndustry(key: string | null | undefined): boolean {
+  return !!key && key.endsWith('.other');
+}
+
+/**
+ * Industries matching every word typed. Each category in the result keeps its
+ * "Other"; when nothing matches, the "Other" of every category is offered.
+ */
+export function searchIndustries(query: string, items: IndustryItem[] = INDUSTRIES): IndustryItem[] {
+  const terms = query.trim().toLowerCase().split(/\\s+/).filter(Boolean);
+  const matches = new Set(items.filter((i) => terms.every((t) => i.label.toLowerCase().includes(t))));
+  const categories = new Set([...matches].map((i) => i.category));
+  return items.filter((i) => matches.has(i) || (isOtherIndustry(i.key) && (!matches.size || categories.has(i.category))));
 }
 `;
 

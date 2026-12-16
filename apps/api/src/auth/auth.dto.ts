@@ -85,7 +85,7 @@ export class QuickWorkspaceDto extends BuildTimed {
   @MaxLength(120)
   industryKey?: string;
 
-  /** Industry typed by hand when it is not in the directory. */
+  /** Industry typed by hand when it is not in the directory, alone or with a category's "Other" as industryKey. */
   @Transform(trim)
   @IsOptional()
   @IsString()
@@ -94,7 +94,10 @@ export class QuickWorkspaceDto extends BuildTimed {
 }
 
 export class LoginDto {
-  @IsEmail()
+  /** An email, or an event visitor's Unique ID (e.g. "boss2026-5041"). */
+  @IsString()
+  @MinLength(3)
+  @MaxLength(254)
   email!: string;
 
   @IsString()
@@ -113,4 +116,40 @@ export class DemoLoginDto {
   @MinLength(3)
   @MaxLength(120)
   industryKey!: string;
+}
+
+/** Signed-in user's own name and phone (Profile → Account details). */
+export class UpdateProfileDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  firstName!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  lastName!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  phone?: string;
+}
+
+/** Profile → Security: the old password must match before the new one is saved. */
+export class ChangePasswordDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(72)
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(72) // bcrypt max input
+  newPassword!: string;
+
+  /** The caller's own refresh token, so this session stays signed in. */
+  @IsOptional()
+  @IsString()
+  refreshToken?: string;
 }

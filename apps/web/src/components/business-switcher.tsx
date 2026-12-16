@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { industryByKey } from '@/lib/industries';
+import { customIndustryOf } from '@/lib/industry-config';
 import { cn } from '@/lib/cn';
 import { useSession } from '@/lib/session';
 import { HIDE_WHEN_COLLAPSED } from '@/lib/nav-state';
@@ -27,9 +28,11 @@ export function BusinessSwitcher() {
 
   const industry = industryByKey(activeBusiness?.industryKey);
   const name = activeBusiness?.name ?? 'Select business';
+  // An owner who named their own industry ("Other") sees that name.
+  const custom = customIndustryOf(activeBusiness);
   const industryText = industry
-    ? `${industry.category} · ${industry.subIndustry}`
-    : (activeBusiness?.account?.name ?? activeBusiness?.industryKey ?? '');
+    ? `${industry.category} · ${custom ?? industry.subIndustry}`
+    : (custom ?? activeBusiness?.account?.name ?? activeBusiness?.industryKey ?? '');
 
   return (
     <div className="relative min-w-0 flex-1" ref={ref}>
@@ -65,7 +68,7 @@ export function BusinessSwitcher() {
                 <div className="min-w-0">
                   <div className="truncate font-medium text-slate-800">{b.name}</div>
                   <div className="truncate text-xs text-slate-500">
-                    {industryByKey(b.industryKey)?.subIndustry ?? b.account?.name ?? b.industryKey ?? '—'}
+                    {customIndustryOf(b) ?? industryByKey(b.industryKey)?.subIndustry ?? b.account?.name ?? b.industryKey ?? '—'}
                   </div>
                 </div>
                 {activeBusiness?.id === b.id && (

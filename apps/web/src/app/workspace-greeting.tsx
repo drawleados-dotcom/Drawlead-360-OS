@@ -1,24 +1,24 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, ExternalLink, Star } from 'lucide-react';
+import { Check, Star } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Glows, Underlined } from './page-decor';
 
 /**
- * Full-screen greeting shown once the workspace exists. Its button opens the dashboard in a new tab;
- * when the 5s countdown ends it closes, back on the main "Build Your Business Overview" page.
+ * Full-screen greeting shown once the workspace exists. Its button opens the workspace's generated link
+ * in a new tab and, at the same time, takes this tab back to the main page (the first step).
  */
 export function WorkspaceGreeting({
   businessName,
   ownerName,
+  link,
   onExplore,
-  onTimeout,
 }: {
   businessName: string;
   ownerName: string;
+  link: string;
   onExplore: () => void;
-  onTimeout: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -28,9 +28,8 @@ export function WorkspaceGreeting({
     return () => el?.close();
   }, []);
 
-  // The dashboard opens in a new tab (same signed-in session); this tab goes back to the main page.
   function explore() {
-    window.open('/dashboard', '_blank', 'noopener');
+    window.open(link, '_blank', 'noopener');
     onExplore();
   }
 
@@ -39,8 +38,7 @@ export function WorkspaceGreeting({
       ref={dialog}
       aria-labelledby="greeting-title"
       onCancel={(e) => {
-        e.preventDefault(); // Esc also goes on to the workspace
-        explore();
+        e.preventDefault(); // only the button leaves this screen
       }}
       className="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overflow-x-hidden bg-white p-0 text-center text-slate-900"
     >
@@ -67,9 +65,7 @@ export function WorkspaceGreeting({
             className="mt-12 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-drawlead px-6 py-3 text-base font-medium text-white shadow-lg shadow-drawlead/25 transition-colors hover:bg-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-drawlead motion-safe:animate-float"
           >
             Explore your Business workplace
-            <ExternalLink className="h-4 w-4" />
           </button>
-          <Countdown onDone={onTimeout} />
         </section>
       </div>
     </dialog>
@@ -84,18 +80,7 @@ const EVENT_RESET_SECONDS = 5;
  * registration number, then back to the registration page by itself. It
  * never opens the visitor's Business OS here: that is on the big screen.
  */
-export function EventReady({
-  code,
-  businessName,
-  dashboardLink,
-  onDone,
-}: {
-  code: string;
-  businessName: string;
-  /** The visitor's keyed link; opens their dashboard in a new tab with a session of its own. */
-  dashboardLink: string;
-  onDone: () => void;
-}) {
+export function EventReady({ code, businessName, onDone }: { code: string; businessName: string; onDone: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [left, setLeft] = useState(EVENT_RESET_SECONDS);
   const done = useRef(onDone);
@@ -147,45 +132,12 @@ export function EventReady({
             <Detail label="Business Name" value={businessName} />
             <Detail label="Registration Number" value={code} />
           </dl>
-          <a
-            href={`${dashboardLink}&tab=1`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-10 inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-drawlead px-8 text-base font-semibold text-white shadow-lg shadow-drawlead/25 hover:bg-drawlead-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-drawlead"
-          >
-            Open Dashboard
-            <ExternalLink className="h-4 w-4" />
-          </a>
           <p aria-live="polite" className="mt-10 text-base font-medium tabular-nums text-slate-500">
             Next registration in {left}s
           </p>
         </section>
       </div>
     </dialog>
-  );
-}
-
-const COUNT_FROM = 5;
-
-/** Counts 5s to 1s below the button, then calls onDone. */
-function Countdown({ onDone }: { onDone: () => void }) {
-  const [left, setLeft] = useState(COUNT_FROM);
-  const done = useRef(onDone);
-  done.current = onDone;
-
-  useEffect(() => {
-    const id = setInterval(() => setLeft((n) => n - 1), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    if (left <= 0) done.current();
-  }, [left]);
-
-  return (
-    <p aria-hidden className="mt-4 text-base font-medium tabular-nums text-slate-500">
-      {left}s
-    </p>
   );
 }
 

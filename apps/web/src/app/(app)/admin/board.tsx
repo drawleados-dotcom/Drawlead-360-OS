@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { apiGlobal } from '@/lib/api';
 import { AdminBoard } from '@/lib/types';
 import { Card } from '@/components/ui';
-import { formatDay } from './admin-kit';
+import { formatDay, stackTable } from './admin-kit';
 import { formatMoney, productName } from './portal-kit';
 
 /** Overview board: businesses per category, subscriptions, revenue, what needs attention. */
@@ -26,7 +26,7 @@ export function BusinessBoard() {
           ['Trials ending (7 days)', String(b.trialsEnding.length), `${b.renewals.length} renewals in 14 days`, '/admin/subscriptions'],
         ].map(([label, value, detail, href]) => (
           <Link key={label} href={href}>
-            <Card className="h-full p-5 transition-colors hover:border-slate-300">
+            <Card data-kpi className="h-full p-4 transition-colors hover:border-slate-300 sm:p-5">
               <div className="text-xs font-medium text-slate-500">{label}</div>
               <div className="mt-1 text-2xl font-bold text-slate-900">{value}</div>
               <div className="mt-1 text-xs text-slate-500">{detail}</div>
@@ -45,7 +45,7 @@ export function BusinessBoard() {
             <p className="py-6 text-center text-sm text-slate-400">No businesses yet.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table {...stackTable(['Category', 'Businesses', 'Active', 'Trial', 'Paying', 'Suspended', 'Team', 'New (30d)'])}>
                 <thead>
                   <tr className="border-b border-slate-100 text-left text-xs font-medium uppercase tracking-wide text-slate-400">
                     <th className="py-2 pr-3">Category</th>

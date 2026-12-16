@@ -9,9 +9,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { manrope } from '@/lib/fonts';
 import { VisitTracker } from './visit-tracker';
 import { Glows, Underlined } from './page-decor';
 import { StartToBuild } from './start-to-build';
+import { LandingHeader } from './landing-header';
+import { LandingSections } from './landing-sections';
 import type { BOSS_EVENT } from '@/lib/events';
 
 /** Small green tick pinned to a card's corner. */
@@ -116,9 +119,50 @@ const MOBILE_BOTTOM: Card[] = [
  * `event` is set (registrations then join that event's preview queue).
  */
 export function MainPage({ event }: { event?: typeof BOSS_EVENT.key } = {}) {
+  // The exhibition tablet shows only the registration screen.
+  if (event) {
+    return (
+      <main className="relative flex min-h-dvh flex-col items-center justify-center gap-5 overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4 py-5 lg:py-16">
+        <Hero event={event} />
+      </main>
+    );
+  }
+
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-5 overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-white px-4 py-5 lg:py-16">
-      {!event && <VisitTracker />}
+    <div id="landing" className={cn(manrope.className, 'bg-[#F7F9F8]')}>
+      <VisitTracker />
+      <LandingHeader />
+      <main>
+        {/* 1. Home */}
+        <section
+          id="home"
+          aria-label="Home"
+          className="relative flex min-h-[min(calc(100dvh-4rem),960px)] scroll-mt-16 flex-col items-center justify-center gap-5 overflow-hidden bg-gradient-to-b from-slate-50 via-drawlead-mint/40 to-[#F7F9F8] px-4 py-5 lg:py-16"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] opacity-40 [background-size:22px_22px]"
+          />
+          <Hero />
+        </section>
+        {/* 2-7 */}
+        <LandingSections />
+      </main>
+    </div>
+  );
+}
+
+/** Three headline numbers shown in a row under Start to Build. */
+const HERO_STATS = [
+  { value: '400+', label: 'Industries' },
+  { value: '6', label: 'Departments' },
+  { value: '1', label: 'Platform' },
+];
+
+/** The registration hero: floating industry cards around the headline and Start to Build. */
+function Hero({ event }: { event?: typeof BOSS_EVENT.key }) {
+  return (
+    <>
       <Glows />
 
       {/* Floating cards: decorative, desktop only */}
@@ -182,7 +226,7 @@ export function MainPage({ event }: { event?: typeof BOSS_EVENT.key } = {}) {
       <MobileCards cards={MOBILE_TOP} />
 
       {/* Centre content */}
-      <section className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
+      <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
         <h1 className="text-balance text-[32px] font-semibold leading-tight tracking-tight text-drawlead-dark sm:text-5xl">
           Build Your{' '}
           <Underlined>Business Overview</Underlined>
@@ -193,9 +237,21 @@ export function MainPage({ event }: { event?: typeof BOSS_EVENT.key } = {}) {
         </p>
 
         <StartToBuild event={event} />
-      </section>
+
+        <div className="mt-8 grid w-full max-w-xl grid-cols-3 gap-2 sm:gap-3">
+          {HERO_STATS.map((s) => (
+            <div
+              key={s.label}
+              className="rounded-lg bg-white/80 px-2 py-4 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.18)] ring-1 ring-slate-100 backdrop-blur-sm sm:px-4"
+            >
+              <p className="text-2xl font-bold text-drawlead sm:text-4xl">{s.value}</p>
+              <p className="mt-1 text-sm font-semibold text-slate-600 sm:text-base">{s.label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
 
       <MobileCards cards={MOBILE_BOTTOM} />
-    </main>
+    </>
   );
 }

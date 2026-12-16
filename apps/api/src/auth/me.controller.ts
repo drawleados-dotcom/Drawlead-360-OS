@@ -1,10 +1,12 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccessService } from '../rbac/access.service';
 import { CurrentUser, Tenant } from '../common/decorators';
 import { TenantGuard } from '../common/guards';
-import { AuthUser, TenantContext } from '../common/types';
+import { AuthUser, RequestWithUser, TenantContext, requestMeta } from '../common/types';
+import { AuthService } from './auth.service';
+import { ChangePasswordDto, UpdateProfileDto } from './auth.dto';
 
 @ApiTags('me')
 @ApiBearerAuth()
@@ -13,7 +15,25 @@ export class MeController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly access: AccessService,
+    private readonly auth: AuthService,
   ) {}
+
+  /** Profile → Account details. */
+  @Patch()
+  updateProfile(@CurrentUser() user: AuthUser, @Body() dto: UpdateProfileDto) {
+    return this.auth.updateProfile(user.id, dto);
+  }
+
+  /** Profile → Security: change password after confirming the old one. */
+  @Post('password')
+  @HttpCode(200)
+  changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() req: RequestWithUser,
+  ) {
+    return this.auth.changePassword(user.id, dto, requestMeta(req));
+  }
 
   /** Current user profile + accounts and businesses they can open. */
   @Get()

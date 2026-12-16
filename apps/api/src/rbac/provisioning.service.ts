@@ -1,6 +1,7 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { RolesService } from './roles.service';
+import { namesOwnIndustry } from '../common/products';
 import { slugify } from '../common/slug';
 
 type Db = Prisma.TransactionClient;
@@ -21,6 +22,8 @@ export interface CreateBusinessParams {
   name: string;
   slug?: string;
   industryKey?: string | null;
+  /** Industry typed by the owner; only kept for "Other" (see namesOwnIndustry). */
+  customIndustry?: string | null;
   legalName?: string | null;
   timezone?: string;
   currency?: string;
@@ -61,6 +64,7 @@ export class ProvisioningService {
         slug,
         legalName: params.legalName ?? null,
         industryKey: params.industryKey ?? null,
+        ...(namesOwnIndustry(params.industryKey) && params.customIndustry && { settings: { customIndustry: params.customIndustry } }),
         timezone: params.timezone ?? 'Asia/Kolkata',
         currency: params.currency ?? 'INR',
         country: params.country ?? 'IN',

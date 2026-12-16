@@ -6,8 +6,6 @@ const BASE =
 const ACCESS_KEY = 'dl_access';
 const REFRESH_KEY = 'dl_refresh';
 const BUSINESS_KEY = 'dl_business';
-/** Marks a tab whose session is its own (see keepSessionInThisTab). */
-const TAB_ONLY_KEY = 'dl_tab_session';
 
 // ── Token / active-business storage (client only) ────────────────────────────
 /**
@@ -18,10 +16,28 @@ const TAB_ONLY_KEY = 'dl_tab_session';
 function store(): Storage | null {
   if (typeof window === 'undefined') return null;
   try {
-    if (window.self !== window.top || window.sessionStorage.getItem(TAB_ONLY_KEY)) return window.sessionStorage;
-    return window.localStorage;
+    if (window.self !== window.top) return window.sessionStorage;
+    return window.sessionStorage.getItem(TAB_SESSION_KEY) ? window.sessionStorage : window.localStorage;
   } catch {
     return window.sessionStorage; // a cross-origin parent: treat as framed
+  }
+}
+
+/**
+ * Set in a tab where a customer signed in (their preview link, or the login
+ * form with their Unique ID) while this browser holds a Super Admin session:
+ * that tab keeps the customer session to itself, so the Super Admin's other
+ * tabs stay signed in as Super Admin.
+ */
+const TAB_SESSION_KEY = 'dl_tab_session';
+
+function isStaffToken(token: string | null): boolean {
+  if (!token) return false;
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(part)).isSuperAdmin === true;
+  } catch {
+    return false;
   }
 }
 
@@ -29,6 +45,15 @@ export const tokens = {
   access: () => store()?.getItem(ACCESS_KEY) ?? null,
   refresh: () => store()?.getItem(REFRESH_KEY) ?? null,
   set(access: string, refresh: string) {
+    if (typeof window !== 'undefined' && window.self === window.top) {
+      try {
+        const staffHere = isStaffToken(window.localStorage.getItem(ACCESS_KEY)) || !!window.sessionStorage.getItem(TAB_SESSION_KEY);
+        if (isStaffToken(access)) window.sessionStorage.removeItem(TAB_SESSION_KEY);
+        else if (staffHere) window.sessionStorage.setItem(TAB_SESSION_KEY, '1');
+      } catch {
+        /* no storage */
+      }
+    }
     store()?.setItem(ACCESS_KEY, access);
     store()?.setItem(REFRESH_KEY, refresh);
   },
@@ -38,17 +63,11 @@ export const tokens = {
   },
 };
 
-/**
- * From now on this tab keeps its session to itself (sessionStorage): a
- * visitor's dashboard opened from the shared event tablet never signs the
- * tablet's other tabs in, and ends when that tab closes.
- */
-export function keepSessionInThisTab() {
-  try {
-    window.sessionStorage.setItem(TAB_ONLY_KEY, '1');
-  } catch {
-    /* no storage: nothing is kept anyway */
-  }
+/** Admin preview tab: the customer session the iframe on this page opens with (see store()). */
+export function setFramedSession(s: SessionResponse) {
+  window.sessionStorage.setItem(ACCESS_KEY, s.accessToken);
+  window.sessionStorage.setItem(REFRESH_KEY, s.refreshToken);
+  if (s.defaultBusinessId) window.sessionStorage.setItem(BUSINESS_KEY, s.defaultBusinessId);
 }
 
 /** Event screens: forget the customer session their preview iframe kept in this tab (see store()). */

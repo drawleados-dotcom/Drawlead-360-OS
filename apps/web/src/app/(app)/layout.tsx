@@ -7,7 +7,9 @@ import { manrope } from '@/lib/fonts';
 import { SessionProvider, useSession } from '@/lib/session';
 import { Sidebar } from '@/components/sidebar';
 import { Topbar } from '@/components/topbar';
+import { LogoutButton } from '@/components/logout-button';
 import { NavStateProvider } from '@/lib/nav-state';
+import { entryUrl } from '@/lib/entry-url';
 
 /**
  * Sample data for every login: make sure the opened business has its sample
@@ -48,11 +50,30 @@ function useSampleData(userId: string | undefined, businessId: string | null) {
   return !userId || !businessId || readyFor === businessId || done();
 }
 
+/**
+ * Opened from a generated link (/event/boss2026-4821): once the OS home has opened, the
+ * address bar shows that link again. /dashboard first hands over to the industry home
+ * (/agency, /health, …), so on /dashboard this waits a moment for that redirect.
+ */
+function useEntryUrl(pathname: string, rendered: boolean) {
+  useEffect(() => {
+    const path = rendered ? entryUrl.pending() : null;
+    if (!path || pathname === path) return;
+    if (pathname !== '/dashboard') {
+      entryUrl.show(path);
+      return;
+    }
+    const t = setTimeout(() => entryUrl.show(path), 1500);
+    return () => clearTimeout(t);
+  }, [pathname, rendered]);
+}
+
 function AppFrame({ children }: { children: React.ReactNode }) {
   const { ready, user, activeBusinessId } = useSession();
   const router = useRouter();
   const pathname = usePathname();
   const demoReady = useSampleData(user?.id, activeBusinessId);
+  useEntryUrl(pathname, ready && !!user && demoReady);
 
   useEffect(() => {
     // Signed-out visits go to the main page; the Super Admin area goes to its own sign-in page.
@@ -76,7 +97,7 @@ function AppFrame({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="flex flex-1 flex-col overflow-hidden print:block print:overflow-visible">
         <Topbar />
-        <main className="flex-1 overflow-y-auto bg-slate-50 p-4 md:p-6 print:overflow-visible print:bg-white print:p-0">
+        <main className="flex-1 overflow-y-auto bg-slate-50 p-4 pb-20 md:p-6 md:pb-20 print:overflow-visible print:bg-white print:p-0">
           {demoReady ? (
             children
           ) : (
@@ -87,6 +108,7 @@ function AppFrame({ children }: { children: React.ReactNode }) {
           )}
         </main>
       </div>
+      <LogoutButton />
     </div>
     </NavStateProvider>
   );

@@ -402,6 +402,11 @@ export function productsForIndustry(industryKey?: string | null): ProductKey[] {
   );
 }
 
+/** No listed industry, or a category's "Other": the owner names the industry (business.settings.customIndustry). */
+export function namesOwnIndustry(industryKey?: string | null): boolean {
+  return !industryKey || industryKey.endsWith('.other');
+}
+
 export function hasProduct(industryKey: string | null | undefined, product: ProductKey): boolean {
   return productsForIndustry(industryKey).includes(product);
 }

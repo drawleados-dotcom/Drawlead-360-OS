@@ -3,9 +3,10 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import { apiGlobal, activeBusiness, keepSessionInThisTab, tokens } from '@/lib/api';
+import { apiGlobal, activeBusiness, tokens } from '@/lib/api';
 import { SessionResponse } from '@/lib/types';
 import { BOSS_EVENT, EVENT_API, PreviewMessage } from '@/lib/events';
+import { entryUrl } from '@/lib/entry-url';
 
 /**
  * A visitor's Business OS preview link: /event/{unique id}?k={link key}
@@ -24,10 +25,7 @@ export function PreviewOpener({ code }: { code: string }) {
 
 function OpenPreview({ code }: { code: string }) {
   const router = useRouter();
-  const params = useSearchParams();
-  const key = params.get('k');
-  // Opened from the event tablet's "Open Dashboard" button (?tab=1).
-  const tabOnly = params.get('tab') === '1';
+  const key = useSearchParams().get('k');
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
 
@@ -37,22 +35,29 @@ function OpenPreview({ code }: { code: string }) {
     const framed = window.self !== window.top;
     const tell = (m: PreviewMessage) => framed && window.parent.postMessage(m, window.location.origin);
 
+    // A refresh of the generated link this tab was opened from: still signed in, no key needed.
+    if (!key && !framed && tokens.refresh() && entryUrl.remembered() === window.location.pathname) {
+      entryUrl.start(window.location.pathname);
+      router.replace('/dashboard');
+      return;
+    }
     if (!key) {
       const msg = 'This preview link is incomplete. Open the full link from your WhatsApp message.';
       setError(msg);
       tell({ type: 'dl-event-preview', ok: false, error: msg });
       return;
     }
-    apiGlobal<SessionResponse>(`${EVENT_API}/preview-session`, {
+    apiGlobal<SessionResponse & { previewPath?: string }>(`${EVENT_API}/preview-session`, {
       method: 'POST',
       body: { code, key, via: framed ? 'display' : 'link' },
       auth: false,
     })
       .then((res) => {
-        if (tabOnly) keepSessionInThisTab();
         tokens.set(res.accessToken, res.refreshToken);
         if (res.defaultBusinessId) activeBusiness.set(res.defaultBusinessId);
         tell({ type: 'dl-event-preview', ok: true });
+        // The visitor's own tab keeps showing the generated link (event screens' iframes do not need it).
+        if (!framed && res.previewPath) entryUrl.start(res.previewPath);
         router.replace('/dashboard');
       })
       .catch((e) => {
@@ -60,7 +65,7 @@ function OpenPreview({ code }: { code: string }) {
         setError(msg);
         tell({ type: 'dl-event-preview', ok: false, error: msg });
       });
-  }, [code, key, tabOnly, router]);
+  }, [code, key, router]);
 
   return error ? (
     <Shell>

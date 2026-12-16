@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, KeyRound, Send, Wifi } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, KeyRound, MessageCircle, RotateCcw, Wifi } from 'lucide-react';
 import { apiGlobal } from '@/lib/api';
-import { EVENT_API, LeadSyncConfig } from '@/lib/events';
+import { EVENT_API, LOGIN_MESSAGE_FIELDS, LeadSyncConfig, LoginMessageConfig, fillLoginMessage } from '@/lib/events';
 import { Button, Card } from '@/components/ui';
 
 type Notice = { ok: boolean; text: string } | null;
@@ -20,7 +20,7 @@ export function ConfigTab() {
   const [cfg, setCfg] = useState<LeadSyncConfig | null>(null);
   const [url, setUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
-  const [busy, setBusy] = useState<null | 'save' | 'test' | 'push' | 'clear'>(null);
+  const [busy, setBusy] = useState<null | 'save' | 'test' | 'clear'>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -33,6 +33,10 @@ export function ConfigTab() {
     apiGlobal<LeadSyncConfig>(`${EVENT_API}/lead-sync`)
       .then(apply)
       .catch((e) => setLoadError(e instanceof Error ? e.message : 'Could not load the config'));
+    const timer = setInterval(() => {
+      apiGlobal<LeadSyncConfig>(`${EVENT_API}/lead-sync`).then(setCfg).catch(() => {});
+    }, 10_000);
+    return () => clearInterval(timer);
   }, []);
 
   async function run<T>(kind: NonNullable<typeof busy>, fn: () => Promise<T>, done: (r: T) => Notice) {
@@ -69,27 +73,12 @@ export function ConfigTab() {
       (r) => ({ ok: r.ok, text: r.message }),
     );
 
-  const push = () =>
-    run(
-      'push',
-      () =>
-        apiGlobal<{ sent: number; failed: number; error: string | null; config: LeadSyncConfig }>(`${EVENT_API}/lead-sync/push`, {
-          method: 'POST',
-        }),
-      (r) => {
-        apply(r.config);
-        if (!r.sent && !r.failed) return { ok: true, text: 'Nothing to send: every registration is already in Drawlead OS.' };
-        return r.failed
-          ? { ok: false, text: `Sent ${r.sent}, failed ${r.failed}. ${r.error ?? ''}` }
-          : { ok: true, text: `Sent ${r.sent} registration${r.sent === 1 ? '' : 's'} to Boss2026 leads.` };
-      },
-    );
-
   if (loadError) return <Card className="p-8 text-center text-sm text-red-600">{loadError}</Card>;
   if (!cfg) return <Card className="p-8 text-center text-sm text-slate-400">Loading…</Card>;
 
   return (
     <div className="space-y-4">
+      <LoginMessageCard />
       <Card className="p-5">
         <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
           <KeyRound className="h-4 w-4" /> Drawlead OS lead sync
@@ -189,16 +178,152 @@ export function ConfigTab() {
           </p>
         )}
         <div className="mt-4">
-          <Button type="button" disabled={!!busy || !cfg.keySet || cfg.counts.unsent === 0} onClick={() => void push()}>
-            <Send className="mr-1.5 h-4 w-4" />
-            {busy === 'push' ? 'Sending…' : `Send unsent registrations (${cfg.counts.unsent})`}
-          </Button>
           <p className="mt-2 text-xs text-slate-500">
-            New registrations are sent automatically. Use this for ones made before the key was saved, or after a failure.
+            Registrations are sent automatically. Pending and failed registrations are retried every minute once an API key is saved.
             Drawlead OS matches leads by phone, so sending again never duplicates a lead.
           </p>
         </div>
       </Card>
     </div>
+  );
+}
+
+/** Sample values for the live preview of the login message. */
+const SAMPLE = {
+  name: 'Shivam',
+  business: 'Shivam Info Solution',
+  industry: 'Computer & Programming',
+  link: 'https://app.drawlead.com/sign-in?id=boss2026-1492',
+  userId: 'boss2026-1492',
+  password: '9876543210',
+};
+
+/**
+ * One global format for the login message every registration popup shows and
+ * sends on WhatsApp. Placeholders are filled with each customer's details.
+ */
+function LoginMessageCard() {
+  const [cfg, setCfg] = useState<LoginMessageConfig | null>(null);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<Notice>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+
+  function apply(c: LoginMessageConfig) {
+    setCfg(c);
+    setText(c.template);
+  }
+
+  useEffect(() => {
+    apiGlobal<LoginMessageConfig>(`${EVENT_API}/login-message`)
+      .then(apply)
+      .catch((e) => setNotice({ ok: false, text: e instanceof Error ? e.message : 'Could not load the message' }));
+  }, []);
+
+  async function save(template: string | null) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const c = await apiGlobal<LoginMessageConfig>(`${EVENT_API}/login-message`, { method: 'PUT', body: { template } });
+      apply(c);
+      setNotice({ ok: true, text: template === null ? 'Back to the default message.' : 'Saved. Every registration now uses this message.' });
+    } catch (e) {
+      setNotice({ ok: false, text: e instanceof Error ? e.message : 'Could not save' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Puts a placeholder at the cursor. */
+  function insert(token: string) {
+    const el = area.current;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? text.length;
+    setText(text.slice(0, start) + token + text.slice(end));
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(start + token.length, start + token.length);
+    });
+  }
+
+  if (!cfg) {
+    return <Card className="p-5 text-sm text-slate-400">{notice ? <span className="text-red-600">{notice.text}</span> : 'Loading…'}</Card>;
+  }
+
+  const dirty = text.trim() !== cfg.template.trim();
+  const missingLink = !text.includes('{link}');
+
+  return (
+    <Card className="p-5">
+      <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+        <MessageCircle className="h-4 w-4" /> Login message (WhatsApp)
+      </h3>
+      <p className="mt-1 text-xs text-slate-500">
+        The message shown in each registration&apos;s Login tab and sent with its WhatsApp button. Placeholders are filled
+        with that customer&apos;s details.
+      </p>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div>
+          <label htmlFor="login-message" className="mb-1 block text-xs font-semibold text-slate-700">
+            Format
+          </label>
+          <textarea
+            id="login-message"
+            ref={area}
+            rows={9}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            className={`${inputClass} resize-y leading-relaxed`}
+          />
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {LOGIN_MESSAGE_FIELDS.map(([token, label]) => (
+              <button
+                key={token}
+                type="button"
+                onClick={() => insert(token)}
+                title={`Insert ${label}`}
+                className="rounded-md border border-brand-100 bg-brand-50 px-2 py-0.5 font-mono text-xs text-brand-700 hover:bg-brand-100"
+              >
+                {token}
+              </button>
+            ))}
+          </div>
+          {missingLink && <p className="mt-2 text-xs text-amber-700">Keep {'{link}'} in the message so the customer can sign in.</p>}
+        </div>
+
+        <div>
+          <span className="mb-1 block text-xs font-semibold text-slate-700">Preview</span>
+          <div className="rounded-lg border border-emerald-100 bg-[#e7fbe9] p-3">
+            <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-slate-800">
+              {fillLoginMessage(text, SAMPLE)}
+            </pre>
+          </div>
+          <p className="mt-1 text-xs text-slate-400">Sample customer details.</p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Button type="button" disabled={busy || !dirty || missingLink || !text.trim()} onClick={() => void save(text)}>
+          {busy ? 'Saving…' : 'Save'}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy || (cfg.isDefault && !dirty)}
+          onClick={() => void save(null)}
+        >
+          <RotateCcw className="mr-1.5 h-4 w-4" /> Reset to default
+        </Button>
+        {dirty && (
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => setText(cfg.template)}>
+            Discard changes
+          </Button>
+        )}
+        {notice && (
+          <span className={`text-xs ${notice.ok ? 'text-emerald-700' : 'text-red-600'}`}>{notice.text}</span>
+        )}
+      </div>
+    </Card>
   );
 }

@@ -26,6 +26,7 @@ import { travelProductName } from '@/lib/travel-products';
 import { bniProductName } from '@/lib/bni-products';
 import { telecomProductName } from '@/lib/telecom-products';
 import { healthProductName } from '@/lib/health-products';
+import { customIndustryOf } from '@/lib/industry-config';
 import { useConsultingWorkspace } from '@/lib/consulting';
 import { TECH_NAV } from '@/lib/tech-nav';
 import { HIDE_WHEN_COLLAPSED, useNavState } from '@/lib/nav-state';
@@ -180,6 +181,7 @@ const ADMIN_NAV: GroupChild[] = [
   { href: '/admin/subscriptions', label: 'Subscriptions', icon: 'BadgeIndianRupee' },
   { href: '/admin/os-config', label: 'OS Configuration', icon: 'Settings2' },
   { href: '/admin/boss-events', label: 'BOSS Events', icon: 'CalendarDays' },
+  { href: '/admin/profile', label: 'My profile', icon: 'CircleUser' },
 ];
 
 function NavLink({ item, active, nested }: { item: NavItem; active: boolean; nested?: boolean }) {
@@ -273,7 +275,9 @@ export function Sidebar() {
   const pathname = usePathname();
   const { hasPermission, user, hasProduct, isPortalOnly, activeBusiness, logout } = useSession();
   const adminArea = !!user?.isSuperAdmin && isActive('/admin', pathname);
+  // The customer's own business name heads their menu.
   const construction = hasProduct(CONSTRUCTION);
+  const customIndustry = customIndustryOf(activeBusiness);
   const health = hasProduct(HEALTH);
   const wellnessProduct = healthProductName(activeBusiness?.industryKey);
   const healthDashboard = wellnessProduct
@@ -420,8 +424,8 @@ export function Sidebar() {
     >
       <div className="flex h-16 shrink-0 items-center gap-2.5 px-5 lg:group-data-[collapsed=true]/side:px-4">
         {adminArea ? (
-          <div className={cn('leading-tight', HIDE_WHEN_COLLAPSED)}>
-            <div className="text-sm font-semibold text-white">Drawlead OS</div>
+          <div className={cn('min-w-0 leading-tight', HIDE_WHEN_COLLAPSED)}>
+            <div className="truncate text-sm font-semibold text-white">Drawlead OS</div>
             <div className="text-[11px] text-slate-400">One OS. Every Business.</div>
           </div>
         ) : (
@@ -429,7 +433,13 @@ export function Sidebar() {
           <BusinessSwitcher />
         )}
       </div>
-      {!adminArea && (<>
+      {/* An owner who named their own industry sees that name instead of the product's. */}
+      {!adminArea && customIndustry && (
+        <div className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg bg-brand-500/15 px-3 py-2 text-xs font-semibold text-brand-200" title={customIndustry}>
+          <Briefcase className="h-4 w-4 shrink-0" /> <span className="truncate">{customIndustry} OS</span>
+        </div>
+      )}
+      {!adminArea && !customIndustry && (<>
       {techProduct && TechIcon && (
         <div
           className="lg:group-data-[collapsed=true]/side:hidden mx-3 mb-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold"

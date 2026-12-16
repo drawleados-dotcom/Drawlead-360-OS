@@ -1,30 +1,34 @@
 // Exhibition events (BNI BOSS 2026): shared types and helpers for the tablet,
 // the event screens and Super Admin. Queue state always comes from the API.
 
+import type { Paged } from './types';
+
 export const BOSS_EVENT = { key: 'boss-2026', name: 'BNI BOSS 2026', codePrefix: 'BOSS' } as const;
 
 /** Same rule as the API: a registration's unique id, "boss2026-4821" (older links: "boss26-4821"; its preview link is /event/{id}). */
 export const UNIQUE_ID = /^[a-z]+(?:\d{2}|\d{4})-[1-9]\d{3}$/;
 
-/** Who brought the visitor in. The tablet shows only the number; the API saves the name. */
-export const EVENT_SOURCES = [
-  { code: '01', name: 'Anbarasan' },
-  { code: '02', name: 'Harini' },
-  { code: '03', name: 'Praveen' },
-  { code: '04', name: 'Nirmal' },
-  { code: '05', name: 'Harish' },
-  { code: '06', name: 'Bala Mani' },
-  { code: '07', name: 'Vinoth Kumar' },
-  { code: '08', name: 'Swathi' },
-  { code: '09', name: 'Santhosh' },
-] as const;
-
-/** Saved source name → "05 - Harish"; registrations from before sources show "Event tablet". */
-export function sourceLabel(source: string): string {
-  const s = EVENT_SOURCES.find((x) => x.name === source);
-  if (s) return `${s.code} - ${s.name}`;
-  return source === 'tablet' ? 'Event tablet' : source;
+/** A host registers visitors under a number, 1-10. An empty name = number not in use. */
+export interface EventHost {
+  no: number;
+  name: string;
 }
+
+/** Config tab: the ten hosts; locked = names cannot be edited. */
+export interface EventHosts {
+  hosts: EventHost[];
+  locked: boolean;
+}
+
+/** "5 - Harish"; registrations from before hosts show "Event tablet". */
+export function hostLabel(r: { hostNo: number | null; source: string }): string {
+  if (r.hostNo) return `${r.hostNo} - ${r.source}`;
+  return r.source === 'tablet' ? 'Event tablet' : r.source;
+}
+
+/** Registration counts always show four digits: 3 → "0003". */
+export const formatCount = (n: number) => String(n).padStart(4, '0');
+
 export const EVENT_API = `/events/${BOSS_EVENT.key}`;
 
 export type QueueStatus = 'WAITING' | 'ACTIVE' | 'COMPLETED' | 'MANUALLY_SERVED' | 'SKIPPED';
@@ -38,8 +42,8 @@ export interface EventRegistered {
   customerName: string;
   businessName: string;
   industry: string;
-  /** "/event/boss2026-4821?k=…": opens the visitor's own dashboard. */
-  previewLink: string;
+  /** Main page only: the generated link that opens this workspace. */
+  previewLink?: string;
 }
 
 /** A registration as an event screen sees it (no contact details). */
@@ -67,6 +71,8 @@ export interface EventRegistration {
   id: string;
   eventKey: string;
   seq: number;
+  /** Made before the scheduled go-live: "DEMO-001", listed in Demo User's. */
+  isDemo: boolean;
   code: string;
   uniqueId: string;
   customerName: string;
@@ -76,7 +82,9 @@ export interface EventRegistration {
   industryKey: string | null;
   industryLabel: string;
   industrySlug: string;
+  /** The host's name. */
   source: string;
+  hostNo: number | null;
   previewPath: string;
   previewUrl: string;
   previewLink: string;
@@ -105,8 +113,31 @@ export interface EventRegistration {
   waSentAt: string | null;
   waAttempts: number;
   waLastError: string | null;
+  /** Business OS user; null when the workspace is gone (no login message then). */
+  userId: string | null;
+  /** When Super Admin ticked "sent" for the login message. */
+  loginMessageSentAt: string | null;
   createdAt: string;
   queuePosition?: number | null;
+}
+
+/** Someone who used Start to Build on the website before go-live; listed in Demo User's, with no event number. */
+export interface WebsiteSignup {
+  id: string;
+  website: true;
+  customerName: string;
+  phone: string | null;
+  /** Null when their workspace no longer exists. */
+  businessId: string | null;
+  businessName: string;
+  industryLabel: string;
+  submittedAt: string;
+}
+
+/** Registrations list: also each host's count, whichever host is selected. */
+export interface EventRegistrationList extends Paged<EventRegistration | WebsiteSignup> {
+  hosts: (EventHost & { count: number })[];
+  noHostCount: number;
 }
 
 export interface EventPreviewRecord {
@@ -129,9 +160,41 @@ export interface EventActivityRecord {
   data: Record<string, unknown> | null;
 }
 
+export interface LoginLogRecord {
+  id: string;
+  at: string;
+  method: 'PASSWORD' | 'UNIQUE_ID' | 'PREVIEW_LINK' | string;
+  ip: string | null;
+  userAgent: string | null;
+}
+
 export interface EventRegistrationDetail extends EventRegistration {
   previews: EventPreviewRecord[];
   activities: EventActivityRecord[];
+  /** Sign-in details (null when the workspace is gone): User ID = Unique ID, password = registered phone. */
+  login: { userId: string; password: string; lastLoginAt: string | null; logs: LoginLogRecord[] } | null;
+}
+
+/** "Chrome on Windows", "Safari on iPhone"… from a browser's user agent. */
+export function describeDevice(ua: string | null | undefined): string {
+  if (!ua) return 'Unknown device';
+  const os = /iPhone/.test(ua) ? 'iPhone'
+    : /iPad/.test(ua) ? 'iPad'
+    : /Android/.test(ua) ? (/Mobile/.test(ua) ? 'Android phone' : 'Android tablet')
+    : /Windows/.test(ua) ? 'Windows'
+    : /Mac OS X|Macintosh/.test(ua) ? 'Mac'
+    : /CrOS/.test(ua) ? 'Chromebook'
+    : /Linux/.test(ua) ? 'Linux'
+    : null;
+  const browser = /Edg\//.test(ua) ? 'Edge'
+    : /OPR\/|Opera/.test(ua) ? 'Opera'
+    : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+    : /Firefox|FxiOS/.test(ua) ? 'Firefox'
+    : /Chrome|CriOS/.test(ua) ? 'Chrome'
+    : /Safari/.test(ua) ? 'Safari'
+    : null;
+  if (browser && os) return `${browser} on ${os}`;
+  return browser ?? os ?? 'Unknown device';
 }
 
 export interface EventQueue {
@@ -146,6 +209,14 @@ export interface EventQueue {
 }
 
 /** The tablet registration page's URL: a custom /event/{slug}, and the default that always works. */
+/** Go-live schedule: before goLiveAt every new registration is a demo. */
+export interface EventSchedule {
+  goLiveAt: string | null;
+  demoMode: boolean;
+  /** Server time when this was read. */
+  now: string;
+}
+
 export interface RegistrationPage {
   eventKey: string;
   name: string;
@@ -222,4 +293,44 @@ export interface LeadSyncConfig {
   updatedAt: string | null;
   counts: { total: number; sent: number; failed: number; unsent: number };
   lastError: { code: string; error: string | null } | null;
+}
+
+/** Config tab: the WhatsApp login message (placeholders are filled per registration). */
+export interface LoginMessageConfig {
+  template: string;
+  defaultTemplate: string;
+  isDefault: boolean;
+}
+
+/** Placeholders the login message can use, with what each is filled with. */
+export const LOGIN_MESSAGE_FIELDS = [
+  ['{name}', 'Customer name'],
+  ['{business}', 'Business name'],
+  ['{industry}', 'Industry'],
+  ['{link}', 'Sign-in link'],
+  ['{userId}', 'User ID'],
+  ['{password}', 'Password'],
+] as const;
+
+export type LoginMessageValues = Record<'name' | 'business' | 'industry' | 'link' | 'userId' | 'password', string>;
+
+/** Replaces {name}, {link}, ... in the template; unknown placeholders are left as typed. */
+export function fillLoginMessage(template: string, values: LoginMessageValues): string {
+  return template.replace(/\{(\w+)\}/g, (whole, key: string) =>
+    key in values ? values[key as keyof LoginMessageValues] : whole,
+  );
+}
+
+/**
+ * Digits for wa.me: Indian 10-digit mobiles get 91 in front (a leading 0 is dropped);
+ * numbers typed with + or 91 keep their country code. Null when it is not a usable number.
+ */
+export function whatsappDigits(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, '');
+  if (phone.trim().startsWith('+')) return digits.length >= 8 && digits.length <= 15 ? digits : null;
+  const local = digits.replace(/^0+/, '');
+  if (/^[6-9]\d{9}$/.test(local)) return `91${local}`;
+  if (/^91[6-9]\d{9}$/.test(local)) return local;
+  return null;
 }

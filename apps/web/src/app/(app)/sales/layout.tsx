@@ -4,14 +4,13 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
 import { useSession } from '@/lib/session';
-import { industryByKey } from '@/lib/industries';
-import { getIndustryConfig } from '@/lib/industry-config';
+import { getIndustryConfig, industryLabelOf } from '@/lib/industry-config';
 import { isConstruction } from '@/lib/products';
 
 export default function SalesLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { activeBusiness } = useSession();
-  const industry = industryByKey(activeBusiness?.industryKey);
+  const industry = industryLabelOf(activeBusiness);
   const cfg = getIndustryConfig(activeBusiness?.industryKey);
 
   // Construction works leads from the pipeline board, so it has no separate list tab.
@@ -29,7 +28,7 @@ export default function SalesLayout({ children }: { children: React.ReactNode })
         <div className="flex items-baseline gap-3">
           <h1 className="text-xl font-bold text-slate-900">Sales</h1>
           {industry && (
-            <span className="text-sm text-slate-400">· {industry.label}</span>
+            <span className="text-sm text-slate-400">· {industry}</span>
           )}
         </div>
         <nav className="mt-4 flex gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-slate-200">

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   NotFoundException,
@@ -17,7 +18,7 @@ import { slugify } from '../common/slug';
 import { nextWorkspaceUrl } from '../common/workspace-url';
 import { AuthUser, RequestMeta } from '../common/types';
 import { AccessService } from '../rbac/access.service';
-import { ADVERTISING_KEYS, PROPERTY_SERVICES_KEYS, REAL_ESTATE_KEYS } from '../common/products';
+import { ADVERTISING_KEYS, PROPERTY_SERVICES_KEYS, REAL_ESTATE_KEYS, namesOwnIndustry } from '../common/products';
 import { FOOD_BEVERAGE_CATEGORY } from '../food-beverage/food-beverage-products';
 import { ANIMALS_CATEGORY } from '../animals/animals-products';
 import { EMPLOYMENT_ACTIVITIES_CATEGORY } from '../employment-activities/employment-activities-products';
@@ -28,6 +29,22 @@ import { REPAIR_CATEGORY } from '../repair/repair-products';
 import { REPAIR_DEMO_BRANCH, REPAIR_DEMO_NAME } from '../sample-data/repair';
 import { LoginDto, QuickWorkspaceDto, RegisterDto } from './auth.dto';
 import { fillBusinessSample, SAMPLE_DATA_VERSION } from '../sample-data';
+
+/** "boss2026-5041" as typed; an old short-year id ("boss26-5041") also finds it. */
+function uniqueIdCandidates(id: string): string[] {
+  const m = /^([a-z]+)26-(\d+)$/.exec(id);
+  return m ? [id, `${m[1]}2026-${m[2]}`] : [id];
+}
+
+/** Same phone number, ignoring spaces, dashes and a country code (last 10 digits). */
+function samePhone(stored: string, given: string): boolean {
+  const a = stored.replace(/\D/g, '').slice(-10);
+  const b = given.replace(/\D/g, '').slice(-10);
+  return a.length >= 6 && a === b;
+}
+
+/** A registration, with the industry typed by hand when it is not in the directory. */
+type WorkspaceInput = RegisterDto & Pick<QuickWorkspaceDto, 'customIndustry'>;
 
 @Injectable()
 export class AuthService {
@@ -89,7 +106,7 @@ export class AuthService {
   }
 
   /** Popup fields as a registration: placeholder email, unknown random password. */
-  private quickWorkspaceInput(dto: QuickWorkspaceDto): RegisterDto {
+  private quickWorkspaceInput(dto: QuickWorkspaceDto): WorkspaceInput {
     const [firstName, ...rest] = dto.name.split(/\s+/);
     return {
       email: `${dto.phone}.${randomBytes(8).toString('hex')}${NO_LOGIN_DOMAIN}`,
@@ -100,12 +117,13 @@ export class AuthService {
       accountName: dto.businessName,
       businessName: dto.businessName,
       industryKey: dto.industryKey,
+      customIndustry: dto.customIndustry,
       buildSeconds: dto.buildSeconds,
     };
   }
 
   private async createWorkspace(
-    dto: RegisterDto,
+    dto: WorkspaceInput,
     meta: RequestMeta,
     auditMetadata?: Prisma.InputJsonObject,
   ) {
@@ -116,7 +134,7 @@ export class AuthService {
 
   /** User, account, owner membership and first business, in one transaction, then audited. */
   private async provisionWorkspace(
-    dto: RegisterDto,
+    dto: WorkspaceInput,
     meta: RequestMeta,
     auditMetadata?: Prisma.InputJsonObject,
   ) {
@@ -172,6 +190,7 @@ export class AuthService {
           ownerUserId: user.id,
           name: dto.businessName ?? 'My Business',
           industryKey: dto.industryKey ?? null,
+          customIndustry: dto.customIndustry,
         });
 
         return { user, account, business };
@@ -193,15 +212,34 @@ export class AuthService {
     return { user, account, business };
   }
 
+  /**
+   * Email + password, or an event visitor's Unique ID ("boss2026-5041") with
+   * the phone number they registered with as the password.
+   */
   async login(dto: LoginDto, meta: RequestMeta) {
-    const user = await this.prisma.user.findUnique({
-      where: { email: dto.email.toLowerCase() },
-    });
-    const ok = user
-      ? await bcrypt.compare(dto.password, user.passwordHash)
-      : false;
+    const id = dto.email.trim().toLowerCase();
+    let user: User | null;
+    let ok = false;
+    let method: 'PASSWORD' | 'UNIQUE_ID' = 'PASSWORD';
+    let businessId: string | null = null;
+    if (id.includes('@')) {
+      user = await this.prisma.user.findUnique({ where: { email: id } });
+      ok = user ? await bcrypt.compare(dto.password, user.passwordHash) : false;
+    } else {
+      method = 'UNIQUE_ID';
+      const reg = await this.prisma.eventRegistration.findFirst({
+        where: { uniqueId: { in: uniqueIdCandidates(id) }, userId: { not: null } },
+        include: { user: true },
+      });
+      user = reg?.user ?? null;
+      businessId = reg?.businessId ?? null;
+      // Staff accounts never sign in this way.
+      ok = !!reg && !!user && !user.isSuperAdmin && samePhone(reg.phone, dto.password);
+    }
     if (!user || !ok) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException(
+        method === 'UNIQUE_ID' ? 'Invalid user ID or phone number' : 'Invalid email or password',
+      );
     }
     if (user.status !== 'ACTIVE') {
       throw new ForbiddenException('This account is not active');
@@ -211,8 +249,22 @@ export class AuthService {
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
     });
+    await this.recordLogin(user.id, method, meta);
 
-    return this.issueSession(user, meta);
+    const session = await this.issueSession(user, meta);
+    // An event visitor lands on the Business OS made from their registration.
+    return businessId ? { ...session, defaultBusinessId: businessId } : session;
+  }
+
+  /** Sign-in history (Super Admin: BOSS Events registration details). Never blocks a sign-in. */
+  async recordLogin(userId: string, method: 'PASSWORD' | 'UNIQUE_ID' | 'PREVIEW_LINK', meta: RequestMeta) {
+    try {
+      await this.prisma.loginLog.create({
+        data: { userId, method, ip: meta.ip ?? null, userAgent: meta.userAgent?.slice(0, 500) ?? null },
+      });
+    } catch {
+      /* logging only */
+    }
   }
 
   /**
@@ -394,12 +446,16 @@ export class AuthService {
     const industry = biz.industryKey
       ? await this.prisma.industry.findUnique({ where: { key: biz.industryKey }, select: { subIndustry: true } })
       : null;
+    const customIndustry =
+      namesOwnIndustry(biz.industryKey) && isPlainObject(biz.settings) && typeof biz.settings.customIndustry === 'string'
+        ? biz.settings.customIndustry
+        : null;
     const failed = await fillBusinessSample(this.prisma, {
       businessId,
       accountId,
       ownerUserId: biz.account.ownerUserId,
       industryKey: biz.industryKey,
-      subIndustry: industry?.subIndustry ?? 'General',
+      subIndustry: customIndustry ?? industry?.subIndustry ?? 'General',
     });
 
     // Mark real businesses as done only when every section went in, so a
@@ -445,6 +501,64 @@ export class AuthService {
       where: { tokenHash, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+  }
+
+  /** Profile → Account details: the signed-in user's own name and phone. */
+  async updateProfile(userId: string, dto: { firstName: string; lastName: string; phone?: string }) {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        firstName: dto.firstName.trim(),
+        lastName: dto.lastName.trim(),
+        phone: dto.phone?.trim() || null,
+      },
+      select: { id: true, email: true, firstName: true, lastName: true, phone: true },
+    });
+  }
+
+  /**
+   * Profile → Security. The current password must match; the new one is
+   * saved and every other signed-in session is ended (this one stays).
+   */
+  async changePassword(
+    userId: string,
+    dto: { currentPassword: string; newPassword: string; refreshToken?: string },
+    meta: RequestMeta,
+  ) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const matches = user?.passwordHash
+      ? await bcrypt.compare(dto.currentPassword, user.passwordHash)
+      : false;
+    if (!user || !matches) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException('New password must be different from the current one');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
+    const keepHash = dto.refreshToken ? this.hashToken(dto.refreshToken) : null;
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+      this.prisma.refreshToken.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+          ...(keepHash ? { NOT: { tokenHash: keepHash } } : {}),
+        },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+
+    await this.audit.log({
+      action: 'user.password_changed',
+      entityType: 'User',
+      entityId: userId,
+      actorUserId: userId,
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return { ok: true };
   }
 
   // ── Internals ────────────────────────────────────────────────────────────
@@ -533,7 +647,7 @@ export class AuthService {
 }
 
 /** Placeholder addresses of users without a login; the web topbar shows their phone instead. */
-const NO_LOGIN_DOMAIN = '@nologin.drawlead.invalid';
+export const NO_LOGIN_DOMAIN = '@nologin.drawlead.invalid';
 const DEMO_EMAIL = 'demo@drawlead.os';
 /** Every demo login (/demoac, seeded industry demos and their staff) uses this domain. */
 const DEMO_DOMAIN = '@drawlead.os';

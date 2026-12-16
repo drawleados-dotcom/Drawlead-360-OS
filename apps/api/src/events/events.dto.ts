@@ -1,15 +1,34 @@
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+import { AdminListQuery } from '../admin/admin.dto';
 import { QuickWorkspaceDto } from '../auth/auth.dto';
-import { EVENT_SOURCE_CODES } from './event-config';
+import { HOST_CODES, HOST_COUNT } from './event-config';
 
 /** Random id each display browser keeps, e.g. "live-display-3f9a1c". */
 const DEVICE = /^[a-z0-9-]{3,64}$/;
 
-/** Tablet registration: the main-page form plus who brought the visitor in. */
+/** Registration from the tablet or the main-page popup: the workspace plus its host. */
 export class EventRegistrationDto extends QuickWorkspaceDto {
-  /** Source number, "01"-"09"; saved as the person's name. */
-  @IsIn(EVENT_SOURCE_CODES, { message: 'Choose a source' })
+  /** Host number, "01"-"10". */
+  @IsIn(HOST_CODES, { message: 'Choose a host' })
   source!: string;
+
+  /** Main page: the visitor opens the workspace on this device, so it gets the link and skips the display queue. */
+  @IsOptional()
+  @IsBoolean()
+  openHere?: boolean;
 }
 
 export class DeviceDto {
@@ -79,4 +98,50 @@ export class LeadSyncConfigDto {
   @IsOptional()
   @IsBoolean()
   clearKey?: boolean;
+}
+
+/** Registrations list: from go-live on, or with `demo=true` those made before it (Demo User's). */
+export class EventListQuery extends AdminListQuery {
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  demo?: 'true' | 'false';
+
+  /** Host number; "0" lists registrations without a host. */
+  @IsOptional()
+  @Matches(/^(\d|10)$/, { message: 'Unknown host' })
+  host?: string;
+}
+
+/** Config tab: locking saves the ten names; unlocking only allows editing again. */
+export class HostsDto {
+  @IsBoolean()
+  locked!: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(HOST_COUNT)
+  @ArrayMaxSize(HOST_COUNT)
+  @IsString({ each: true })
+  @MaxLength(60, { each: true })
+  names?: string[];
+}
+
+export class LoginMessageDto {
+  /** Template with {name}, {business}, {industry}, {link}, {userId}, {password}; null/empty = built-in default. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  template?: string | null;
+}
+
+export class LoginMessageSentDto {
+  @IsBoolean()
+  sent!: boolean;
+}
+
+export class ScheduleDto {
+  /** Go-live time (ISO); null clears the schedule, so every registration is real. */
+  @IsOptional()
+  @IsDateString()
+  goLiveAt?: string | null;
 }

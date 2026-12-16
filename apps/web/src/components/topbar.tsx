@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutGrid, LogOut, Menu, Search } from 'lucide-react';
 import { useSession } from '@/lib/session';
@@ -60,9 +61,16 @@ export function Topbar() {
 
         {adminArea ? (
         // Sign out is at the bottom of the sidebar here.
-        <div className="text-sm font-semibold text-slate-900">
+        <Link
+          href="/admin/profile"
+          title="My profile"
+          className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm font-semibold text-slate-900 hover:bg-slate-100"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
+            {initials}
+          </span>
           {user?.firstName} {user?.lastName}
-        </div>
+        </Link>
         ) : (
         <div className="relative" ref={ref}>
           <button

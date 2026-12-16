@@ -15,10 +15,12 @@ import {
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
-import { AuthService } from '../auth/auth.service';
-import { AdminListQuery } from '../admin/admin.dto';
+import { AuthService, NO_LOGIN_DOMAIN } from '../auth/auth.service';
+import { AdminService } from '../admin/admin.service';
+import { industryLabels } from '../admin/admin.helpers';
 import { RequestMeta } from '../common/types';
 import { slugify } from '../common/slug';
+import { namesOwnIndustry } from '../common/products';
 import {
   EVENT_KEYS,
   EventConfig,
@@ -27,19 +29,21 @@ import {
   currentUniqueId,
   appBaseUrl,
   eventByKey,
+  eventCode,
+  eventHosts,
   formatCode,
   formatWhatsapp,
   industrySlug,
+  isDemoMode,
   normalizeCode,
   normalizeWhatsapp,
   previewPath,
   randomUniqueId,
   registrationPath,
-  sourceName,
 } from './event-config';
 import { EventWhatsappService } from './event-whatsapp.service';
 import { EventLeadSyncService } from './event-lead-sync.service';
-import { EventRegistrationDto, OpenPreviewDto, PreviewSessionDto, ReleaseDto } from './events.dto';
+import { EventListQuery, EventRegistrationDto, HostsDto, OpenPreviewDto, PreviewSessionDto, ReleaseDto } from './events.dto';
 
 type Db = Prisma.TransactionClient | PrismaService;
 
@@ -53,6 +57,19 @@ const OPEN = { in: ['LOADING', 'ACTIVE'] as ('LOADING' | 'ACTIVE')[] };
  * one registration at most is ACTIVE, and a manual preview, a release and a
  * claim can never interleave. Every transition is written to event_activities.
  */
+/** Built-in login message; placeholders are filled per registration in the Super Admin popup. */
+export const DEFAULT_LOGIN_MESSAGE = [
+  'Hi {name},',
+  '',
+  'We are Drawlead. We met at the BOSS event. Try and explore your {industry} Business OS now:',
+  '',
+  'Sign-in link: {link}',
+  'User ID: {userId}',
+  'Password: {password}',
+  '',
+  'Book a Consultant: https://drawlead.com/strategy-call',
+].join('\n');
+
 @Injectable()
 export class EventsService {
   private readonly logger = new Logger(EventsService.name);
@@ -63,20 +80,24 @@ export class EventsService {
     private readonly whatsapp: EventWhatsappService,
     private readonly audit: AuditService,
     private readonly leadSync: EventLeadSyncService,
+    private readonly admin: AdminService,
   ) {}
 
   // ── Tablet registration ────────────────────────────────────────────────────
 
   async register(eventKey: string, dto: EventRegistrationDto, meta: RequestMeta) {
     const event = eventByKey(eventKey);
-    // Saved as the person's name; the tablet shows only their number.
-    const source = sourceName(dto.source);
-    if (!source) throw new BadRequestException('Choose a source');
+    // The popup shows only the host's number; a number without a name is not in use.
+    const host = (await this.hosts(event.key)).hosts.find((h) => h.no === Number(dto.source));
+    if (!host?.name) throw new BadRequestException('Choose a host');
     const submittedAt = new Date();
     const startedAt = dto.buildSeconds != null ? new Date(submittedAt.getTime() - dto.buildSeconds * 1000) : null;
     const industry = dto.industryKey
       ? await this.prisma.industry.findUnique({ where: { key: dto.industryKey }, select: { label: true } })
       : null;
+
+    // "Other" shows the name the visitor typed.
+    const ownIndustry = namesOwnIndustry(dto.industryKey) ? dto.customIndustry?.trim() : null;
 
     // The customer's industry OS: the same workspace the main page creates.
     const osStartedAt = new Date();
@@ -85,26 +106,41 @@ export class EventsService {
     });
     const osCompletedAt = new Date();
 
-    let created: { id: string; code: string; uniqueId: string; customerName: string; businessName: string; industry: string };
+    let created: {
+      id: string;
+      code: string;
+      uniqueId: string;
+      customerName: string;
+      businessName: string;
+      industry: string;
+      previewLink?: string;
+    };
     try {
       created = await this.prisma.$transaction(async (tx) => {
+        // Before the scheduled go-live a registration is a demo, numbered on its own.
         // Atomic next number; the row lock is held until commit, so concurrent
         // registrations are numbered one after another with no gaps.
-        const [{ lastSeq }] = await tx.$queryRaw<{ lastSeq: number }[]>`
-          INSERT INTO "event_states" ("eventKey", "lastSeq", "updatedAt") VALUES (${event.key}, 1, NOW())
-          ON CONFLICT ("eventKey") DO UPDATE SET "lastSeq" = "event_states"."lastSeq" + 1, "updatedAt" = NOW()
-          RETURNING "lastSeq"`;
-        const code = formatCode(event.codePrefix, lastSeq);
+        const { goLiveAt } = await this.lock(tx, event.key);
+        const isDemo = isDemoMode(goLiveAt, submittedAt);
+        const [{ seq }] = isDemo
+          ? await tx.$queryRaw<{ seq: number }[]>`
+              UPDATE "event_states" SET "lastDemoSeq" = "lastDemoSeq" + 1, "updatedAt" = NOW()
+              WHERE "eventKey" = ${event.key} RETURNING "lastDemoSeq" AS "seq"`
+          : await tx.$queryRaw<{ seq: number }[]>`
+              UPDATE "event_states" SET "lastSeq" = "lastSeq" + 1, "updatedAt" = NOW()
+              WHERE "eventKey" = ${event.key} RETURNING "lastSeq" AS "seq"`;
+        const code = formatCode(isDemo ? event.demoCodePrefix : event.codePrefix, seq);
         const uniqueId = await this.newUniqueId(tx, event);
         const path = previewPath(uniqueId);
         const urlGeneratedAt = new Date();
-        const waitingAhead = await tx.eventRegistration.count({ where: { eventKey: event.key, queueStatus: 'WAITING' } });
+        const waitingAhead = await tx.eventRegistration.count({ where: { eventKey: event.key, isDemo, queueStatus: 'WAITING' } });
         const queuedAt = new Date();
 
         const reg = await tx.eventRegistration.create({
           data: {
             eventKey: event.key,
-            seq: lastSeq,
+            seq,
+            isDemo,
             code,
             uniqueId,
             userId: user.id,
@@ -115,10 +151,11 @@ export class EventsService {
             email: null, // the tablet form asks no email; the workspace has a placeholder
             businessName: dto.businessName.trim(),
             industryKey: dto.industryKey ?? null,
-            industryLabel: industry?.label ?? dto.customIndustry?.trim() ?? 'Business',
+            industryLabel: ownIndustry || industry?.label || 'Business',
             industrySlug: industrySlug(dto.industryKey, dto.customIndustry),
             customerSlug: slugify(dto.businessName),
-            source,
+            source: host.name,
+            hostNo: host.no,
             previewPath: path,
             accessKey: randomBytes(24).toString('base64url'),
             startedAt,
@@ -127,7 +164,8 @@ export class EventsService {
             osStartedAt,
             osCompletedAt,
             urlGeneratedAt,
-            queuedAt,
+            // Opened on the visitor's own screen: kept off the main display (Super Admin can still queue it).
+            ...(dto.openHere ? { queueStatus: 'SKIPPED' as const, skippedAt: queuedAt } : { queuedAt }),
           },
         });
 
@@ -142,7 +180,9 @@ export class EventsService {
             data: { durationMs: osCompletedAt.getTime() - osStartedAt.getTime(), industry: reg.industryLabel },
           },
           { registrationId: reg.id, type: 'URL_GENERATED', at: urlGeneratedAt, data: { url: appBaseUrl() + path } },
-          { registrationId: reg.id, type: 'QUEUED', at: queuedAt, data: { position: waitingAhead + 1 } },
+          dto.openHere
+            ? { registrationId: reg.id, type: 'SKIPPED_BY_AUTO_QUEUE', at: queuedAt, data: { reason: 'Registered on the main page' } }
+            : { registrationId: reg.id, type: 'QUEUED', at: queuedAt, data: { position: waitingAhead + 1 } },
         ];
         await tx.eventActivity.createMany({ data: acts });
 
@@ -153,8 +193,8 @@ export class EventsService {
           customerName: reg.customerName,
           businessName: reg.businessName,
           industry: reg.industryLabel,
-          // The visitor's own keyed link, for the tablet's "Open Dashboard" button.
-          previewLink: `${reg.previewPath}?k=${reg.accessKey}`,
+          // Never to the tablet, which must not be able to open a visitor's workspace.
+          ...(dto.openHere && { previewLink: `${path}?k=${reg.accessKey}` }),
         };
       });
     } catch (e) {
@@ -173,7 +213,7 @@ export class EventsService {
     const event = eventByKey(eventKey);
     // The link carries the unique id (/event/boss2026-4821; "boss26-…" on older links); the oldest carry the registration number.
     const ref = dto.code.trim().toLowerCase();
-    const code = UNIQUE_ID.test(ref) ? null : normalizeCode(event.codePrefix, dto.code, event.legacyCodePrefixes);
+    const code = UNIQUE_ID.test(ref) ? null : eventCode(event, dto.code);
     const reg = UNIQUE_ID.test(ref)
       ? await this.prisma.eventRegistration.findFirst({ where: { eventKey: event.key, uniqueId: currentUniqueId(event, ref) } })
       : code
@@ -182,7 +222,10 @@ export class EventsService {
     if (!reg || !sameSecret(reg.accessKey, dto.key)) throw new NotFoundException('This preview link is not valid');
     if (!reg.userId || !reg.businessId) throw new NotFoundException('This Business OS is no longer available');
     const session = await this.auth.sessionForUser(reg.userId, meta);
-    if (dto.via === 'link') await this.log(this.prisma, reg.id, 'LINK_OPENED');
+    if (dto.via === 'link') {
+      await this.log(this.prisma, reg.id, 'LINK_OPENED');
+      await this.auth.recordLogin(reg.userId, 'PREVIEW_LINK', meta);
+    }
     return { ...session, defaultBusinessId: reg.businessId, previewPath: reg.previewPath };
   }
 
@@ -195,15 +238,26 @@ export class EventsService {
    */
   async sync(eventKey: string, deviceId: string) {
     const event = eventByKey(eventKey);
+    let isDemo = false;
     const current = await this.prisma.$transaction(async (tx) => {
       const state = await this.lock(tx, event.key);
+      isDemo = isDemoMode(state.goLiveAt);
       let reg = state.activeRegistrationId
         ? await tx.eventRegistration.findUnique({ where: { id: state.activeRegistrationId } })
         : null;
       if (reg?.queueStatus !== 'ACTIVE') reg = null;
 
+      // Go-live came (or was rescheduled) while the other kind was on screen: it goes back to waiting.
+      if (reg && reg.isDemo !== isDemo) {
+        const now = new Date();
+        await this.endPreviews(tx, { registrationId: reg.id, mode: 'AUTO' }, now);
+        await tx.eventRegistration.update({ where: { id: reg.id }, data: { queueStatus: 'WAITING', activeAt: null, activeDeviceId: null } });
+        await this.log(tx, reg.id, 'RETURNED_TO_QUEUE', { at: now, data: { reason: isDemo ? 'Demo mode started' : 'Went live' } });
+        reg = null;
+      }
+
       if (!reg) {
-        reg = await this.claimNext(tx, event, deviceId);
+        reg = await this.claimNext(tx, event, deviceId, isDemo);
         if (!reg) {
           if (state.activeRegistrationId) await this.setActive(tx, event.key, null);
           return null;
@@ -219,9 +273,9 @@ export class EventsService {
     });
 
     const [waitingCount, upNext] = await Promise.all([
-      this.prisma.eventRegistration.count({ where: { eventKey: event.key, queueStatus: 'WAITING' } }),
+      this.prisma.eventRegistration.count({ where: { eventKey: event.key, isDemo, queueStatus: 'WAITING' } }),
       this.prisma.eventRegistration.findMany({
-        where: { eventKey: event.key, queueStatus: 'WAITING' },
+        where: { eventKey: event.key, isDemo, queueStatus: 'WAITING' },
         orderBy: { seq: 'asc' },
         take: 5,
         select: { code: true },
@@ -296,7 +350,7 @@ export class EventsService {
   /** Manual-preview laptop (MANUAL) or Super Admin (ADMIN): finds a registration by number and opens a preview record. */
   async openPreview(eventKey: string, dto: OpenPreviewDto, mode: Exclude<EventPreviewMode, 'AUTO'>, adminId?: string) {
     const event = eventByKey(eventKey);
-    const code = normalizeCode(event.codePrefix, dto.code, event.legacyCodePrefixes);
+    const code = eventCode(event, dto.code);
     if (!code) throw new BadRequestException(`Enter a registration number like ${formatCode(event.codePrefix, 2)}`);
     const reg = await this.prisma.eventRegistration.findUnique({ where: { eventKey_code: { eventKey: event.key, code } } });
     if (!reg) throw new NotFoundException(`No registration found for ${code}`);
@@ -375,17 +429,29 @@ export class EventsService {
 
   // ── Super Admin ────────────────────────────────────────────────────────────
 
-  async list(eventKey: string, q: AdminListQuery) {
+  /**
+   * Registrations from go-live on, or with `demo: 'true'` all those made before
+   * it (Demo User's), including people who used Start to Build on the website.
+   * Also the count per host.
+   */
+  async list(eventKey: string, q: EventListQuery) {
     const event = eventByKey(eventKey);
     const page = q.page ?? 1;
     const pageSize = q.pageSize ?? 20;
     const term = q.q?.trim();
-    const where: Prisma.EventRegistrationWhereInput = {
+    // A bare number ("2") finds both BOSS-0002 and DEMO-0002.
+    const codes = term ? [eventCode(event, term), normalizeCode(event.demoCodePrefix, term)].filter((c) => c !== null) : [];
+    const state = await this.prisma.eventState.findUnique({ where: { eventKey: event.key }, select: { goLiveAt: true, hostNames: true } });
+    const goLiveAt = state?.goLiveAt ?? null;
+    const beforeGoLive = this.beforeGoLive(goLiveAt);
+    const status = QUEUE_STATUSES.find((s) => s === q.status);
+    const base: Prisma.EventRegistrationWhereInput = {
       eventKey: event.key,
-      ...(QUEUE_STATUSES.includes(q.status as EventQueueStatus) && { queueStatus: q.status as EventQueueStatus }),
+      ...(q.demo === 'true' ? { AND: beforeGoLive } : { NOT: beforeGoLive }),
+      ...(status && { queueStatus: status }),
       ...(term && {
         OR: [
-          { code: { contains: normalizeCode(event.codePrefix, term, event.legacyCodePrefixes) ?? term, mode: 'insensitive' } },
+          ...(codes.length ? [{ code: { in: codes } }] : [{ code: { contains: term, mode: 'insensitive' as const } }]),
           { uniqueId: { contains: term, mode: 'insensitive' } },
           { customerName: { contains: term, mode: 'insensitive' } },
           { source: { contains: term, mode: 'insensitive' } },
@@ -394,11 +460,130 @@ export class EventsService {
         ],
       }),
     };
-    const [total, rows] = await Promise.all([
+    const where = q.host ? { ...base, hostNo: Number(q.host) || null } : base;
+    const skip = (page - 1) * pageSize;
+    // Website sign-ups are never queued, so a queue status leaves them out.
+    const withWebsite = q.demo === 'true' && goLiveAt && !status;
+    const [perHost, total, rows, website] = await Promise.all([
+      // Every host's count, whichever host is selected.
+      this.prisma.eventRegistration.groupBy({ by: ['hostNo'], where: base, _count: { _all: true } }),
       this.prisma.eventRegistration.count({ where }),
-      this.prisma.eventRegistration.findMany({ where, orderBy: { seq: 'desc' }, skip: (page - 1) * pageSize, take: pageSize }),
+      this.prisma.eventRegistration.findMany({
+        where,
+        // Demo and real numbers overlap, so newest first goes by time.
+        orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
+        // Merged with the website sign-ups below, so the page is cut after that.
+        ...(withWebsite ? { take: skip + pageSize } : { skip, take: pageSize }),
+      }),
+      withWebsite ? this.websiteSignups(event.key, goLiveAt, term, skip + pageSize) : null,
     ]);
-    return { total, page, pageSize, rows: rows.map((r) => this.adminView(r)) };
+    const count = (no: number | null) => perHost.find((g) => g.hostNo === no)?._count._all ?? 0;
+    const hosts = {
+      hosts: eventHosts(state?.hostNames).map((h) => ({ ...h, count: count(h.no) })),
+      noHostCount: count(null) + (website?.total ?? 0),
+    };
+    const regs = rows.map((r) => this.adminView(r));
+    // Website sign-ups have no host, so a host's own list leaves them out.
+    if (!website || Number(q.host)) return { total, page, pageSize, rows: regs.slice(withWebsite ? skip : 0), ...hosts };
+    const merged = [...regs, ...website.rows].sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime());
+    return { total: total + website.total, page, pageSize, rows: merged.slice(skip, skip + pageSize), ...hosts };
+  }
+
+  /** The newest people who created a workspace with Start to Build on the website before go-live. */
+  private async websiteSignups(eventKey: string, before: Date, term: string | undefined, take: number, id?: string) {
+    const contains = (text: string) => ({ contains: text, mode: 'insensitive' as const });
+    const where: Prisma.UserWhereInput = {
+      ...(id && { id }),
+      isSuperAdmin: false,
+      email: { endsWith: NO_LOGIN_DOMAIN },
+      createdAt: { lt: before },
+      eventRegistrations: { none: {} },
+      // The workspace of a deleted tablet registration is kept, but it is not a website sign-up.
+      auditLogs: { none: { action: 'account.registered', metadata: { path: ['source'], equals: eventKey } } },
+      // Every word, so "first last" finds a full name.
+      ...(term && {
+        AND: term.split(/\s+/).map((word) => ({
+          OR: [
+            { firstName: contains(word) },
+            { lastName: contains(word) },
+            { phone: { contains: word } },
+            { ownedAccounts: { some: { name: contains(word) } } },
+          ],
+        })),
+      }),
+    };
+    const [total, users, label] = await Promise.all([
+      this.prisma.user.count({ where }),
+      this.prisma.user.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take,
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          phone: true,
+          createdAt: true,
+          ownedAccounts: {
+            orderBy: { createdAt: 'asc' },
+            take: 1,
+            select: {
+              name: true,
+              businesses: { orderBy: { createdAt: 'asc' }, take: 1, select: { id: true, industryKey: true, settings: true } },
+            },
+          },
+        },
+      }),
+      industryLabels(this.prisma),
+    ]);
+    const rows = users.map((u) => {
+      const account = u.ownedAccounts[0];
+      const business = account?.businesses[0];
+      const ownIndustry = (business?.settings as { customIndustry?: string } | null | undefined)?.customIndustry;
+      return {
+        id: u.id,
+        website: true as const,
+        customerName: `${u.firstName} ${u.lastName}`.trim(),
+        phone: u.phone,
+        businessId: business?.id ?? null,
+        businessName: account?.name ?? '',
+        industryLabel: ownIndustry ?? label(business?.industryKey) ?? 'Business',
+        submittedAt: u.createdAt,
+      };
+    });
+    return { total, rows };
+  }
+
+  /** Super Admin opens the workspace of a website sign-up listed in Demo User's; nobody else's. */
+  async websitePreview(eventKey: string, userId: string, adminId: string, meta: RequestMeta) {
+    const event = eventByKey(eventKey);
+    const state = await this.prisma.eventState.findUnique({ where: { eventKey: event.key }, select: { goLiveAt: true } });
+    const signup = state?.goLiveAt
+      ? (await this.websiteSignups(event.key, state.goLiveAt, undefined, 1, userId)).rows[0]
+      : undefined;
+    if (!signup?.businessId) throw new NotFoundException('This Business OS is no longer available');
+    const session = await this.auth.sessionForUser(signup.id, meta);
+    await this.audit.log({
+      action: 'platform.event.website_preview_opened',
+      entityType: 'User',
+      entityId: signup.id,
+      actorUserId: adminId,
+      metadata: { event: event.key, businessId: signup.businessId },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return {
+      ...session,
+      defaultBusinessId: signup.businessId,
+      customerName: signup.customerName,
+      businessName: signup.businessName,
+      industryLabel: signup.industryLabel,
+    };
+  }
+
+  /** Demo registrations, plus any made before go-live while no schedule was set yet (numbered BOSS-…). */
+  private beforeGoLive(goLiveAt: Date | null): Prisma.EventRegistrationWhereInput {
+    return { OR: [{ isDemo: true }, ...(goLiveAt ? [{ submittedAt: { lt: goLiveAt } }] : [])] };
   }
 
   async detail(eventKey: string, rawCode: string) {
@@ -409,20 +594,38 @@ export class EventsService {
     const position =
       reg.queueStatus === 'WAITING'
         ? (await this.prisma.eventRegistration.count({
-            where: { eventKey: reg.eventKey, queueStatus: 'WAITING', seq: { lt: reg.seq } },
+            where: { eventKey: reg.eventKey, isDemo: reg.isDemo, queueStatus: 'WAITING', seq: { lt: reg.seq } },
           })) + 1
         : null;
+    const [user, logins] = reg.userId
+      ? await Promise.all([
+          this.prisma.user.findUnique({ where: { id: reg.userId }, select: { lastLoginAt: true } }),
+          this.prisma.loginLog.findMany({ where: { userId: reg.userId }, orderBy: { at: 'desc' }, take: 30 }),
+        ])
+      : [null, []];
     return {
       ...this.adminView(reg),
       queuePosition: position,
       previews: reg.previews,
       activities: reg.activities,
+      // Sign in at /login with the Unique ID as user ID and the registered phone number as password.
+      login: reg.userId
+        ? {
+            userId: reg.uniqueId,
+            password: reg.phone,
+            lastLoginAt: logins[0]?.at ?? user?.lastLoginAt ?? null,
+            logs: logins.map((l) => ({ id: l.id, at: l.at, method: l.method, ip: l.ip, userAgent: l.userAgent })),
+          }
+        : null,
     };
   }
 
+  /** The queue the main display is working through: the demo one until go-live, then the real one. */
   async queue(eventKey: string) {
     const event = eventByKey(eventKey);
-    const base = { eventKey: event.key };
+    const state = await this.prisma.eventState.findUnique({ where: { eventKey: event.key }, select: { goLiveAt: true } });
+    const demoMode = isDemoMode(state?.goLiveAt);
+    const base = { eventKey: event.key, isDemo: demoMode };
     const [active, waiting, completed, manual, skipped, grouped] = await Promise.all([
       this.prisma.eventRegistration.findFirst({
         where: { ...base, queueStatus: 'ACTIVE' },
@@ -442,6 +645,7 @@ export class EventsService {
     for (const g of grouped) counts[g.queueStatus] = g._count._all;
     return {
       event: { key: event.key, name: event.name },
+      demoMode,
       counts,
       active: active && { ...this.adminView(active), preview: active.previews[0] ?? null },
       next: waiting[0] ? this.adminView(waiting[0]) : null,
@@ -483,6 +687,155 @@ export class EventsService {
     await this.log(this.prisma, reg.id, 'WHATSAPP_RETRY_REQUESTED', { data: { adminId } });
     const waStatus = await this.whatsapp.deliver(reg.id);
     return { waStatus };
+  }
+
+  /** Ticks (or unticks) "login message sent" for a registration; logged on its timeline. */
+  async setLoginMessageSent(eventKey: string, rawCode: string, sent: boolean, adminId: string) {
+    const reg = await this.findByCode(eventKey, rawCode);
+    const loginMessageSentAt = sent ? reg.loginMessageSentAt ?? new Date() : null;
+    await this.prisma.eventRegistration.update({ where: { id: reg.id }, data: { loginMessageSentAt } });
+    await this.log(this.prisma, reg.id, sent ? 'LOGIN_MESSAGE_MARKED_SENT' : 'LOGIN_MESSAGE_UNMARKED', { data: { adminId } });
+    return { loginMessageSentAt };
+  }
+
+  // ── Go-live schedule and demo registrations ──────────────────────────────────
+
+  async schedule(eventKey: string) {
+    const event = eventByKey(eventKey);
+    const state = await this.prisma.eventState.findUnique({ where: { eventKey: event.key }, select: { goLiveAt: true } });
+    return this.scheduleView(state?.goLiveAt ?? null);
+  }
+
+  /** Sets (or with null clears) the go-live time; registrations before it are demo. */
+  async setSchedule(eventKey: string, raw: string | null | undefined, adminId: string, meta: RequestMeta) {
+    const event = eventByKey(eventKey);
+    const goLiveAt = raw ? new Date(raw) : null;
+    if (goLiveAt && Number.isNaN(goLiveAt.getTime())) throw new BadRequestException('Choose a valid date and time');
+    if (goLiveAt && goLiveAt.getTime() <= Date.now()) throw new BadRequestException('Choose a time in the future');
+
+    const before = await this.prisma.$transaction(async (tx) => {
+      const state = await this.lock(tx, event.key);
+      await tx.eventState.update({ where: { eventKey: event.key }, data: { goLiveAt } });
+      return state.goLiveAt;
+    });
+    await this.audit.log({
+      action: 'platform.event.go_live_scheduled',
+      entityType: 'Event',
+      actorUserId: adminId,
+      metadata: { event: event.key, from: before?.toISOString() ?? null, to: goLiveAt?.toISOString() ?? null },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return this.scheduleView(goLiveAt);
+  }
+
+  /** Permanently deletes a registration; only demo registrations also remove their test workspace. */
+  async deleteRegistration(eventKey: string, rawCode: string, adminId: string) {
+    const event = eventByKey(eventKey);
+    const reg = await this.findByCode(eventKey, rawCode, { user: { select: { email: true } } });
+    // Workspace first, so a failure leaves the demo listed and the delete can be repeated.
+    // Only the throwaway login the tablet made (placeholder email), never a real person's.
+    if (reg.isDemo && reg.userId && reg.user?.email.endsWith(NO_LOGIN_DOMAIN)) {
+      await this.admin.deleteUser(adminId, reg.userId);
+    }
+    await this.prisma.$transaction(async (tx) => {
+      const state = await this.lock(tx, event.key);
+      if (state.activeRegistrationId === reg.id) await this.setActive(tx, event.key, null);
+      await tx.eventRegistration.delete({ where: { id: reg.id } });
+    });
+    return { ok: true };
+  }
+
+  private scheduleView(goLiveAt: Date | null) {
+    const now = new Date();
+    return { goLiveAt, demoMode: isDemoMode(goLiveAt, now), now };
+  }
+
+  // ── Hosts ────────────────────────────────────────────────────────────────────
+
+  async hosts(eventKey: string) {
+    const event = eventByKey(eventKey);
+    const state = await this.prisma.eventState.findUnique({
+      where: { eventKey: event.key },
+      select: { hostNames: true, hostsLocked: true },
+    });
+    return { hosts: eventHosts(state?.hostNames), locked: state?.hostsLocked ?? false };
+  }
+
+  async hostNumbers(eventKey: string) {
+    return (await this.hosts(eventKey)).hosts.filter((h) => h.name).map((h) => h.no);
+  }
+
+  /** Locking saves the names, also on the registrations each host already has; unlocking changes no name. */
+  async setHosts(eventKey: string, dto: HostsDto, adminId: string, meta: RequestMeta) {
+    const event = eventByKey(eventKey);
+    const names = dto.names?.map((n) => n.trim()) ?? [];
+    if (dto.locked && !names.some(Boolean)) throw new BadRequestException('Enter at least one host name');
+
+    await this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, event.key);
+      const state = await tx.eventState.findUniqueOrThrow({ where: { eventKey: event.key } });
+      if (!dto.locked) {
+        await tx.eventState.update({ where: { eventKey: event.key }, data: { hostsLocked: false } });
+        return;
+      }
+      if (state.hostsLocked) throw new ConflictException('Hosts are locked. Unlock them to make changes.');
+      await tx.eventState.update({ where: { eventKey: event.key }, data: { hostNames: names, hostsLocked: true } });
+      for (const before of eventHosts(state.hostNames)) {
+        const name = names[before.no - 1];
+        if (!name || name === before.name) continue;
+        await tx.eventRegistration.updateMany({ where: { eventKey: event.key, hostNo: before.no }, data: { source: name } });
+      }
+    });
+    await this.audit.log({
+      action: 'platform.event.hosts_changed',
+      entityType: 'Event',
+      actorUserId: adminId,
+      metadata: { event: event.key, locked: dto.locked, ...(dto.locked && { names }) },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return this.hosts(event.key);
+  }
+
+  // ── Login message (sent on WhatsApp from the registration popup) ────────────
+
+  /** The saved template, or the built-in default when none is saved. */
+  async loginMessage(eventKey: string) {
+    const event = eventByKey(eventKey);
+    const state = await this.prisma.eventState.findUnique({
+      where: { eventKey: event.key },
+      select: { loginMessage: true, updatedAt: true },
+    });
+    return this.loginMessageView(state?.loginMessage ?? null);
+  }
+
+  /** Saves the template; null, blank or the default text goes back to the default. */
+  async setLoginMessage(eventKey: string, raw: string | null | undefined, adminId: string, meta: RequestMeta) {
+    const event = eventByKey(eventKey);
+    const text = raw?.replace(/\r\n/g, '\n').trim() || null;
+    const template = text === DEFAULT_LOGIN_MESSAGE ? null : text;
+    if (template && !template.includes('{link}')) {
+      throw new BadRequestException('Keep the {link} placeholder so the customer can sign in');
+    }
+    await this.prisma.eventState.upsert({
+      where: { eventKey: event.key },
+      create: { eventKey: event.key, loginMessage: template },
+      update: { loginMessage: template },
+    });
+    await this.audit.log({
+      action: 'platform.event.login_message_changed',
+      entityType: 'Event',
+      actorUserId: adminId,
+      metadata: { event: event.key, isDefault: template === null },
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+    });
+    return this.loginMessageView(template);
+  }
+
+  private loginMessageView(saved: string | null) {
+    return { template: saved ?? DEFAULT_LOGIN_MESSAGE, defaultTemplate: DEFAULT_LOGIN_MESSAGE, isDefault: saved === null };
   }
 
   // ── Registration page URL ───────────────────────────────────────────────────
@@ -585,8 +938,9 @@ export class EventsService {
     await tx.$executeRaw`
       INSERT INTO "event_states" ("eventKey", "lastSeq", "updatedAt") VALUES (${eventKey}, 0, NOW())
       ON CONFLICT ("eventKey") DO NOTHING`;
-    const [state] = await tx.$queryRaw<{ activeRegistrationId: string | null }[]>`
-      SELECT "activeRegistrationId"::text AS "activeRegistrationId" FROM "event_states" WHERE "eventKey" = ${eventKey} FOR UPDATE`;
+    const [state] = await tx.$queryRaw<{ activeRegistrationId: string | null; goLiveAt: Date | null }[]>`
+      SELECT "activeRegistrationId"::text AS "activeRegistrationId", "goLiveAt"
+      FROM "event_states" WHERE "eventKey" = ${eventKey} FOR UPDATE`;
     return state;
   }
 
@@ -595,13 +949,13 @@ export class EventsService {
   }
 
   /** Next WAITING registration by number becomes ACTIVE. Caller holds the lock. */
-  private async claimNext(tx: Prisma.TransactionClient, event: EventConfig, deviceId: string) {
+  private async claimNext(tx: Prisma.TransactionClient, event: EventConfig, deviceId: string, isDemo: boolean) {
     const now = new Date();
     let next: EventRegistration | null;
     // A registration whose workspace was deleted can never be shown: skip it rather than stall the display.
     for (;;) {
       next = await tx.eventRegistration.findFirst({
-        where: { eventKey: event.key, queueStatus: 'WAITING' },
+        where: { eventKey: event.key, isDemo, queueStatus: 'WAITING' },
         orderBy: { seq: 'asc' },
       });
       if (!next || (next.userId && next.businessId)) break;
@@ -612,7 +966,7 @@ export class EventsService {
 
     // Earlier registrations already served on the manual laptop are passed over: note it once on their timeline.
     const passed = await tx.eventRegistration.findMany({
-      where: { eventKey: event.key, queueStatus: 'MANUALLY_SERVED', autoSkippedAt: null, seq: { lt: next.seq } },
+      where: { eventKey: event.key, isDemo, queueStatus: 'MANUALLY_SERVED', autoSkippedAt: null, seq: { lt: next.seq } },
       select: { id: true },
     });
     if (passed.length) {
@@ -702,7 +1056,7 @@ export class EventsService {
     db: Db = this.prisma,
   ) {
     const event = eventByKey(eventKey);
-    const code = normalizeCode(event.codePrefix, rawCode, event.legacyCodePrefixes);
+    const code = eventCode(event, rawCode);
     const reg = code
       ? await db.eventRegistration.findUnique({ where: { eventKey_code: { eventKey: event.key, code } }, include })
       : null;

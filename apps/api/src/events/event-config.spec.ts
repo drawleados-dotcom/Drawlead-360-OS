@@ -1,6 +1,8 @@
 import {
-  REGISTRATION_SLUG,
   BOSS_2026,
+  REGISTRATION_SLUG,
+  eventCode,
+  isDemoMode,
   UNIQUE_ID,
   currentUniqueId,
   formatCode,
@@ -10,21 +12,35 @@ import {
   previewPath,
   randomUniqueId,
   registrationPath,
-  sourceName,
+  eventHosts,
 } from './event-config';
 
 describe('event-config', () => {
-  it('numbers registrations BOSS-001 upward', () => {
-    expect(formatCode('BOSS', 1)).toBe('BOSS-001');
-    expect(formatCode('BOSS', 42)).toBe('BOSS-042');
+  it('numbers registrations BOSS-0001 upward', () => {
+    expect(formatCode('BOSS', 1)).toBe('BOSS-0001');
+    expect(formatCode('BOSS', 42)).toBe('BOSS-0042');
     expect(formatCode('BOSS', 1234)).toBe('BOSS-1234');
+    expect(formatCode('BOSS', 12345)).toBe('BOSS-12345');
+  });
+
+  it('reads real and demo registration numbers', () => {
+    for (const typed of ['BOSS-002', '2', 'BOS-0002']) expect(eventCode(BOSS_2026, typed)).toBe('BOSS-0002');
+    for (const typed of ['DEMO-002', 'demo2', ' demo 002 ']) expect(eventCode(BOSS_2026, typed)).toBe('DEMO-0002');
+    expect(eventCode(BOSS_2026, 'DEMO-')).toBeNull();
+  });
+
+  it('is in demo mode only before a scheduled go-live', () => {
+    const now = new Date('2026-12-04T09:59:00+05:30');
+    expect(isDemoMode(null, now)).toBe(false);
+    expect(isDemoMode(new Date('2026-12-04T10:00:00+05:30'), now)).toBe(true);
+    expect(isDemoMode(new Date('2026-12-04T09:00:00+05:30'), now)).toBe(false);
   });
 
   it('reads what staff type as a registration number', () => {
     for (const typed of ['BOSS-002', 'boss-002', 'BOSS2', '2', ' 002 ', 'boss 002']) {
-      expect(normalizeCode('BOSS', typed)).toBe('BOSS-002');
+      expect(normalizeCode('BOSS', typed)).toBe('BOSS-0002');
     }
-    expect(normalizeCode('BOSS', 'BOS-0002', ['BOS'])).toBe('BOSS-002');
+    expect(normalizeCode('BOSS', 'BOS-0002', ['BOS'])).toBe('BOSS-0002');
     for (const bad of ['', 'BOSS-', 'ABC-0002', '0', 'BOSS-000', '12a', 'BOS-0002']) {
       expect(normalizeCode('BOSS', bad)).toBeNull();
     }
@@ -43,11 +59,11 @@ describe('event-config', () => {
     expect(UNIQUE_ID.test('boss-2026')).toBe(false);
   });
 
-  it('saves a source number as the name', () => {
-    expect(sourceName('05')).toBe('Harish');
-    expect(sourceName('06')).toBe('Bala Mani');
-    expect(sourceName('10')).toBeNull();
-    expect(sourceName(undefined)).toBeNull();
+  it('lists ten hosts, with the built-in names until Super Admin saves their own', () => {
+    expect(eventHosts([])).toHaveLength(10);
+    expect(eventHosts(null)[4]).toEqual({ no: 5, name: 'Harish' });
+    expect(eventHosts(undefined)[9]).toEqual({ no: 10, name: '' });
+    expect(eventHosts(['Anbu', 'Vinoth']).slice(0, 3).map((h) => h.name)).toEqual(['Anbu', 'Vinoth', '']);
   });
 
   it('accepts Indian mobiles and international numbers for WhatsApp', () => {
